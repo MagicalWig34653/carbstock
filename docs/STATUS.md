@@ -46,7 +46,8 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - Danach nur UI-Tests ergänzt (`81f1e54`, kein App- oder Core-Code): Meldungen, Ladezustand, Vorschlag und Doppel-Hinweis verschwinden wieder; `BarcodeUITests` 8 bestanden, hell und dunkel. Gegenprobe ohne die Zurücksetz-Zeilen: die drei geprüften Tests schlagen fehl.
 - IPA vor dem Upload geprüft (Apple Distribution): `aps-environment=production`, iCloud-Umgebung Production, `get-task-allow=false`, HealthKit vorhanden, Kamera-Zweckerklärung deutsch, kein Test-Stub im Binary.
 - Hochgeladen am 29.11. nach Freigabe, ohne `testFlightInternalTestingOnly`. App Store Connect: VALID, `usesNonExemptEncryption=false`, Gruppe `intern` (Zugriff auf alle Builds, 1 Tester) mit `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ (de-DE) steht am Build.
-- Beim Maintainer: CloudKit-Schema nach Production deployen (siehe unten), Kamera am Gerät prüfen; externe Gruppen zuordnen und zur Beta-Prüfung einreichen.
+- CloudKit-Schema mit `CD_barcode` seit 29.11. in Production (siehe „CloudKit-Schema“).
+- Beim Maintainer: Kamera am Gerät prüfen; externe Gruppen zuordnen und zur Beta-Prüfung einreichen.
 - Bekannt, nicht in diesem Build behoben: Der deaktivierte Knopf „Bei Open Food Facts nachschlagen“ ist nicht ausgegraut (Text in Schriftfarbe, Symbol orange); eigene Folgekarte.
 
 ## Build 0.1.0 (3): in TestFlight, intern im Test (26.11.)
@@ -57,7 +58,7 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - Bekannt, nicht in diesem Build behoben: „1 Sessions“ (Einzahl).
 
 ## Barcode: was nur Lino tun kann / noch offen
-- **CloudKit-Schema nach Production deployen** (Konsole): `CD_Product.CD_barcode` und `CD_barcode_ckAsset` sind seit 29.11. in Development (per `cktool` importiert, `scripts/pruefe-cloudkit-schema.py` ohne Abweichung), in Production fehlen sie. Bis dahin gleicht eine TestFlight-Version Produkte mit Barcode nicht ab. Board-Frage auf der Barcode-Karte.
+- **Erledigt (29.11.): CloudKit-Schema in Production.** Der Maintainer hat deployt; `CD_Product.CD_barcode` und `CD_barcode_ckAsset` stehen in Production (nur lesend belegt, siehe „CloudKit-Schema“). Ob ein Barcode zwischen Geräten ankommt, ist ungeprüft (Spike S1).
 - **Kamera am echten Gerät:** Erlaubnisabfrage, Erkennung (EAN-13, EAN-8, UPC-A, UPC-E), kleine und gewölbte Gel-Verpackungen. UPC-E mit der Kamera ist nur nach Dokumentation gebaut.
 - **Datenschutz-Etikett und -Text** müssen den Abruf bei Open Food Facts berücksichtigen (siehe `docs/KONZEPT.md` §4).
 - Mögliche Folgekarten: weitere Quelle (ean-search.org, kostenpflichtig), gemeinsamer Katalog (CloudKit Public), Beitragen zu Open Food Facts, Marke am Firmenpräfix erkennen.
@@ -73,8 +74,8 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - **Spike S4 (zwei Geräte, echte Health-Daten):** ungeprüft. Die App nimmt nicht an, dass jede Fahrt auf jedem Gerät liegt; der Abgleich läuft zeitbasiert (AC-X3), nicht über die Health-UUID.
 - **Sicht-Prüfung mit Health-Daten** steht aus: Leerzustand von „Fahrten“ im Simulator gesehen (23.11.), aber ohne Fahrten; Listen, Vorschläge und „Vielleicht doppelt“ nur durch Attrappen-Tests belegt.
 
-## CloudKit-Schema (in Production, 25.11.)
-- **Stand:** Der Maintainer hat das Schema am 25.11. nach Production deployt. Per `scripts/pruefe-cloudkit-schema.py --environment production` (nur lesend) belegt: `CD_Batch` (18 Felder), `CD_Product` (21), `CD_PurchaseEvaluation` (13), `CD_ShoppingListItem` (16), `CD_StockMovement` (17) plus `Users`, „Schema stimmt überein“. Development ebenso.
+## CloudKit-Schema (in Production, zuletzt 29.11.)
+- **Stand:** Der Maintainer hat das Schema am 25.11. nach Production deployt und am 29.11. um die Barcode-Felder ergänzt. Am 29.11. per `scripts/pruefe-cloudkit-schema.py --environment production` (nur lesend) belegt: `CD_Batch` (18 Felder), `CD_Product` (23, mit `CD_barcode` STRING und `CD_barcode_ckAsset` ASSET), `CD_PurchaseEvaluation` (13), `CD_ShoppingListItem` (16), `CD_StockMovement` (17), „Schema stimmt überein“. Development ebenso.
 - **Wie angelegt:** `cloudkit/schema.ckdb` per `cktool` nach Development importiert, ohne iCloud-Anmeldung (gespeicherter CloudKit-Management-Token):
   ```
   xcrun cktool import-schema --team-id J2DU2P47XW --container-id iCloud.de.linolaske.carbstock \
