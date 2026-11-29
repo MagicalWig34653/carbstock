@@ -13,6 +13,7 @@ struct ProductDetailView: View {
     @State private var errorText: String?
     @State private var editingFlavor = false
     @State private var flavorText = ""
+    @State private var editingBarcode = false
 
     private var service: InventoryService { InventoryService(context: context) }
     private var today: CalendarDay { Fmt.today() }
@@ -46,6 +47,19 @@ struct ProductDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Geschmack ändern")
+                Button { editingBarcode = true } label: {
+                    LabeledContent("Barcode") {
+                        Text(product.barcode ?? "Keiner").foregroundStyle(product.barcode == nil ? .secondary : .primary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Barcode scannen oder eingeben")
+                let others = service.barcodeOwners(product.barcode ?? "", except: product)
+                if !others.isEmpty {
+                    HintLabel("Barcode auch bei \(ProductBarcodeSection.list(others.map(\.displayName)))",
+                              systemImage: "square.on.square")
+                }
                 if product.category == .gel {
                     Toggle("Mit Koffein", isOn: Binding(get: { product.hasCaffeine },
                         set: { v in run { try service.setAdditives(caffeine: v, lactate: product.hasLactate, on: product) } }))
@@ -90,6 +104,13 @@ struct ProductDetailView: View {
             Button("Sichern") { run { try service.setFlavor(flavorText, on: product) } }
             Button("Abbrechen", role: .cancel) {}
         } message: { Text("Leer lassen, wenn das Produkt keinen Geschmack hat.") }
+        .sheet(isPresented: $editingBarcode) {
+            BarcodeScanView(submitLabel: "Übernehmen",
+                            onRemove: product.barcode == nil ? nil : { run { try self.service.setBarcode("", on: product) } }) { code in
+                run { try self.service.setBarcode(code.digits, on: product) }
+                editingBarcode = false
+            }
+        }
         .sheet(isPresented: $addingBatch) { AddBatchView(product: product) }
         .sheet(item: $bookingBatch) { BookingSheet(batch: $0, product: product) }
         .confirmationDialog("Produkt archivieren?", isPresented: $confirmArchive, titleVisibility: .visible) {

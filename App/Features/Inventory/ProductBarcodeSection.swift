@@ -1,0 +1,138 @@
+import CarbStockCore
+import SwiftUI
+
+/// Barcode im Formular „Produkt anlegen“: Nummer, Scannen, Hinweis bei doppeltem Code und der Abruf bei
+/// Open Food Facts. Der Abruf läuft nur auf Knopfdruck; ins Formular kommt erst, was bestätigt wurde.
+struct ProductBarcodeSection: View {
+    @Binding var barcode: String
+    /// Der Code kam vom Scan und ist noch keinem Produkt zugeordnet.
+    var unknownBarcode = false
+    /// Namen der Produkte, die den Code schon tragen.
+    let owners: [String]
+    let baseUnit: BaseUnit
+    let apply: (SuggestionFill) -> Void
+
+    @State private var lookup = ProductLookupModel()
+    @State private var scanning = false
+    @State private var applied: String?
+
+    private var code: Barcode? { try? Barcode(barcode) }
+
+    var body: some View {
+        Section {
+            TextField("Barcode (optional)", text: $barcode)
+                .keyboardType(.numberPad)
+                .accessibilityIdentifier("productBarcode")
+                .onChange(of: barcode) {
+                    lookup.reset()
+                    applied = nil
+                }
+            Button("Mit der Kamera scannen", systemImage: "barcode.viewfinder") { scanning = true }
+            if !owners.isEmpty {
+                HintLabel("Dieser Barcode steht schon an \(Self.list(owners)). Du kannst trotzdem sichern.",
+                          systemImage: "square.on.square")
+            } else if unknownBarcode, code != nil {
+                Text("Noch kein Produkt mit diesem Barcode.").foregroundStyle(.secondary)
+            }
+            Button("Bei Open Food Facts nachschlagen", systemImage: "magnifyingglass") {
+                guard let code else { return }
+                KeyboardDismiss.now()
+                applied = nil
+                Task { await lookup.lookUp(code) }
+            }
+            .disabled(code == nil || lookup.state == .loading)
+            status
+        } header: {
+            Text("Barcode")
+        } footer: {
+            Text("Nur auf Knopfdruck: An openfoodfacts.org geht allein die Barcode-Nummer.")
+        }
+        .sheet(isPresented: $scanning) {
+            BarcodeScanView(submitLabel: "Übernehmen") { found in
+                barcode = found.digits
+                scanning = false
+            }
+        }
+        if case .found(let suggestion) = lookup.state { suggestionSection(suggestion) }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch lookup.state {
+        case .loading:
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Frage Open Food Facts …")
+            }
+        case .notFound:
+            Label("Nicht gefunden. Trag die Werte von Hand ein.", systemImage: "questionmark.circle")
+        case .unavailable:
+            HintLabel("Open Food Facts ist gerade nicht erreichbar. Trag die Werte von Hand ein oder versuch es später noch einmal.",
+                      systemImage: "wifi.exclamationmark")
+        case .idle:
+            if let applied { Label(applied, systemImage: "checkmark.circle") }
+        case .found:
+            EmptyView()
+        }
+    }
+
+    private func suggestionSection(_ suggestion: ProductSuggestion) -> some View {
+        let fill = SuggestionFill(suggestion, baseUnit: baseUnit)
+        return Section {
+            if let name = suggestion.name { row("Name", name) }
+            if let brand = suggestion.brand { row("Marke", brand) }
+            if let size = suggestion.sizeText { row("Packung", size) }
+            row("Kohlenhydrate", Self.carbsText(suggestion))
+            Button("Vorschlag übernehmen", systemImage: "checkmark.circle.fill") {
+                apply(fill)
+                lookup.reset()
+                applied = fill.carbs == nil
+                    ? "Vorschlag übernommen. Kohlenhydrate bitte von Hand eintragen."
+                    : "Vorschlag übernommen. Bitte mit der Packung vergleichen."
+            }
+            Button("Verwerfen", systemImage: "xmark.circle") { lookup.reset() }
+        } header: {
+            Text("Vorschlag, noch nicht übernommen")
+        } footer: {
+            Text("Daten von Open Food Facts (openfoodfacts.org, ODbL), von Freiwilligen gepflegt und teils falsch. Bitte mit der Packung vergleichen.")
+        }
+    }
+
+    /// Titel über dem Wert: bleibt auch bei großer Schrift lesbar.
+    private func row(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.footnote).foregroundStyle(.secondary)
+            Text(value)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    static func carbsText(_ s: ProductSuggestion) -> String {
+        func g(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1))) + " g" }
+        guard let portion = s.carbsPerPortionG else {
+            return s.carbsPer100.map { "\(g($0)) je 100 g" } ?? "Keine Angabe, bitte von Hand eintragen"
+        }
+        var text = "\(g(portion)) je Portion"
+        if let size = s.portionAmount { text += " (\(g(size)))" }
+        if s.carbsAreComputed, let per100 = s.carbsPer100 { text += ", berechnet aus \(g(per100)) je 100 g" }
+        return text
+    }
+
+    static func list(_ names: [String]) -> String {
+        names.map { "„\($0)“" }.formatted(.list(type: .and).locale(Locale(identifier: "de_DE")))
+    }
+}
+
+/// Hinweiszeile: farbiges Symbol, Text in Schriftfarbe (farbiger Text sähe in Formularen wie ein Knopf aus).
+struct HintLabel: View {
+    let text: String
+    let systemImage: String
+
+    init(_ text: String, systemImage: String) {
+        self.text = text
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        Label { Text(text) } icon: { Image(systemName: systemImage).foregroundStyle(Color.warning) }
+    }
+}

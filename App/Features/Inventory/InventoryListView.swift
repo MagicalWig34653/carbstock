@@ -12,6 +12,10 @@ struct InventoryListView: View {
     @State private var showingHelper = false
     @State private var showingSettings = false
     @State private var errorText: String?
+    @State private var scanning = false
+    /// Ergebnis eines Scans; geöffnet, sobald das Blatt zu ist.
+    @State private var scannedProduct: Product?
+    @State private var openedProduct: Product?
 
     var body: some View {
         let service = InventoryService(context: context)
@@ -67,6 +71,7 @@ struct InventoryListView: View {
                     }
                 }
             }
+            .navigationDestination(item: $openedProduct) { ProductDetailView(product: $0) }
             .navigationTitle("Bestand")
             .searchable(text: $filter.search, prompt: "Name oder Marke")
             .toolbar {
@@ -75,6 +80,7 @@ struct InventoryListView: View {
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     filterMenu
+                    Button("Barcode scannen", systemImage: "barcode.viewfinder") { scanning = true }
                     Button("Inventur", systemImage: "checklist") { showingHelper = true }
                     Button("Produkt anlegen", systemImage: "plus") { showingForm = true }
                 }
@@ -83,6 +89,9 @@ struct InventoryListView: View {
                 if let errorText { Text(errorText).font(.footnote).foregroundStyle(.red).padding(8) }
             }
             .sheet(isPresented: $showingForm) { ProductFormView() }
+            .sheet(isPresented: $scanning, onDismiss: { (openedProduct, scannedProduct) = (scannedProduct, nil) }) {
+                BarcodeFlowView { scannedProduct = $0 }
+            }
             .sheet(isPresented: $showingHelper) { InventoryHelperView() }
             .sheet(isPresented: $showingSettings) {
                 SettingsPlaceholderView(syncMode: syncMode, onClose: { showingSettings = false })

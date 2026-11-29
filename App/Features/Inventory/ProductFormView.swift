@@ -19,6 +19,14 @@ struct ProductFormView: View {
     @State private var ratio: Double?
     @State private var batch = BatchInput()
     @State private var saveError: String?
+    @State private var barcode: String
+    private let unknownBarcode: Bool
+
+    /// `barcode` kommt vorbelegt, wenn das Formular aus einem Scan geöffnet wird.
+    init(barcode: String = "", unknownBarcode: Bool = false) {
+        _barcode = State(initialValue: barcode)
+        self.unknownBarcode = unknownBarcode
+    }
 
     private var draft: ProductDraft {
         var d = ProductDraft()
@@ -31,12 +39,17 @@ struct ProductFormView: View {
         d.expiry = batch.expiryDay
         d.purchaseDay = batch.purchaseDay
         d.source = batch.source
+        d.barcode = barcode
         return d
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                ProductBarcodeSection(
+                    barcode: $barcode, unknownBarcode: unknownBarcode,
+                    owners: InventoryService(context: context).barcodeOwners(barcode, except: nil).map(\.displayName),
+                    baseUnit: baseUnit, apply: apply)
                 Section("Produkt") {
                     TextField("Name (Pflicht)", text: $name)
                     TextField("Marke (optional)", text: $brand)
@@ -87,7 +100,15 @@ struct ProductFormView: View {
         }
     }
 
-    private var hasInput: Bool { !name.isEmpty || carbs != nil || batch.quantity != nil }
+    private var hasInput: Bool { !name.isEmpty || !barcode.isEmpty || carbs != nil || batch.quantity != nil }
+
+    /// Bestätigter Vorschlag: nur die Felder, zu denen der Eintrag etwas sagt.
+    private func apply(_ fill: SuggestionFill) {
+        if let value = fill.name { name = value }
+        if let value = fill.brand { brand = value }
+        if let value = fill.portion { portion = value }
+        if let value = fill.carbs { carbs = value }
+    }
 
     private func save() {
         do {
