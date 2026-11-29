@@ -37,7 +37,7 @@ Drei Fragen auf dem Gerät beantworten – *reicht mein Vorrat?*, *was zuerst ve
 - **Zwei Konfigurationen von Anfang an**: Trainingsdaten liegen getrennt. Wechsel auf „alles synchronisieren“ (O-01 A) = `cloudKitDatabase` der Training-Konfiguration umstellen, kein Datenumbau. Verweise zwischen den Konfigurationen nur per UUID.
 - **CloudKit-Schema-Disziplin** (Spec 9.2): keine Unique-Constraints, alles optional/mit Standard, Beziehungen optional mit Inverse, `schemaVersion` je Record, Enums als String, Kalendertage als `yyyy-MM-dd`. `SchemaRulesTests` hält das fest.
 - **Ausfallsicher starten**: Ohne iCloud-Konto läuft der Spiegel-Speicher lokal und gleicht nach Anmeldung ab. Builds ohne iCloud-Berechtigung (unsigniert, Tests) schalten CloudKit über `CARBSTOCK_CLOUDKIT=NO` ab – sonst bricht CloudKit den Start hart ab (im Simulator nachgewiesen).
-- **Keine Drittanbieter**, kein Analytics, kein eigenes Netzwerk. Einzige Verbindung: Apple CloudKit.
+- **Keine Drittanbieter-SDKs**, kein Analytics, kein eigener Server. Verbindungen: Apple CloudKit und, seit der Entscheidung vom 28.11.2026, ein Abruf bei Open Food Facts nur auf Knopfdruck je Produkt (nur die Barcode-Nummer).
 
 ## 3. Arbeitsentscheidungen (umkehrbar, ohne Rückfrage getroffen)
 
@@ -72,9 +72,10 @@ Drei Fragen auf dem Gerät beantworten – *reicht mein Vorrat?*, *was zuerst ve
 - *Bestandsbuchungen* (verbraucht/gepackt) verraten indirekt Trainingsverhalten, sind aber Vorratsbewegungen → synchronisiert. Buchungen tragen nur eine lose `referenceID` auf Packlisten-Posten, kein Session-Datum, keinen Typ.
 - *App-Privacy-Etikett*: Nach Apples Definition („Collect“ = Übertragung so, dass Entwickler/Dritte zugreifen können) ist „Data Not Collected“ **wahrscheinlich** richtig, weil nur der private iCloud-Bereich des Nutzers genutzt wird. Nicht belegt ist, dass Apple den privaten CloudKit-Bereich ausdrücklich so einstuft. Lino entscheidet die Angabe in App Store Connect; `PrivacyInfo.xcprivacy` deklariert bereits: kein Tracking, keine erhobenen Datentypen, UserDefaults-Grund CA92.1.
 - *Entwickler-Zugriff*: Über das CloudKit-Dashboard sieht der Entwickler im privaten Bereich keine Nutzerdaten fremder Konten (nur eigene Testkonten) – **im Spike S1 mit dem eigenen Konto prüfen**, bevor das Etikett gesetzt wird.
+- *Open Food Facts*: Der Abruf überträgt die Barcode-Nummer (und die IP-Adresse) an einen Dritten, nur auf Knopfdruck. Ob das App-Privacy-Etikett und die Datenschutzerklärung das nennen müssen, bewertet Lino vor dem externen TestFlight bzw. Review; die Erklärung (M8b) soll den Dienst in jedem Fall nennen. Kein Eintrag in `PrivacyInfo.xcprivacy` geändert.
 - *Impressum/DSGVO/Händlerstatus*: nicht geprüft, keine Rechtsberatung; relevant erst bei öffentlicher Veröffentlichung (O-18).
 
-**Grundsätze im Code**: kein Netzwerk außer CloudKit, keine SDKs, „Alle Daten löschen“ lokal + iCloud (M7), Export als Portabilität, Haftungshinweis zu Carbs/h in den Einstellungen.
+**Grundsätze im Code**: kein Netzwerk außer CloudKit und dem Abruf bei Open Food Facts auf Knopfdruck (nur Barcode-Nummer, ephemere Sitzung ohne Cookies), keine SDKs, „Alle Daten löschen“ lokal + iCloud (M7), Export als Portabilität, Haftungshinweis zu Carbs/h in den Einstellungen.
 
 ## 5. Teststrategie
 - **Kern**: Swift Testing, jede Regel mit Testvektor/Randfall (AC-G4). Läuft in Sekunden, kein Simulator.

@@ -1,6 +1,6 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 26.11.2026
+**Stand:** 29.11.2026
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
 ## Was steht (main)
@@ -36,6 +36,7 @@ Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderu
 | **Gate G1 Schema-Review (25.11.)** | **Erledigt:** alle 12 `@Model`-Typen erfüllen die CloudKit-Regeln, kein Verstoß, keine Modelländerung. Neuer Test im Core-Paket (`ModelSourceRulesTests`, läuft ohne Simulator und in der CI), App-Test prüft zusätzlich Vorgabewerte am echten Schema. Fund behoben: Sicherung behält jetzt Bezugsquelle, Buchungsnotiz, Session-Titel/-Notiz/-Startzeit (Version bleibt 1, alte Sicherungen lesbar) | `docs/G1-SCHEMA-REVIEW.md` |
 | CloudKit-Schema-Werkzeug (25.11.) | DEBUG-Werkzeug „Schema anlegen“ (Schema `CarbStockSchema`), im Release-Build nicht enthalten; Prüfskript `scripts/pruefe-cloudkit-schema.py` (nur lesend). Der Werkzeug-Weg lief nie echt (kein iCloud-Konto im Simulator); das Development-Schema wurde stattdessen per `cktool` aus `cloudkit/schema.ckdb` importiert und per Export belegt | `CloudKitSchemaFileTests`, `CloudKitSchemaToolTests`, `CloudKitSchemaUITests` (hell, dunkel) |
 | M4b Leerer Bestand trotz Produkten (25.11.) | Ist alles archiviert oder blendet ein Filter alles aus, erschien fälschlich der Such-Leerzustand. Jetzt „Alle Produkte archiviert“ (Knopf „Archiv anzeigen“) bzw. „Keine passenden Produkte“ („Filter zurücksetzen“); Suche ohne Treffer wie bisher | `InventoryListTests.emptyListNamesTheRightReason`, `EmptyStateGoesAwayUITests` (hell, dunkel) |
+| Barcode (Lino 28.11.) | Additives Feld `Product.barcode` (Prüfziffer, eine Schreibweise je GTIN, in Sicherung/Import, bleibt beim Zusammenführen). Bestand → „Barcode scannen“ (VisionKit oder Handeingabe): bekannt → Produkt, unbekannt → Formular, doppelt → Hinweis/Auswahl; im Detail setzen/entfernen. Open Food Facts **nur auf Knopfdruck**, nur die Nummer, Vorschlag erst nach Bestätigung (Spec 4.7). Ändert die Netzwerk-Regel in `CLAUDE.md` | Core `BarcodeTests`, `OpenFoodFactsTests` (Fixture); App `BarcodeAppTests`; UI `BarcodeUITests` (hell, dunkel). **Kamera auf echtem Gerät ungeprüft** |
 
 Bekannte Verhaltensdetails: ±-Schnellbuchung bucht nicht, wenn nur abgelaufener Bestand da ist (Meldung in der Liste); Abgang über mehrere Chargen meldet `insufficientStock` statt negativ zu buchen. Negativer Bestand entsteht damit nur noch durch Sync-Überschneidung (TV-8) und wird als Konflikt angezeigt.
 Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meldung → Tab „Zuerst“ ohne UI-Test.
@@ -46,6 +47,12 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - Hochgeladen am 26.11. nach Freigabe, ohne `testFlightInternalTestingOnly`. App Store Connect: VALID, `usesNonExemptEncryption=false`, Gruppe `intern` (Zugriff auf alle Builds, 1 Tester) mit `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ (de-DE) steht am Build.
 - Beim Maintainer: externe Gruppen anlegen/zuordnen und zur Beta-Prüfung einreichen.
 - Bekannt, nicht in diesem Build behoben: „1 Sessions“ (Einzahl).
+
+## Barcode: was nur Lino tun kann / noch offen
+- **CloudKit-Schema nach Production deployen** (Konsole): `CD_Product.CD_barcode` und `CD_barcode_ckAsset` sind seit 29.11. in Development (per `cktool` importiert, `scripts/pruefe-cloudkit-schema.py` ohne Abweichung), in Production fehlen sie. Bis dahin gleicht eine TestFlight-Version Produkte mit Barcode nicht ab. Board-Frage auf der Barcode-Karte.
+- **Kamera am echten Gerät:** Erlaubnisabfrage, Erkennung (EAN-13, EAN-8, UPC-A, UPC-E), kleine und gewölbte Gel-Verpackungen. UPC-E mit der Kamera ist nur nach Dokumentation gebaut.
+- **Datenschutz-Etikett und -Text** müssen den Abruf bei Open Food Facts berücksichtigen (siehe `docs/KONZEPT.md` §4).
+- Mögliche Folgekarten: weitere Quelle (ean-search.org, kostenpflichtig), gemeinsamer Katalog (CloudKit Public), Beitragen zu Open Food Facts, Marke am Firmenpräfix erkennen.
 
 ## Zu TestFlight allgemein
 - **Erledigt (25.11.): CloudKit-Schema in Production** (siehe „CloudKit-Schema“). Ob die TestFlight-Version damit synchronisiert, ist noch an keinem Gerät belegt (Spike S1).

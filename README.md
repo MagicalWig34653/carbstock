@@ -3,6 +3,7 @@
 Eine iPhone-App für den Kohlenhydrat-Vorrat im Ausdauertraining. Sie beantwortet drei Fragen: **Reicht mein Vorrat?** · **Was verbrauche ich zuerst?** · **Lohnt sich dieser Kauf?**
 
 - SwiftUI und SwiftData, Bestand optional über das **eigene private iCloud** abgeglichen. **Kein Backend, kein Konto, kein Tracking, keine Drittanbieter-SDKs.**
+- Produkte per **Barcode** erfassen und wiederfinden: mit der Kamera (VisionKit) oder von Hand. Auf Knopfdruck schlägt die App einen unbekannten Code bei [Open Food Facts](https://openfoodfacts.org) nach und macht einen Vorschlag zum Bestätigen.
 - Alle Planungswerte (Kohlenhydrate pro Stunde, Bedarf, Kaufhorizont) sind frei einstellbare Voreinstellungen und keine Ernährungsberatung.
 - Trainingsdaten bleiben auf dem Gerät.
 - Oberfläche auf Deutsch.
@@ -30,6 +31,10 @@ Unsignierte Builds laufen ohne iCloud (`CARBSTOCK_CLOUDKIT=NO`). Für eine eigen
 ## Datenschutz
 
 Es werden keine Gesundheits-, Standort- oder Kontaktdaten erfasst. Der Bestand liegt auf dem Gerät und, wenn aktiviert, in deiner privaten iCloud (CloudKit). Der Entwickler hat darauf keinen Zugriff.
+
+Neben CloudKit gibt es genau **eine** Netzwerkverbindung: „Bei Open Food Facts nachschlagen“. Sie läuft nur, wenn du den Knopf je Produkt antippst, und schickt allein die Barcode-Nummer an `world.openfoodfacts.org` (dazu technisch unvermeidlich deine IP-Adresse; als Kennung nur App-Name und Version, ohne Cookies). Scannen funktioniert ohne Netz, Kamerabilder werden weder gespeichert noch gesendet.
+
+Produktdaten stammen von Open Food Facts und stehen unter der [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); dazu gehört auch die Testdatei unter `Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/`.
 
 ## Lizenz
 

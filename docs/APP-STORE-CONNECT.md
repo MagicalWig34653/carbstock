@@ -33,6 +33,7 @@ Alternative: Projekt in Xcode öffnen (`xcodegen generate`, dann `CarbStock.xcod
 
 ## Später (nicht jetzt)
 - **App-Datenschutz** („App Privacy“): voraussichtlich „Data Not Collected“ – erst nach Spike S1 und Linos Prüfung (siehe `docs/KONZEPT.md` §4).
+- **Open Food Facts** (seit Build 4): Abruf nur auf Knopfdruck, nur die Barcode-Nummer; vor dem App-Privacy-Eintrag und im Datenschutztext berücksichtigen.
 - **Datenschutz-URL**: Pflicht vor TestFlight extern / Review; Text entsteht in M8.
 - **Kategorie**: Gesundheit und Fitness (Vorschlag), Sekundär: Essen und Trinken oder Dienstprogramme.
 - **Altersfreigabe, Exportkonformität**: `ITSAppUsesNonExemptEncryption = NO` ist gesetzt.

@@ -77,7 +77,7 @@ Eine App, die drei Fragen beantwortet:
 | Persistenz-Framework | SwiftData (Empfehlung) oder Core Data → **❓ O-03**, Entscheidung nach Spike S1 |
 | Mindest-iOS / iPad | **❓ O-04** (nicht festgelegt; zum Prüfzeitpunkt wurde nicht verifiziert, welche iOS-Version aktuell ist) |
 | Domänenlogik | als **eigenes Swift-Package ohne UI- und Persistenz-Abhängigkeit** (Einheiten, Buchungen, FEFO, Prognose, Kaufurteil, Packliste); vollständig unit-testbar mit eingespeister Uhr |
-| Netzwerk | nur CloudKit (Apple). Keine Drittanbieter-SDKs, kein Analytics, keine Werbung, kein Tracking |
+| Netzwerk | CloudKit (Apple) und, nur auf Knopfdruck je Produkt, Open Food Facts (4.7, Entscheidung 28.11.). Keine Drittanbieter-SDKs, kein Analytics, keine Werbung, kein Tracking |
 | Web-App/Android | entfallen durch die Vorgabe „native iOS ohne Backend“ → Original-Idee „Web als Admin-Tool“ **❓ O-16** (bestätigen) |
 
 **Die sechs Hauptbereiche der App [Vorschlag, Informationsarchitektur]:** Bestand · Verbrauch zuerst · Bedarf & Prognose · Einkauf (Liste + Kauf-Entscheider) · Training & Packliste · Einstellungen (Farbgrenzen, Carbs/h, Erinnerungen, Export, Datenschutz, Daten löschen).
@@ -191,6 +191,17 @@ Lino: „In CarbStock soll es auch einen Inventarisierungshelfer geben.“ Die S
 | Archivierte Chargen | zählen weder im Soll noch bei der Verteilung | wie überall |
 | Gleicher Stand | keine Buchung | nichts doppelt |
 
+### 4.7 Barcode (Lino 28.11.2026)
+
+Lino: „Bei CarbStock wäre eine Barcode Integration schön.“ Entscheidung zum Nachschlagen: **Open Food Facts, nur auf Knopfdruck je Produkt**; ein Treffer ohne Kohlenhydrate reicht.
+
+- **Erfassen:** Bestand → „Barcode scannen“. Kamera (VisionKit, EAN-8, EAN-13/UPC-A, UPC-E, ITF-14) oder Nummer von Hand; ohne Kamera, ohne Erlaubnis und im Simulator bleibt die Handeingabe. Bilder werden nicht gespeichert.
+- **Nummer:** 8, 12, 13 oder 14 Ziffern mit gültiger GS1-Prüfziffer; Leerzeichen und Bindestriche werden entfernt. Gespeichert wird eine Schreibweise je GTIN (UPC-A, EAN-13 und aufgefüllte GTIN-14 sind dasselbe). UPC-E wird zur UPC-A erweitert; von Hand eingetippt gilt eine 8-stellige Nummer mit führender 0 nur dann als UPC-E, wenn sie keine gültige EAN-8 ist.
+- **Zuordnen:** bekannter Code → Produktdetail; unbekannter → „Produkt anlegen“ mit vorbelegter Nummer; derselbe Code an mehreren Produkten ist **kein Fehler** (Hinweis in Formular und Detail, Auswahl nach dem Scan). Archivierte Produkte zählen nur, wenn kein aktives den Code trägt. Im Detail lässt sich der Code setzen und entfernen; beim Zusammenführen doppelter Produkte bleibt ein Code erhalten.
+- **Nachschlagen:** Knopf „Bei Open Food Facts nachschlagen“ im Formular. Gesendet wird nur die Nummer. Zustände: lädt, Vorschlag, nicht gefunden, nicht erreichbar (503, Drosselung, offline, unlesbar). Der Vorschlag (Name, Marke, Packung, Carbs) wird **erst nach „Vorschlag übernehmen“** ins Formular geschrieben.
+- **Carbs aus dem Eintrag:** Wert je Portion; fehlt er, „je 100 g × Portionsgröße“ (als berechnet gekennzeichnet). Als Portionsgröße gilt die Packung nur bis 150 g bzw. ml. Unmögliche Werte (≤ 0, über 100 g je 100 g, mehr als die Portion wiegt) werden verworfen. Für Pulver ohne Portionsangabe wird 100 g als Portion vorgeschlagen.
+- **Nicht enthalten:** weitere Quellen (z. B. ean-search.org), eigener Server, gemeinsamer öffentlicher Katalog, Etikettenfoto (OCR), Beitragen zu Open Food Facts.
+
 ---
 
 ## 5. Datenmodell (fachlich) **[Konkretisierung des Originals]**
@@ -224,9 +235,8 @@ AppPreferences (Einstellungen)
 | `glucoseFructoseRatio` | Zahl ≥ 0, Fruktose je 1 Glukose (1:0,8 → 0,8) | nein | [Original, optional] |
 | `isArchived` | Bool | ja (false) | Soft Delete |
 | `createdAt`, `updatedAt` | Datum | ja | |
+| `barcode` | Text? | nein | EAN/UPC/GTIN mit Prüfziffer, normalisiert (4.7); additiv ergänzt (29.11.), fehlt in alten Daten und Sicherungen = kein Barcode |
 | *abgeleitet* | `carbsPerBaseUnit = carbsPerPortionG ÷ portionAmount` | – | nicht gespeichert |
-
-**Barcode/EAN** (für V2-Scan) wird **nicht** in V1 angelegt; das Feld kann später additiv ergänzt werden (CloudKit-Schemata dürfen wachsen, siehe 9.2).
 
 ### 5.3 Batch (Charge = ein Kauf bzw. eine MHD-Gruppe)
 
@@ -316,7 +326,7 @@ Farbschwellen, Erinnerungsstufen/-uhrzeit, Kaufhorizont, Reserve %, Kategorieant
 
 | Original-Wunsch | Vorbereitung im V1-Modell | Besonderheit |
 |---|---|---|
-| **Barcode-/Etiketten-Scan** (Foto der Nährwerttabelle → Carbs/Portion automatisch) | optionales Feld `barcode` additiv nachrüstbar | Kamerazugriff mit Zweckerklärung; V2 |
+| **Etiketten-Scan** (Foto der Nährwerttabelle → Carbs/Portion automatisch); Barcode ist seit 29.11. gebaut (4.7) | – | Kamerazugriff mit Zweckerklärung; V2 |
 | **Trainingsplan-Import** (aus Bevel/TP/MyWhoosh) | `Session.source = import` | **Datenschutz-relevant**, falls Daten aus HealthKit kommen (Abschnitt 11.4) |
 | **Verlauf & Statistik:** Monatlicher Verbrauch, Kosten pro Monat, Cost-per-gramm-Trend | Buchungen + Chargenpreise reichen als Datenbasis | rein lesend aus vorhandenen Daten |
 | **Budget-Modus:** Monatliches Carb-Budget, Ausgaben-Tracking | Chargenpreise vorhanden | neue Entität `Budget` additiv |
@@ -481,6 +491,7 @@ Archivieren statt Löschen für Produkt und Charge; Buchungen werden nie einzeln
 
 ### 10.2 Grundsätze
 - **Keine** Telemetrie, kein Analytics, keine Werbung, kein Tracking, keine Drittanbieter-SDKs (Konsequenz: kein App-Tracking-Transparency-Dialog nötig).
+- **Open Food Facts (28.11.):** einziger Dienst eines Dritten; Abruf nur auf Knopfdruck je Produkt, nur die Barcode-Nummer (dazu die IP-Adresse), keine Cookies, keine persönliche Kennung. Datenschutzerklärung und App-Privacy-Angabe müssen das berücksichtigen (offen, Maintainer).
 - **Datensparsamkeit:** Es werden keine Gewichts-, Puls-, Leistungs-, Gesundheits-, Standort- oder Kontaktdaten erfasst. **[Beleg]** App-Review-Regel 5.1.1(iii): nur Zugriff auf Daten, die für die Kernfunktion relevant sind.
 - **Datenschutzerklärung:** **[Beleg]** Regel 5.1.1(i): Jede App braucht einen Link zur Datenschutzerklärung in den App-Store-Connect-Metadaten **und** in der App. Inhalt: welche Daten, wo gespeichert (Gerät, iCloud des Nutzers), keine Weitergabe, Aufbewahrung/Löschung, wie man Daten löscht (Abschnitt 11.6).
 - **Impressum/Händlerstatus** bei öffentlicher Veröffentlichung: vor der Veröffentlichung zu klären; **hier nicht geprüft**, keine Rechtsberatung.
@@ -542,7 +553,7 @@ Archivieren statt Löschen für Produkt und Charge; Buchungen werden nie einzeln
 ## 12. MVP-Abgrenzung (was NICHT in V1) **[Original, mit Anpassung]**
 
 - Keine Zahlungs-/Shop-Integration.
-- Keine OCR/Barcode-Erkennung (V2).
+- Keine OCR-Erkennung (V2). **Barcode (Stand 29.11., ersetzt „nicht in V1“):** siehe 4.7.
 - Keine komplexe Multi-User-Rechte.
 - ~~Keine Offline-Multi-Geräte-Sync-Komplexität (reicht simple Cloud oder Lokal + Import/Export).~~ **Geändert:** Auf Vorgabe von Lino ist **iCloud-Sync über CloudKit im MVP**. Die Komplexität wird durch den buchungsbasierten Entwurf (9.3) klein gehalten; ein eigenes Sync-System wird **nicht** gebaut. Export/Import bleibt als Rückfall (9.6).
 - **[Vorschlag, zur Bestätigung]** Ebenfalls nicht in V1: Android, Web, Apple Watch, Widgets, Siri/Kurzbefehle, Mac, Team-Freigaben.
@@ -658,7 +669,7 @@ Format: **Gegeben / Wenn / Dann**. Zahlen entsprechen den Testvektoren (7.5). �
 - **AC-S7** Export → App löschen → Import stellt Produkte, Chargen, Buchungen und Einstellungen identisch wieder her; ein zweiter Import verdoppelt nichts.
 
 ### 15.8 Datenschutz (Abschnitt 10, 11)
-- **AC-D1** Prüfung des Netzwerkverkehrs bei normalem Gebrauch: **keine** Verbindung außer Apple-CloudKit (kein Drittanbieter, keine Telemetrie).
+- **AC-D1** Prüfung des Netzwerkverkehrs bei normalem Gebrauch: **keine** Verbindung außer Apple-CloudKit (keine Telemetrie). Einzige Ausnahme: nach Tipp auf „Bei Open Food Facts nachschlagen“ genau eine Anfrage an `world.openfoodfacts.org`, die nur die Barcode-Nummer enthält.
 - **AC-D2** Die Datenschutzerklärung ist in der App und in App Store Connect verlinkt und nennt Datenarten, Speicherorte, Aufbewahrung und Löschweg.
 - **AC-D3** „Alle Daten löschen“ entfernt lokale Daten **und** die iCloud-Kopie (im Spike belegt); ein zweites Gerät zeigt danach leeren Bestand.
 - **AC-D4** In den synchronisierten Datensätzen kommen **keine** Gewichts-, Puls-, Leistungs-, Medizin-, Standort- oder HealthKit-Felder vor (Schema-Review).
@@ -774,7 +785,7 @@ Priorität **P1** = blockiert den Start, **P2** = blockiert ein Feature, **P3** 
 | 3.4 Black-Friday-Szenario | 4.4, 14 | |
 | 3.5 Packliste | 4.5, 7.4 | |
 | 3.5 Abhaken reduziert Bestand | 4.5, 5.6 | mit Storno und Rückbuchung |
-| 4 Barcode/Etikett-Scan, Trainingsplan-Import, Verlauf/Statistik, Budget, Mehrere Fahrer, Rezepte | 6 | unverändert V2 |
+| 4 Etikett-Scan (Barcode gebaut, 4.7), Trainingsplan-Import, Verlauf/Statistik, Budget, Mehrere Fahrer, Rezepte | 6 | unverändert V2 |
 | 5 Datenmodell Product/Session/Log | 5 | Charge und Buchung ergänzt |
 | 6 MVP-Abgrenzung | 12 | Sync-Punkt geändert (begründet) |
 | 7 Erfolgsmetriken (4 Stück) | 16 | lokal messbar; 4 offen |
