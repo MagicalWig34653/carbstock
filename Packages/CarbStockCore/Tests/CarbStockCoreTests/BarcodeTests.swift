@@ -24,6 +24,7 @@ import Testing
         ("   ", .empty),
         ("38300819215AB", .notDigits),
         ("٣٨٣٠٠٨١٩٢١٥٩١", .notDigits),   // nur ASCII-Ziffern
+        ("383008192159\u{0031}\u{0302}", .notDigits), // Ziffer mit Kombinationszeichen
         ("1234567", .length),
         ("12345678901", .length),
         ("123456789012345", .length),

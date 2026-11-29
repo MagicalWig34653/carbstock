@@ -51,7 +51,11 @@ struct BarcodeScanView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }
             .task { if access == .ask { await requestAccess() } }
             // Zurück aus den Einstellungen: Erlaubnis neu lesen.
-            .onChange(of: scenePhase) { if scenePhase == .active { access = BarcodeCamera.access() } }
+            .onChange(of: scenePhase) {
+                guard scenePhase == .active else { return }
+                access = BarcodeCamera.access()
+                cameraFailed = false
+            }
         }
     }
 

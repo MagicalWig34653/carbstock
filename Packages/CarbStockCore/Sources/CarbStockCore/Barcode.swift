@@ -15,7 +15,8 @@ public struct Barcode: Hashable, Sendable {
     public init(_ raw: String, upcE: Bool = false) throws(Failure) {
         let text = raw.filter { !$0.isWhitespace && $0 != "-" }
         guard !text.isEmpty else { throw .empty }
-        guard text.allSatisfy({ ("0"..."9").contains($0) }) else { throw .notDigits }
+        // Nur ASCII: andere Ziffernzeichen und Kombinationszeichen sind keine Artikelnummer.
+        guard text.allSatisfy({ $0.isASCII && $0.isNumber }) else { throw .notDigits }
         guard [8, 12, 13, 14].contains(text.count) else { throw .length }
         guard text.contains(where: { $0 != "0" }) else { throw .checkDigit }
         let number: String
