@@ -38,11 +38,13 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
     /// Geloption: mit Koffein bzw. mit Laktatzusatz (nur Ja/Nein, keine Mengen).
     public var hasCaffeine: Bool
     public var hasLactate: Bool
+    /// EAN/UPC/GTIN, normalisiert (`Barcode.digits`).
+    public var barcode: String?
 
     public init(id: UUID = UUID(), name: String, brand: String? = nil, flavor: String? = nil, category: ProductCategory,
                 baseUnit: BaseUnit, portionAmount: Double = 1, carbsPerPortionG: Double,
                 glucoseFructoseRatio: Double? = nil, isArchived: Bool = false,
-                hasCaffeine: Bool = false, hasLactate: Bool = false) {
+                hasCaffeine: Bool = false, hasLactate: Bool = false, barcode: String? = nil) {
         self.id = id
         self.name = name
         self.brand = brand
@@ -55,9 +57,10 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         self.isArchived = isArchived
         self.hasCaffeine = hasCaffeine
         self.hasLactate = hasLactate
+        self.barcode = barcode
     }
 
-    /// Sicherungen und Verlauf aus der Zeit vor den Zusätzen haben die Felder nicht: dann „nein“.
+    /// Sicherungen und Verlauf aus der Zeit vor den Zusätzen haben die Felder nicht: dann „nein“ bzw. kein Barcode.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -72,6 +75,7 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         isArchived = try c.decode(Bool.self, forKey: .isArchived)
         hasCaffeine = try c.decodeIfPresent(Bool.self, forKey: .hasCaffeine) ?? false
         hasLactate = try c.decodeIfPresent(Bool.self, forKey: .hasLactate) ?? false
+        barcode = try c.decodeIfPresent(String.self, forKey: .barcode)
     }
 
     /// Name für Listen und Auswahl: mit Geschmack und Zusätzen, soweit gesetzt.
