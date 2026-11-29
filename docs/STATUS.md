@@ -41,6 +41,14 @@ Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderu
 Bekannte Verhaltensdetails: ±-Schnellbuchung bucht nicht, wenn nur abgelaufener Bestand da ist (Meldung in der Liste); Abgang über mehrere Chargen meldet `insufficientStock` statt negativ zu buchen. Negativer Bestand entsteht damit nur noch durch Sync-Überschneidung (TV-8) und wird als Konflikt angezeigt.
 Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meldung → Tab „Zuerst“ ohne UI-Test.
 
+## Build 0.1.0 (4): in TestFlight, intern im Test (29.11.)
+- Inhalt: Barcode-Scan und Open Food Facts. Archiv aus `92e7de8`; auf diesem Stand: Core 178, App- und UI-Tests 226 bestanden, 2 übersprungen (Schema-Läufe nur auf Wunsch), Icon-Prüfung ohne Befund.
+- Danach nur UI-Tests ergänzt (`81f1e54`, kein App- oder Core-Code): Meldungen, Ladezustand, Vorschlag und Doppel-Hinweis verschwinden wieder; `BarcodeUITests` 8 bestanden, hell und dunkel. Gegenprobe ohne die Zurücksetz-Zeilen: die drei geprüften Tests schlagen fehl.
+- IPA vor dem Upload geprüft (Apple Distribution): `aps-environment=production`, iCloud-Umgebung Production, `get-task-allow=false`, HealthKit vorhanden, Kamera-Zweckerklärung deutsch, kein Test-Stub im Binary.
+- Hochgeladen am 29.11. nach Freigabe, ohne `testFlightInternalTestingOnly`. App Store Connect: VALID, `usesNonExemptEncryption=false`, Gruppe `intern` (Zugriff auf alle Builds, 1 Tester) mit `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ (de-DE) steht am Build.
+- Beim Maintainer: CloudKit-Schema nach Production deployen (siehe unten), Kamera am Gerät prüfen; externe Gruppen zuordnen und zur Beta-Prüfung einreichen.
+- Bekannt, nicht in diesem Build behoben: Der deaktivierte Knopf „Bei Open Food Facts nachschlagen“ ist nicht ausgegraut (Text in Schriftfarbe, Symbol orange); eigene Folgekarte.
+
 ## Build 0.1.0 (3): in TestFlight, intern im Test (26.11.)
 - Archiv aus `02805f6` (Icon C v2, vollständige Sicherung, Health-Schreib-Text). Auf diesem Commit: Core 157, App- und UI-Tests 192 bestanden, 2 übersprungen (Schema-Läufe nur auf Wunsch), Icon-Prüfung ohne Befund.
 - IPA vor dem Upload geprüft (Apple Distribution): `aps-environment=production`, iCloud-Umgebung Production, `get-task-allow=false`, HealthKit vorhanden.
