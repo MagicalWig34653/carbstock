@@ -15,7 +15,7 @@ final class InventoryService {
         case insufficientStock(shortfall: Int)
     }
 
-    private let context: ModelContext
+    let context: ModelContext
     private let today: () -> CalendarDay
     private let now: () -> Date
 
@@ -72,7 +72,8 @@ final class InventoryService {
                               baseUnit: draft.baseUnit, portionAmount: draft.effectivePortion,
                               carbsPerPortionG: draft.carbsPerPortionG, glucoseFructoseRatio: draft.glucoseFructoseRatio,
                               hasCaffeine: draft.category == .gel && draft.hasCaffeine,
-                              hasLactate: draft.category == .gel && draft.hasLactate)
+                              hasLactate: draft.category == .gel && draft.hasLactate,
+                              barcode: try Self.normalisedBarcode(draft.barcode))
         context.insert(product)
         if draft.quantity > 0 {
             try insertBatch(for: product, quantity: draft.quantity, totalPriceCents: draft.totalPriceCents,

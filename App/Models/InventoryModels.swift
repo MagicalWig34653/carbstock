@@ -29,6 +29,8 @@ final class Product {
     var portionAmount: Double = 1
     var carbsPerPortionG: Double = 0
     var glucoseFructoseRatio: Double?
+    /// EAN/UPC/GTIN, normalisiert (`Barcode.digits`). Additiv ergänzt (optional): bestehende Datensätze bleiben gültig.
+    var barcode: String?
     var isArchived: Bool = false
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
@@ -39,13 +41,14 @@ final class Product {
 
     init(id: UUID = UUID(), name: String, brand: String? = nil, flavor: String? = nil, category: ProductCategory, baseUnit: BaseUnit,
          portionAmount: Double = 1, carbsPerPortionG: Double, glucoseFructoseRatio: Double? = nil,
-         hasCaffeine: Bool = false, hasLactate: Bool = false) {
+         hasCaffeine: Bool = false, hasLactate: Bool = false, barcode: String? = nil) {
         self.id = id
         self.name = name
         self.brand = brand
         self.flavor = flavor
         self.hasCaffeine = hasCaffeine
         self.hasLactate = hasLactate
+        self.barcode = barcode
         self.categoryRaw = category.rawValue
         self.baseUnitRaw = baseUnit.rawValue
         self.portionAmount = portionAmount
@@ -61,7 +64,7 @@ final class Product {
         ProductInfo(id: id, name: name, brand: brand, flavor: flavor, category: category, baseUnit: baseUnit,
                     portionAmount: portionAmount, carbsPerPortionG: carbsPerPortionG,
                     glucoseFructoseRatio: glucoseFructoseRatio, isArchived: isArchived,
-                    hasCaffeine: hasCaffeine, hasLactate: hasLactate)
+                    hasCaffeine: hasCaffeine, hasLactate: hasLactate, barcode: barcode)
     }
 }
 

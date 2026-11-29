@@ -14,7 +14,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: J2DU2P47XW
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "3"
+    CURRENT_PROJECT_VERSION: "4"
     SWIFT_EMIT_LOC_STRINGS: YES
     SWIFT_STRICT_CONCURRENCY: complete
     CARBSTOCK_CLOUDKIT: "YES"
@@ -43,6 +43,8 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
         # Only Apple system frameworks (CloudKit/TLS): exempt encryption.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # Barcode-Scan (VisionKit): die Kamera wird nur beim Scannen benutzt, Bilder werden nicht gespeichert.
+        INFOPLIST_KEY_NSCameraUsageDescription: "CarbStock nutzt die Kamera nur, um den Barcode eines Produkts zu scannen. Bilder werden weder gespeichert noch gesendet."
         # Apple Health (M9c): read-only, cycling workouts, start and duration only. Nothing is written or synced.
         INFOPLIST_KEY_NSHealthShareUsageDescription: "CarbStock liest deine Radfahrten (Beginn und Dauer) aus Apple Health, damit du geplante Sessions mit einem Tipp als erledigt markieren kannst. Es werden keine Gesundheitsdaten geschrieben, gespeichert oder per iCloud synchronisiert."
         # App Store Connect verlangt mit der HealthKit-Berechtigung auch den Schreib-Text; die App schreibt nichts.

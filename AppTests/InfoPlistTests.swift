@@ -10,6 +10,13 @@ import Testing
         #expect(Bundle.main.bundleIdentifier == "de.linolaske.carbstock")
     }
 
+    /// Barcode-Scan: Ohne Zweckerklärung stürzt die App beim ersten Kamerazugriff ab.
+    @Test func cameraPurposeStringIsGermanAndSaysWhatFor() {
+        let camera = info["NSCameraUsageDescription"] as? String ?? ""
+        #expect(camera.contains("Barcode"))
+        #expect(camera.contains("Kamera"))
+    }
+
     @Test func healthPurposeStringsArePresent() {
         let share = info["NSHealthShareUsageDescription"] as? String ?? ""
         let update = info["NSHealthUpdateUsageDescription"] as? String ?? ""

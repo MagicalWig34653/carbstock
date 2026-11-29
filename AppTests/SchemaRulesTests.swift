@@ -114,6 +114,14 @@ import Testing
         #expect(!p.hasCaffeine && !p.hasLactate)
     }
 
+    /// Barcode: ein neues optionales Feld am Produkt; ein Datensatz ohne Wert bleibt gültig.
+    @Test func barcodeFieldIsAdditiveAndOptional() throws {
+        let entity = try #require(Self.inventory.entities.first { $0.name == "Product" })
+        let attributes = Dictionary(uniqueKeysWithValues: entity.attributes.map { ($0.name, $0) })
+        #expect(attributes["barcode"]?.isOptional == true)
+        #expect(Product(name: "Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25).barcode == nil)
+    }
+
     /// M4b: `CarbRateOverride.updatedAt` ist additiv (Vorgabewert), nichts Bestehendes fällt weg.
     @Test func carbRateOverrideHasUpdatedAtAdditively() throws {
         let entity = try #require(Self.training.entities.first { $0.name == "CarbRateOverride" })

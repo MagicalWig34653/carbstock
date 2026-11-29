@@ -126,8 +126,9 @@ enum InventoryList {
 
 /// Input of "Produkt anlegen" (spec 4.1) with its validation.
 struct ProductDraft: Equatable, Sendable {
-    enum Problem: Error, Equatable, Sendable {
+    enum Problem: Error, Hashable, Sendable {
         case nameMissing, carbsNotPositive, portionNotPositive, quantityNegative, priceNegative
+        case barcodeInvalid(Barcode.Failure)
         var message: String {
             switch self {
             case .nameMissing: "Bitte einen Namen eingeben."
@@ -135,6 +136,7 @@ struct ProductDraft: Equatable, Sendable {
             case .portionNotPositive: "Die Portionsgröße muss größer als 0 sein."
             case .quantityNegative: "Die Menge darf nicht negativ sein."
             case .priceNegative: "Der Preis darf nicht negativ sein."
+            case .barcodeInvalid(let reason): reason.message
             }
         }
     }
@@ -154,6 +156,7 @@ struct ProductDraft: Equatable, Sendable {
     var expiry: CalendarDay?
     var purchaseDay: CalendarDay?
     var source = ""
+    var barcode = ""
 
     /// Pieces always have a portion of 1; only powder takes a portion size in g.
     var effectivePortion: Double { baseUnit == .piece ? 1 : portionAmount }
@@ -165,6 +168,7 @@ struct ProductDraft: Equatable, Sendable {
         if !(effectivePortion > 0) { list.append(.portionNotPositive) }
         if quantity < 0 { list.append(.quantityNegative) }
         if let p = totalPriceCents, p < 0 { list.append(.priceNegative) }
+        do { _ = try InventoryService.normalisedBarcode(barcode) } catch { list.append(.barcodeInvalid(error)) }
         return list
     }
 }

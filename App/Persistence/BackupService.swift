@@ -101,7 +101,7 @@ final class BackupService {
             let model = Product(id: p.id, name: p.name, brand: p.brand, flavor: p.flavor, category: p.category, baseUnit: p.baseUnit,
                                 portionAmount: p.portionAmount, carbsPerPortionG: p.carbsPerPortionG,
                                 glucoseFructoseRatio: p.glucoseFructoseRatio,
-                                hasCaffeine: p.hasCaffeine, hasLactate: p.hasLactate)
+                                hasCaffeine: p.hasCaffeine, hasLactate: p.hasLactate, barcode: p.barcode)
             model.isArchived = p.isArchived
             if let t = doc.recordTimes[p.id] {
                 model.createdAt = t.createdAt
@@ -257,6 +257,7 @@ final class BackupService {
         for item in (try? context.fetch(FetchDescriptor<ShoppingListItem>())) ?? [] where item.productID == source.id {
             item.productID = target.id
         }
+        if target.barcode == nil { target.barcode = source.barcode }
         source.isArchived = true
         source.updatedAt = now()
         target.updatedAt = now()
