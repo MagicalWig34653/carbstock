@@ -77,7 +77,7 @@ final class BarcodeUITests: XCTestCase {
         if done.waitForExistence(timeout: 3) { done.tap() }
     }
 
-    private func loading(_ app: XCUIApplication) -> XCUIElement { text(app, containing: "Frage Open Food Facts") }
+    private func loading(_ app: XCUIApplication) -> XCUIElement { text(app, containing: "Frage Katalog und Open Food Facts") }
 
     private func suggestionHeader(_ app: XCUIApplication) -> XCUIElement { text(app, containing: "noch nicht übernommen") }
 
@@ -120,7 +120,7 @@ final class BarcodeUITests: XCTestCase {
         shot(app, "40-barcode-2-formular-vorbelegt", dark: dark)
 
         // Nachschlagen: Ladezustand, dann Vorschlag. Noch ist nichts übernommen.
-        let lookup = app.buttons["Bei Open Food Facts nachschlagen"]
+        let lookup = app.buttons["Im Katalog und bei Open Food Facts nachschlagen"]
         lookup.tap()
         XCTAssertTrue(loading(app).waitForExistence(timeout: 2), "Ladezustand fehlt")
         shot(app, "40-barcode-3-laedt", dark: dark)
@@ -242,7 +242,7 @@ final class BarcodeUITests: XCTestCase {
     private func openFormWithCode(_ app: XCUIApplication) throws -> XCUIElement {
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
-        let lookup = app.buttons["Bei Open Food Facts nachschlagen"]
+        let lookup = app.buttons["Im Katalog und bei Open Food Facts nachschlagen"]
         XCTAssertTrue(lookup.waitForExistence(timeout: 5))
         XCTAssertFalse(lookup.isEnabled, "Ohne gültigen Barcode kein Abruf")
         try type(code, into: app.textFields["productBarcode"], app: app)

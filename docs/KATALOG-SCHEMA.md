@@ -4,39 +4,26 @@ Stand 02.12.2026, Stufe 1. **In CloudKit Development eingespielt (02.12., auf Li
 (`Catalog.swift`: Zusammenführung, Rechte, Scan-Reihenfolge) arbeitet gegen das Protokoll `ProductCatalog` und eine
 nachgestellte Datenbank. Der Deploy nach Production bleibt beim Maintainer und hängt an der Datenschutz-/Netzwerk-Entscheidung.
 
-## Datenmodell (öffentliche Datenbank, Container `iCloud.de.linolaske.carbstock`)
-Ein Record-Typ, **ein Beitrag je Nutzer und Barcode**; die Zusammenführung (häufigster Wert, von N bestätigt) rechnet der Client
-(`CatalogMerge`), nicht der Server. Record-Name: `<gtin>-<contributor>` (gtin = `Barcode.digits`, contributor = die vom
-Client aus der iCloud-Nutzer-ID abgeleitete undurchsichtige Kennung; nie Klarname oder E-Mail). Ein zweiter Beitrag desselben
-Nutzers überschreibt den ersten.
+## Datenmodell mit Moderation (Stand 02.12.2026, Development)
+Maintainer-Entscheidung 02.12.2026: Beiträge werden **vor** der öffentlichen Sichtbarkeit vom Maintainer oder einem
+Claude-Agenten geprüft. CloudKit kann Lesen nicht nach Feldwert einschränken (kein „Status = geprüft“ als Lesefilter). Deshalb zwei
+Satztypen statt eines Statusfelds:
 
-```
-DEFINE SCHEMA
-    RECORD TYPE CatalogSubmission (
-        "___createTime" TIMESTAMP, "___createdBy" REFERENCE, "___etag" STRING, "___modTime" TIMESTAMP,
-        "___modifiedBy" REFERENCE, "___recordID" REFERENCE QUERYABLE,
-        barcode          STRING QUERYABLE SEARCHABLE SORTABLE,
-        contributor      STRING QUERYABLE,
-        name             STRING,
-        brand            STRING,
-        portionAmount    DOUBLE,
-        carbsPerPortionG DOUBLE,
-        submittedAt      TIMESTAMP SORTABLE,
-        GRANT READ TO "_world",
-        GRANT CREATE TO "_icloud",
-        GRANT WRITE TO "_creator",
-        GRANT WRITE TO "Admin"
-    );
-```
+| Typ | Inhalt | Lesen | Anlegen | Ändern/Löschen |
+|---|---|---|---|---|
+| `CatalogSubmission` | ein Beitrag je Nutzer und Barcode (`<gtin>-<pseudonym>`): barcode, contributor, name, brand, portionAmount, carbsPerPortionG, submittedAt | Ersteller, `Admin` | angemeldete iCloud-Nutzer | Ersteller, `Admin` |
+| `CatalogEntry` | geprüfter, zusammengeführter Eintrag (`entry-<gtin>`): barcode, name, brand, portionAmount, carbsPerPortionG, confirmations, reviewedAt | **alle** | nur `Admin` | nur `Admin` |
 
-- Abfrage: `barcode == <gtin>`, alle Beiträge laden, im Client zusammenführen. Bei sehr vielen Beiträgen je Barcode später
-  auf einen serverseitig geführten Eintrag umstellen (Folgekarte).
-- Additiv und vom privaten Schema (`CD_*`) getrennt: neue Typen, keine bestehenden berührt.
+Ablauf: Nutzer reicht ein (nicht öffentlich) → Prüfer lädt die Beiträge zu einem Barcode, `CatalogModeration.proposal` (Core) fasst
+sie zusammen (häufigster Wert, von N bestätigt) und markiert Auffälligkeiten (`singleContributor`, `disputed(Feld)`,
+`implausibleCarbs`) → der Prüfer entscheidet und schreibt `CatalogEntry` mit der Rolle `Admin` → die App liest nur `CatalogEntry`.
+Die Kennung (`contributor`) steht nie im öffentlichen Eintrag. Felder und Gewährungen: `cloudkit/development-stand-2026-12-02.ckdb`
+(Export, enthält die `CD_*`-Typen unverändert). Additiv zum privaten Schema (`CD_*`); `cloudkit/schema.ckdb` bleibt nur `CD_*`.
 
 ## Rollen
 | Wer | Lesen | Beitragen | Eigenen Beitrag ändern/löschen | Fremde Beiträge / ganzen Eintrag löschen |
 |---|---|---|---|---|
-| Alle (auch ohne iCloud) | ja | nein | nein | nein |
+| Alle (auch ohne iCloud) | ja (nur geprüfte Einträge) | nein | nein | nein |
 | Angemeldet (`_icloud`) | ja | ja | ja (`_creator`) | nein |
 | Admin (Rolle `Admin`, nur Maintainer) | ja | ja | ja | ja (Moderation, z. B. Spam) |
 
@@ -54,7 +41,7 @@ Katalog ein weiterer Dienst ist.
 ## Offen für den Maintainer
 1. Schema in Development einspielen (`cktool`), dann Production? (Deploy ist Maintainer-Sache.)
 2. Admin-Rolle: Name `Admin`, wer bekommt sie?
-3. Neue Netzwerk-/Datenschutz-Entscheidung für den öffentlichen Katalog (siehe oben).
+3. ~~Neue Netzwerk-/Datenschutz-Entscheidung~~ am 02.12.2026 getroffen („erlauben, durch Maintainer oder Claude-Agenten prüfen“); Regel in `CLAUDE.md`.
 
 ## Development-Stand (02.12.2026)
 - Per `cktool import-schema` nur in Development: Export des bestehenden Schemas + `CREATE ROLE Admin;` + Typ `CatalogSubmission`
@@ -64,3 +51,17 @@ Katalog ein weiterer Dienst ist.
   mit dieser Rolle fremde Beiträge löscht und ein normaler Account nicht. Rollen werden im Dashboard Accounts zugewiesen und die
   öffentliche Datenbank braucht einen echten Lauf mit zwei iCloud-Konten; das ist ohne Gerät/Anmeldung nicht per Token machbar.
 - Bei Production-Deploy wäre `CatalogSubmission` dort ebenfalls dauerhaft (Felder nicht mehr umbenennbar).
+
+## Stufe 2 (App, nur gegen Development) und Stufe 3
+- **Gebaut (Commit siehe Karte):** `App/Persistence/CloudKitCatalog.swift` (Abfrage `CatalogEntry` per Record-Name, Beitrag
+  `CatalogSubmission`, Beitragsmodell), `ProductLookup` fragt erst den Katalog, dann Open Food Facts, nur auf Knopfdruck;
+  „Zum Katalog beitragen“ in der Produktansicht mit Bestätigungsdialog. Unsignierte Builds (`CARBSTOCK_CLOUDKIT=NO`) und Tests
+  greifen nie auf CloudKit zu.
+- **Wichtig:** Ein Build, der gegen Production läuft (TestFlight, App Store), findet `CatalogEntry` dort nicht (Schema nicht
+  deployt): die Abfrage meldet „nicht erreichbar“ und die App fällt auf Open Food Facts zurück; Beiträge schlagen fehl und zeigen
+  eine Meldung. Kein Eingriff in Production nötig, aber auch noch kein Nutzen, bis der Maintainer das Schema deployt.
+- **Stufe 3 (offen):** (a) Prüf-Werkzeug für Maintainer/Agent (Beiträge laden, Vorschlag zeigen, `CatalogEntry` schreiben): braucht
+  einen **CloudKit-User-Token** für die öffentliche Datenbank (`cktool save-token --type user`, nur der Maintainer kann ihn
+  ausstellen); der gespeicherte Management-Token reicht nur für das Schema. (b) Beiträge zurückziehen und Meldefunktion in der
+  App. (c) Admin-Rolle einem Account zuweisen und mit zwei Konten prüfen. (d) Datenschutzerklärung und Label freigeben
+  (`docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`), dann Production-Deploy durch den Maintainer.

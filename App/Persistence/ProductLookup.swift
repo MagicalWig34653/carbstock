@@ -2,14 +2,18 @@ import CarbStockCore
 import Foundation
 import Observation
 
-/// Abruf bei Open Food Facts (openfoodfacts.org, ODbL). Neben CloudKit die einzige Netzwerkverbindung der App:
-/// nur auf Knopfdruck, je Produkt, und es geht nur die Barcode-Nummer hinaus. Adresse und Antwort liest der Core.
+/// Abruf auf Knopfdruck: erst der gemeinsame Katalog (öffentliche CloudKit-Datenbank), dann Open Food Facts
+/// (openfoodfacts.org, ODbL). Je Produkt, und es geht nur die Barcode-Nummer hinaus. Adresse und Antwort liest der Core.
 struct ProductLookup: Sendable {
     /// Antwort-Inhalt und HTTP-Status.
     typealias Transport = @Sendable (URLRequest) async throws -> (Data, Int)
     let transport: Transport
+    let catalog: any ProductCatalog
 
-    init(transport: @escaping Transport) { self.transport = transport }
+    init(catalog: any ProductCatalog = NoCatalog(), transport: @escaping Transport) {
+        self.catalog = catalog
+        self.transport = transport
+    }
 
     static func request(for code: Barcode) -> URLRequest {
         var request = URLRequest(url: OpenFoodFacts.productURL(for: code),
@@ -28,10 +32,15 @@ struct ProductLookup: Sendable {
         return OpenFoodFacts.result(status: status, data: data)
     }
 
+    /// Katalog, dann Open Food Facts (Reihenfolge im Core).
+    func outcome(for code: Barcode) async -> SuggestionOutcome {
+        await ScanResolver(catalog: catalog, openFoodFacts: self).suggest(code)
+    }
+
     /// Ohne Cache und Cookies.
     private static let session = URLSession(configuration: .ephemeral)
 
-    static let live = ProductLookup { request in
+    static let live = ProductLookup(catalog: Stores.cloudKitEnabledInBuild ? CloudKitCatalog.live : NoCatalog()) { request in
         let (data, response) = try await session.data(for: request)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
@@ -52,7 +61,7 @@ struct ProductLookup: Sendable {
         let status = environment["CarbStockLookupStatus"].flatMap(Int.init) ?? 503
         let body = Data((environment["CarbStockLookupBody"] ?? "").utf8)
         let delay = environment["CarbStockLookupDelayMs"].flatMap(Int.init) ?? 0
-        return ProductLookup { _ in
+        return ProductLookup(catalog: NoCatalog()) { _ in
             try await Task.sleep(for: .milliseconds(delay))
             return (body, status)
         }
@@ -65,6 +74,8 @@ struct ProductLookup: Sendable {
 final class ProductLookupModel {
     enum State: Equatable, Sendable { case idle, loading, found(ProductSuggestion), notFound, unavailable }
     private(set) var state = State.idle
+    /// Woher der Vorschlag stammt (für die Beschriftung).
+    private(set) var origin: SuggestionOrigin?
     @ObservationIgnored private let lookup: ProductLookup
     /// Zählt Anfragen: Eine Antwort gilt nur, wenn danach weder neu gefragt noch zurückgesetzt wurde.
     @ObservationIgnored private var generation = 0
@@ -75,12 +86,15 @@ final class ProductLookupModel {
         generation += 1
         let mine = generation
         state = .loading
-        let result = await lookup.result(for: code)
+        origin = nil
+        let result = await lookup.outcome(for: code)
         guard mine == generation else { return }
-        state = switch result {
-        case .found(let suggestion): .found(suggestion)
-        case .notFound: .notFound
-        case .unavailable: .unavailable
+        switch result {
+        case .found(let suggestion, let source):
+            state = .found(suggestion)
+            origin = source
+        case .notFound: state = .notFound
+        case .unavailable: state = .unavailable
         }
     }
 
@@ -88,6 +102,7 @@ final class ProductLookupModel {
     func reset() {
         generation += 1
         state = .idle
+        origin = nil
     }
 }
 
@@ -115,4 +130,8 @@ extension SuggestionFill {
             }
         }
     }
+}
+
+extension ProductLookup: SuggestionSource {
+    func suggestion(for code: Barcode) async -> OpenFoodFacts.Result { await result(for: code) }
 }

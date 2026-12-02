@@ -237,3 +237,115 @@ actor Gate {
         waiting = nil
     }
 }
+
+private struct StubCatalog: ProductCatalog {
+    var entry: MergedCatalogEntry?
+    var fails = false
+    func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? {
+        if fails { throw CatalogError.unavailable }
+        return entry
+    }
+}
+
+/// Katalog vor Open Food Facts, beides ohne Netz.
+@MainActor
+@Suite struct CatalogLookupTests {
+    let code = try! Barcode("3830081921591")
+    var entry: MergedCatalogEntry {
+        CatalogModeration.proposal(for: [CatalogSubmission(barcode: code, contributor: "a", name: "Katalog-Gel", portionAmount: 1,
+                                                           carbsPerPortionG: 22, submittedAt: .distantPast)])!.entry
+    }
+
+    @Test func aCatalogHitSkipsOpenFoodFacts() async {
+        let sent = Counter()
+        let model = ProductLookupModel(lookup: ProductLookup(catalog: StubCatalog(entry: entry)) { _ in
+            await sent.increment()
+            return (Data(), 503)
+        })
+        await model.lookUp(code)
+        #expect(model.state == .found(entry.suggestion))
+        #expect(model.origin == .catalog)
+        #expect(await sent.value == 0)
+    }
+
+    @Test func aCatalogOutageFallsBackToOpenFoodFacts() async throws {
+        let data = try ProductLookupTests.fixture()
+        let model = ProductLookupModel(lookup: ProductLookup(catalog: StubCatalog(fails: true)) { _ in (data, 200) })
+        await model.lookUp(code)
+        guard case .found = model.state else { Issue.record("kein Vorschlag"); return }
+        #expect(model.origin == .openFoodFacts)
+    }
+
+    @Test func resetForgetsTheOrigin() async {
+        let model = ProductLookupModel(lookup: ProductLookup(catalog: StubCatalog(entry: entry)) { _ in (Data(), 503) })
+        await model.lookUp(code)
+        model.reset()
+        #expect(model.origin == nil && model.state == .idle)
+    }
+}
+
+private actor Counter {
+    private(set) var value = 0
+    func increment() { value += 1 }
+}
+
+private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
+    var user: String? = "_user1"
+    var fails = false
+    private(set) var saved: [CatalogSubmission] = []
+    func userID() async throws -> String? { user }
+    func save(_ submission: CatalogSubmission) async throws {
+        if fails { throw CatalogError.unavailable }
+        saved.append(submission)
+    }
+}
+
+/// Beitragen: nur auf Knopfdruck, nur Stammdaten, nur mit iCloud-Konto, mit pseudonymer Kennung.
+@MainActor
+@Suite struct CatalogContributionTests {
+    let info = ProductInfo(name: "NRGY Gel", brand: "Nduranz", category: .gel, baseUnit: .piece, carbsPerPortionG: 22,
+                           barcode: "3830081921591")
+
+    @Test func sendsOnlyCatalogDataWithAPseudonym() async throws {
+        let submitter = StubSubmitter()
+        let model = CatalogContributionModel()
+        await model.contribute(info, using: submitter, now: Date(timeIntervalSince1970: 7))
+        #expect(model.state == .sent)
+        let s = try #require(submitter.saved.first)
+        #expect(s.barcode.digits == "3830081921591" && s.name == "NRGY Gel" && s.brand == "Nduranz" && s.carbsPerPortionG == 22)
+        #expect(s.contributor == CatalogRecord.pseudonym(forUserID: "_user1") && !s.contributor.contains("user1"))
+        #expect(s.submittedAt == Date(timeIntervalSince1970: 7))
+    }
+
+    @Test func withoutICloudAccountNothingIsSent() async {
+        let submitter = StubSubmitter()
+        submitter.user = nil
+        let model = CatalogContributionModel()
+        await model.contribute(info, using: submitter, now: .now)
+        #expect(model.state == .needsAccount && submitter.saved.isEmpty)
+    }
+
+    @Test func withoutBarcodeOrWithBadValuesNothingIsSent() async {
+        let submitter = StubSubmitter()
+        let model = CatalogContributionModel()
+        var noCode = info
+        noCode.barcode = nil
+        await model.contribute(noCode, using: submitter, now: .now)
+        #expect(model.state == .invalid)
+        var noCarbs = info
+        noCarbs.carbsPerPortionG = 0
+        await model.contribute(noCarbs, using: submitter, now: .now)
+        #expect(model.state == .invalid && submitter.saved.isEmpty)
+    }
+
+    @Test func aFailedSendIsReportedAndCanBeRetried() async {
+        let submitter = StubSubmitter()
+        submitter.fails = true
+        let model = CatalogContributionModel()
+        await model.contribute(info, using: submitter, now: .now)
+        #expect(model.state == .failed)
+        submitter.fails = false
+        await model.contribute(info, using: submitter, now: .now)
+        #expect(model.state == .sent && submitter.saved.count == 1)
+    }
+}

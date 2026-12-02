@@ -34,7 +34,7 @@ struct ProductBarcodeSection: View {
             } else if unknownBarcode, code != nil {
                 Text("Noch kein Produkt mit diesem Barcode.").foregroundStyle(.secondary)
             }
-            Button("Bei Open Food Facts nachschlagen", systemImage: "magnifyingglass") {
+            Button("Im Katalog und bei Open Food Facts nachschlagen", systemImage: "magnifyingglass") {
                 guard let code else { return }
                 KeyboardDismiss.now()
                 applied = nil
@@ -45,7 +45,7 @@ struct ProductBarcodeSection: View {
         } header: {
             Text("Barcode")
         } footer: {
-            Text("Nur auf Knopfdruck: An openfoodfacts.org geht allein die Barcode-Nummer.")
+            Text("Nur auf Knopfdruck: Zuerst fragt die App den gemeinsamen Katalog, dann openfoodfacts.org. Es geht allein die Barcode-Nummer hinaus.")
         }
         .sheet(isPresented: $scanning) {
             BarcodeScanView(submitLabel: "Übernehmen") { found in
@@ -61,12 +61,12 @@ struct ProductBarcodeSection: View {
         case .loading:
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Frage Open Food Facts …")
+                Text("Frage Katalog und Open Food Facts …")
             }
         case .notFound:
             Label("Nicht gefunden. Trag die Werte von Hand ein.", systemImage: "questionmark.circle")
         case .unavailable:
-            HintLabel("Open Food Facts ist gerade nicht erreichbar. Trag die Werte von Hand ein oder versuch es später noch einmal.",
+            HintLabel("Katalog und Open Food Facts sind gerade nicht erreichbar. Trag die Werte von Hand ein oder versuch es später noch einmal.",
                       systemImage: "wifi.exclamationmark")
         case .idle:
             if let applied { Label(applied, systemImage: "checkmark.circle") }
@@ -93,7 +93,11 @@ struct ProductBarcodeSection: View {
         } header: {
             Text("Vorschlag, noch nicht übernommen")
         } footer: {
-            Text("Daten von Open Food Facts (openfoodfacts.org, ODbL), von Freiwilligen gepflegt und teils falsch. Bitte mit der Packung vergleichen.")
+            if lookup.origin == .catalog {
+                Text("Aus dem gemeinsamen Katalog: von anderen Nutzern beigetragen und vom Entwickler geprüft, trotzdem möglicherweise falsch. Bitte mit der Packung vergleichen.")
+            } else {
+                Text("Daten von Open Food Facts (openfoodfacts.org, ODbL), von Freiwilligen gepflegt und teils falsch. Bitte mit der Packung vergleichen.")
+            }
         }
     }
 

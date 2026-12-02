@@ -41,6 +41,14 @@ Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderu
 Bekannte Verhaltensdetails: ±-Schnellbuchung bucht nicht, wenn nur abgelaufener Bestand da ist (Meldung in der Liste); Abgang über mehrere Chargen meldet `insufficientStock` statt negativ zu buchen. Negativer Bestand entsteht damit nur noch durch Sync-Überschneidung (TV-8) und wird als Konflikt angezeigt.
 Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meldung → Tab „Zuerst“ ohne UI-Test.
 
+## Gemeinsamer Produktkatalog (Stufe 1 und 2, 02.12.2026, nur Development)
+- Entscheidung Lino 02.12.: erlauben, vor der Veröffentlichung durch Maintainer oder Claude-Agent prüfen. Regel in `CLAUDE.md`.
+- Core (`Catalog.swift`, Tests `Catalog*Tests`, `ScanResolverTests`): Zusammenführung, Rechte, Moderationsvorschlag, Scan-Reihenfolge, Feldabbildung.
+- Schema: `CatalogSubmission` (nicht öffentlich) und `CatalogEntry` (öffentlich lesbar, nur `Admin` schreibt) in **Development**; Production unberührt. Details: `docs/KATALOG-SCHEMA.md`.
+- App: `CloudKitCatalog.swift`, Abruf Katalog → Open Food Facts auf Knopfdruck, „Zum Katalog beitragen“ in der Produktansicht.
+- Entwürfe zur Abnahme: `docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`.
+- **Offen (nur Lino):** CloudKit-User-Token für das Prüf-Werkzeug, Admin-Rolle zuweisen, Rollen-Test mit zwei Konten, Datenschutz/Label freigeben, Production-Deploy. Ungeprüft: echter Lauf gegen Development auf einem Gerät.
+
 ## Build 0.1.0 (4): in TestFlight, intern im Test (29.11.)
 - Inhalt: Barcode-Scan und Open Food Facts. Archiv aus `92e7de8`; auf diesem Stand: Core 178, App- und UI-Tests 226 bestanden, 2 übersprungen (Schema-Läufe nur auf Wunsch), Icon-Prüfung ohne Befund.
 - Danach nur UI-Tests ergänzt (`81f1e54`, kein App- oder Core-Code): Meldungen, Ladezustand, Vorschlag und Doppel-Hinweis verschwinden wieder; `BarcodeUITests` 8 bestanden, hell und dunkel. Gegenprobe ohne die Zurücksetz-Zeilen: die drei geprüften Tests schlagen fehl.
