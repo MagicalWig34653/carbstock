@@ -80,3 +80,31 @@ final class FakeOFF: SuggestionSource, @unchecked Sendable {
         #expect(r == .own([ownArchived]))
     }
 }
+
+@Suite struct SuggestionResolverTests {
+    let code = try! Barcode("3830081921591")
+    func merged() -> MergedCatalogEntry {
+        CatalogModeration.proposal(for: [CatalogSubmission(barcode: code, contributor: "a", name: "Katalog", portionAmount: 1,
+                                                           carbsPerPortionG: 22, submittedAt: .distantPast)])!.entry
+    }
+
+    @Test func formLookupAsksCatalogFirstThenOpenFoodFacts() async {
+        let cat = FakeCatalog(), off = FakeOFF()
+        cat.entries[code.digits] = merged()
+        off.result = .found(ProductSuggestion(name: "OFF"))
+        let r = await ScanResolver(catalog: cat, openFoodFacts: off).suggest(code)
+        #expect(r == .found(merged().suggestion, source: .catalog))
+        #expect(off.calls == 0)
+        cat.entries = [:]
+        #expect(await ScanResolver(catalog: cat, openFoodFacts: off).suggest(code) == .found(ProductSuggestion(name: "OFF"), source: .openFoodFacts))
+    }
+
+    @Test func formLookupFallsBackWhenCatalogIsDown() async {
+        let cat = FakeCatalog(), off = FakeOFF()
+        cat.fails = true
+        off.result = .notFound
+        #expect(await ScanResolver(catalog: cat, openFoodFacts: off).suggest(code) == .notFound)
+        off.result = .unavailable
+        #expect(await ScanResolver(catalog: cat, openFoodFacts: off).suggest(code) == .unavailable)
+    }
+}

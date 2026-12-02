@@ -139,6 +139,24 @@ DEFINE SCHEMA
         GRANT WRITE TO "_creator"
     );
 
+    RECORD TYPE CatalogEntry (
+        "___createTime"  TIMESTAMP,
+        "___createdBy"   REFERENCE,
+        "___etag"        STRING,
+        "___modTime"     TIMESTAMP,
+        "___modifiedBy"  REFERENCE,
+        "___recordID"    REFERENCE QUERYABLE,
+        barcode          STRING QUERYABLE SEARCHABLE SORTABLE,
+        brand            STRING,
+        carbsPerPortionG DOUBLE,
+        confirmations    INT64,
+        name             STRING,
+        portionAmount    DOUBLE,
+        reviewedAt       TIMESTAMP SORTABLE,
+        GRANT READ, CREATE, WRITE TO Admin,
+        GRANT READ TO "_world"
+    );
+
     RECORD TYPE CatalogSubmission (
         "___createTime"  TIMESTAMP,
         "___createdBy"   REFERENCE,
@@ -154,9 +172,8 @@ DEFINE SCHEMA
         portionAmount    DOUBLE,
         submittedAt      TIMESTAMP SORTABLE,
         GRANT READ, CREATE, WRITE TO Admin,
-        GRANT WRITE TO "_creator",
-        GRANT CREATE TO "_icloud",
-        GRANT READ TO "_world"
+        GRANT READ, WRITE TO "_creator",
+        GRANT CREATE TO "_icloud"
     );
 
     RECORD TYPE Users (

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 // Gemeinsamer Produktkatalog (öffentliche CloudKit-Datenbank), Stufe 1: reine Logik. Die Datenbank steckt hinter
@@ -113,6 +114,10 @@ public struct CatalogActor: Hashable, Sendable {
 
 public enum CatalogAction: Hashable, Sendable {
     case read, submit
+    /// Einen noch nicht veröffentlichten Beitrag lesen: nur der Ersteller und Admin (Beiträge sind nicht öffentlich).
+    case readSubmission
+    /// Zusammengeführten Eintrag veröffentlichen (Moderation): nur Admin.
+    case publishEntry
     /// Eigenen Beitrag ändern bzw. löschen.
     case update, delete
     /// Zusammengeführten Eintrag samt allen Beiträgen löschen (Moderation).
@@ -120,7 +125,7 @@ public enum CatalogAction: Hashable, Sendable {
 }
 
 public enum CatalogPermissions {
-    /// Lesen darf jeder. Beitragen nur Angemeldete. Ändern/Löschen eines Beitrags: der Ersteller oder Admin.
+    /// Lesen (veröffentlichte Einträge) darf jeder. Beitragen nur Angemeldete. Ändern/Löschen eines Beitrags: der Ersteller oder Admin.
     /// Ganzen Eintrag löschen: nur Admin. `owner` ist der Ersteller des betroffenen Beitrags.
     public static func allows(_ action: CatalogAction, by actor: CatalogActor, owner: String?) -> Bool {
         switch action {
@@ -130,7 +135,11 @@ public enum CatalogPermissions {
             if actor.role == .admin { return true }
             guard let id = actor.id else { return false }
             return id == owner
-        case .deleteEntry: return actor.role == .admin
+        case .deleteEntry, .publishEntry: return actor.role == .admin
+        case .readSubmission:
+            if actor.role == .admin { return true }
+            guard let id = actor.id else { return false }
+            return id == owner
         }
     }
 }
@@ -176,4 +185,118 @@ public struct ScanResolver: Sendable {
         case .unavailable: return .unknown(offUnavailable: true)
         }
     }
+}
+
+/// Woher ein Vorschlag im Formular stammt.
+public enum SuggestionOrigin: Equatable, Sendable { case catalog, openFoodFacts }
+
+public enum SuggestionOutcome: Equatable, Sendable {
+    case found(ProductSuggestion, source: SuggestionOrigin)
+    case notFound
+    case unavailable
+}
+
+extension MergedCatalogEntry {
+    /// Katalogeintrag als Vorschlag zum Bestätigen (wie bei Open Food Facts).
+    public var suggestion: ProductSuggestion {
+        ProductSuggestion(name: name.value, brand: brand?.value, portionAmount: portionAmount.value,
+                          carbsPerPortionG: carbsPerPortionG.value)
+    }
+}
+
+extension ScanResolver {
+    /// Abruf auf Knopfdruck im Formular (der eigene Bestand ist dort schon geprüft): erst Katalog, dann Open Food Facts.
+    public func suggest(_ code: Barcode) async -> SuggestionOutcome {
+        if let entry = try? await catalog.lookup(code) { return .found(entry.suggestion, source: .catalog) }
+        switch await openFoodFacts.suggestion(for: code) {
+        case .found(let s): return .found(s, source: .openFoodFacts)
+        case .notFound: return .notFound
+        case .unavailable: return .unavailable
+        }
+    }
+}
+
+// MARK: Moderation
+
+public enum CatalogField: Hashable, Sendable { case name, portionAmount, carbsPerPortionG }
+
+/// Vorschlag für den Prüfer (Maintainer oder Claude-Agent): zusammengeführter Eintrag und Auffälligkeiten.
+public struct ReviewProposal: Equatable, Sendable {
+    public enum Flag: Hashable, Sendable {
+        /// Nur eine Person hat beigetragen.
+        case singleContributor
+        /// Der Gewinner hat nicht mehr als die Hälfte der Stimmen.
+        case disputed(CatalogField)
+        /// Gramm-Portion mit mehr Kohlenhydraten als die Portion wiegt.
+        case implausibleCarbs
+    }
+    public var entry: MergedCatalogEntry
+    public var flags: [Flag]
+}
+
+public enum CatalogModeration {
+    /// Beiträge zu einem Barcode → Vorschlag zur Veröffentlichung. Veröffentlicht wird nie automatisch: das tut der Prüfer
+    /// (`CatalogPermissions` `.publishEntry`) in der öffentlichen Datenbank.
+    public static func proposal(for submissions: [CatalogSubmission], baseUnit: BaseUnit = .piece) -> ReviewProposal? {
+        guard let entry = CatalogMerge.merge(submissions) else { return nil }
+        var flags: [ReviewProposal.Flag] = []
+        if entry.contributors == 1 { flags.append(.singleContributor) }
+        let n = entry.contributors
+        for (field, c) in [(CatalogField.name, entry.name.confirmations), (.portionAmount, entry.portionAmount.confirmations),
+                           (.carbsPerPortionG, entry.carbsPerPortionG.confirmations)] where n > 1 && c * 2 <= n {
+            flags.append(.disputed(field))
+        }
+        if baseUnit == .gram, entry.carbsPerPortionG.value > entry.portionAmount.value { flags.append(.implausibleCarbs) }
+        return ReviewProposal(entry: entry, flags: flags)
+    }
+}
+
+// MARK: Datensatz-Felder
+
+/// Abbildung auf die CloudKit-Felder (`cloudkit/development-stand-*.ckdb`): reine Logik, die App legt die `CKRecord`s an.
+public enum CatalogRecord {
+    public static func entryRecordName(_ code: Barcode) -> String { "entry-\(code.digits)" }
+    public static func submissionRecordName(_ code: Barcode, contributor: String) -> String { "\(code.digits)-\(contributor)" }
+
+    public static func fields(for entry: MergedCatalogEntry) -> [String: any Sendable] {
+        var f: [String: any Sendable] = [
+            "barcode": entry.barcode.digits, "name": entry.name.value, "portionAmount": entry.portionAmount.value,
+            "carbsPerPortionG": entry.carbsPerPortionG.value, "confirmations": entry.name.confirmations,
+        ]
+        if let brand = entry.brand { f["brand"] = brand.value }
+        return f
+    }
+
+    public static func fields(for submission: CatalogSubmission) -> [String: any Sendable] {
+        var f: [String: any Sendable] = [
+            "barcode": submission.barcode.digits, "contributor": submission.contributor, "name": submission.name,
+            "portionAmount": submission.portionAmount, "carbsPerPortionG": submission.carbsPerPortionG,
+            "submittedAt": submission.submittedAt,
+        ]
+        if let brand = submission.brand { f["brand"] = brand }
+        return f
+    }
+
+    /// Veröffentlichten Eintrag aus Feldern lesen; Unlesbares oder Unmögliches (leerer Name, Portion ≤ 0) ergibt `nil`.
+    public static func entry(from fields: [String: any Sendable]) -> MergedCatalogEntry? {
+        guard let raw = fields["barcode"] as? String, let code = try? Barcode(raw),
+              let name = (fields["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
+              let portion = fields["portionAmount"] as? Double, portion > 0,
+              let carbs = fields["carbsPerPortionG"] as? Double, carbs > 0,
+              let n = fields["confirmations"] as? Int, n >= 1 else { return nil }
+        let brand = (fields["brand"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        return MergedCatalogEntry(barcode: code, name: .init(value: name, confirmations: n),
+                                  brand: brand.map { .init(value: $0, confirmations: n) },
+                                  portionAmount: .init(value: portion, confirmations: n),
+                                  carbsPerPortionG: .init(value: carbs, confirmations: n), contributors: n)
+    }
+
+    /// Pseudonyme Kennung aus der iCloud-Nutzerkennung: SHA-256 mit Salz, 32 Hex-Zeichen. Nicht umkehrbar, ohne Name oder E-Mail.
+    public static func pseudonym(forUserID id: String) -> String {
+        SHA256.hash(data: Data("carbstock-catalog-v1:\(id)".utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }
