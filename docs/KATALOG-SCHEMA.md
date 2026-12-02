@@ -1,8 +1,8 @@
 # Gemeinsamer Produktkatalog: CloudKit-Schema und Rollen (Entwurf, nicht deployt)
 
-Stand 02.12.2026, Stufe 1. **Nichts davon ist in Development oder Production eingespielt.** Die Core-Logik
+Stand 02.12.2026, Stufe 1. **In CloudKit Development eingespielt (02.12., auf Linos Okay), in Production nicht.** Die Core-Logik
 (`Catalog.swift`: Zusammenführung, Rechte, Scan-Reihenfolge) arbeitet gegen das Protokoll `ProductCatalog` und eine
-nachgestellte Datenbank. Das Schema einzuspielen (erst Development, dann Production) entscheidet der Maintainer.
+nachgestellte Datenbank. Der Deploy nach Production bleibt beim Maintainer und hängt an der Datenschutz-/Netzwerk-Entscheidung.
 
 ## Datenmodell (öffentliche Datenbank, Container `iCloud.de.linolaske.carbstock`)
 Ein Record-Typ, **ein Beitrag je Nutzer und Barcode**; die Zusammenführung (häufigster Wert, von N bestätigt) rechnet der Client
@@ -55,3 +55,12 @@ Katalog ein weiterer Dienst ist.
 1. Schema in Development einspielen (`cktool`), dann Production? (Deploy ist Maintainer-Sache.)
 2. Admin-Rolle: Name `Admin`, wer bekommt sie?
 3. Neue Netzwerk-/Datenschutz-Entscheidung für den öffentlichen Katalog (siehe oben).
+
+## Development-Stand (02.12.2026)
+- Per `cktool import-schema` nur in Development: Export des bestehenden Schemas + `CREATE ROLE Admin;` + Typ `CatalogSubmission`
+  (zuerst `--validate`, dann Import). Vollständiger Export danach: `cloudkit/development-stand-2026-12-02.ckdb`.
+  `cloudkit/schema.ckdb` (nur `CD_*`) bleibt unverändert, `scripts/pruefe-cloudkit-schema.py` meldet weiter „Schema stimmt überein“.
+- Rolle `Admin` ließ sich anlegen; der Export zeigt `GRANT READ, CREATE, WRITE TO Admin`. **Noch nicht belegt:** dass ein Account
+  mit dieser Rolle fremde Beiträge löscht und ein normaler Account nicht. Rollen werden im Dashboard Accounts zugewiesen und die
+  öffentliche Datenbank braucht einen echten Lauf mit zwei iCloud-Konten; das ist ohne Gerät/Anmeldung nicht per Token machbar.
+- Bei Production-Deploy wäre `CatalogSubmission` dort ebenfalls dauerhaft (Felder nicht mehr umbenennbar).
