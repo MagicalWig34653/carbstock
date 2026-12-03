@@ -122,9 +122,11 @@ final class CatalogUITests: XCTestCase {
         let footer = text(app, containing: "openfoodfacts.org, ODbL")
         reveal(footer, app)
         XCTAssertTrue(footer.exists, "Herkunft „Open Food Facts“ fehlt am Vorschlag")
-        app.swipeUp()
         XCTAssertFalse(text(app, containing: "Aus dem gemeinsamen Katalog").exists)
         shot(app, "51-ausfall-1-open-food-facts", dark: dark)
+        app.swipeUp()
+        shot(app, "51-ausfall-1b-herkunft", dark: dark)
+        app.swipeDown() // zurück, sonst ist die Zeile „Vorschlag übernommen“ oben aus der Liste geladen
         applyAndSave(app, name: "NRGY Unit Gel", carbs: "45", dark: dark, shotName: "51-ausfall-2-uebernommen")
 
         // Produktdetail: Abschnitt „Gemeinsamer Katalog“.
