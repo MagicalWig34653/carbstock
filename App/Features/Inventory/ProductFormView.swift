@@ -20,6 +20,9 @@ struct ProductFormView: View {
     @State private var batch = BatchInput()
     @State private var saveError: String?
     @State private var barcode: String
+    @State private var saving = false
+    /// Nach dem Sichern: Angebot, das neue Produkt zum gemeinsamen Katalog beizutragen.
+    @State private var offered: ProductInfo?
     private let unknownBarcode: Bool
 
     /// `barcode` kommt vorbelegt, wenn das Formular aus einem Scan geöffnet wird.
@@ -45,57 +48,80 @@ struct ProductFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                ProductBarcodeSection(
-                    barcode: $barcode, unknownBarcode: unknownBarcode,
-                    owners: InventoryService(context: context).barcodeOwners(barcode, except: nil).map(\.displayName),
-                    baseUnit: baseUnit, apply: apply)
-                Section("Produkt") {
-                    TextField("Name (Pflicht)", text: $name)
-                    TextField("Marke (optional)", text: $brand)
-                    TextField("Geschmack (optional)", text: $flavor)
-                    Picker("Kategorie", selection: $category) {
-                        ForEach(ProductCategory.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
-                    }
-                    if category == .gel {
-                        Toggle("Mit Koffein", isOn: $hasCaffeine)
-                        Toggle("Mit Laktat", isOn: $hasLactate)
-                    }
-                    Picker("Basiseinheit", selection: $baseUnit) {
-                        ForEach(BaseUnit.allCases, id: \.self) { Text($0.title).tag($0) }
-                    }
-                    if baseUnit == .gram {
-                        LabeledContent("Portionsgröße (g)") {
-                            TextField("z. B. 40", value: $portion, format: .number)
-                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                        }
-                    }
-                    LabeledContent(baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)") {
-                        TextField("z. B. 25", value: $carbs, format: .number)
-                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                    }
-                    LabeledContent("Fruktose je 1 Glukose") {
-                        TextField("optional, z. B. 0,8", value: $ratio, format: .number)
-                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                    }
-                }
-                BatchFieldsSection(input: $batch, unit: baseUnit, quantityRequired: false)
-                let problems = draft.problems
-                if !problems.isEmpty, hasInput {
-                    Section("Noch nötig") {
-                        ForEach(problems, id: \.self) { Label($0.message, systemImage: "exclamationmark.circle") }
-                    }
-                }
-                if let saveError { Section { Text(saveError).foregroundStyle(.red) } }
+            if let offered, let submitter = CatalogAccess.submitter {
+                savedOffer(offered, submitter)
+            } else {
+                form
             }
-            .keyboardDoneToolbar()
-            .navigationTitle("Produkt anlegen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") { save() }.disabled(!draft.problems.isEmpty)
+        }
+    }
+
+    /// Angebot nach dem Sichern (nur mit Barcode und nutzbarem iCloud-Konto): freiwillig, „Fertig“ schließt ohne Senden.
+    private func savedOffer(_ info: ProductInfo, _ submitter: any CatalogSubmitting) -> some View {
+        Form {
+            Section { Label("„\(info.name)“ ist gesichert.", systemImage: "checkmark.circle.fill") }
+            CatalogContributionSection(
+                product: info, submitter: submitter,
+                intro: "Magst du die Produktdaten mit anderen teilen? Dann finden sie das Produkt beim Scannen schneller.")
+        }
+        .navigationTitle("Gesichert")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
+        }
+    }
+
+    private var form: some View {
+        Form {
+            ProductBarcodeSection(
+                barcode: $barcode, unknownBarcode: unknownBarcode,
+                owners: InventoryService(context: context).barcodeOwners(barcode, except: nil).map(\.displayName),
+                baseUnit: baseUnit, apply: apply)
+            Section("Produkt") {
+                TextField("Name (Pflicht)", text: $name)
+                TextField("Marke (optional)", text: $brand)
+                TextField("Geschmack (optional)", text: $flavor)
+                Picker("Kategorie", selection: $category) {
+                    ForEach(ProductCategory.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
                 }
+                if category == .gel {
+                    Toggle("Mit Koffein", isOn: $hasCaffeine)
+                    Toggle("Mit Laktat", isOn: $hasLactate)
+                }
+                Picker("Basiseinheit", selection: $baseUnit) {
+                    ForEach(BaseUnit.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                if baseUnit == .gram {
+                    LabeledContent("Portionsgröße (g)") {
+                        TextField("z. B. 40", value: $portion, format: .number)
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                    }
+                }
+                LabeledContent(baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)") {
+                    TextField("z. B. 25", value: $carbs, format: .number)
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                }
+                LabeledContent("Fruktose je 1 Glukose") {
+                    TextField("optional, z. B. 0,8", value: $ratio, format: .number)
+                        .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                }
+            }
+            BatchFieldsSection(input: $batch, unit: baseUnit, quantityRequired: false)
+            let problems = draft.problems
+            if !problems.isEmpty, hasInput {
+                Section("Noch nötig") {
+                    ForEach(problems, id: \.self) { Label($0.message, systemImage: "exclamationmark.circle") }
+                }
+            }
+            if let saveError { Section { Text(saveError).foregroundStyle(.red) } }
+        }
+        .keyboardDoneToolbar()
+        .navigationTitle("Produkt anlegen")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Sichern") { save() }.disabled(!draft.problems.isEmpty || saving)
             }
         }
     }
@@ -112,8 +138,13 @@ struct ProductFormView: View {
 
     private func save() {
         do {
-            try InventoryService(context: context).createProduct(draft)
-            dismiss()
+            let info = try InventoryService(context: context).createProduct(draft).info
+            guard info.barcode != nil, let submitter = CatalogAccess.submitter else { return dismiss() }
+            saving = true
+            Task {
+                // Nur anbieten, wenn Beitragen gerade gehen würde; sonst wie bisher zurück zum Bestand.
+                if await submitter.account() == .available { offered = info } else { dismiss() }
+            }
         } catch {
             saveError = "Das Produkt konnte nicht gesichert werden."
         }

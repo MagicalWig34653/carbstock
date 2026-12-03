@@ -73,7 +73,9 @@ struct ProductLookup: Sendable {
 /// Zustand eines Abrufs im Formular.
 @MainActor @Observable
 final class ProductLookupModel {
-    enum State: Equatable, Sendable { case idle, loading, found(ProductSuggestion), notFound, unavailable }
+    /// `unavailable`: Katalog und Open Food Facts nicht erreichbar; `openFoodFactsUnavailable`: Katalog ohne Eintrag, nur
+    /// Open Food Facts nicht erreichbar.
+    enum State: Equatable, Sendable { case idle, loading, found(ProductSuggestion), notFound, unavailable, openFoodFactsUnavailable }
     private(set) var state = State.idle
     /// Woher der Vorschlag stammt (für die Beschriftung).
     private(set) var origin: SuggestionOrigin?
@@ -96,6 +98,7 @@ final class ProductLookupModel {
             origin = source
         case .notFound: state = .notFound
         case .unavailable: state = .unavailable
+        case .openFoodFactsUnavailable: state = .openFoodFactsUnavailable
         }
     }
 
@@ -123,7 +126,8 @@ extension SuggestionFill {
         case .piece:
             carbs = suggestion.carbsPerPortionG
         case .gram:
-            // Portionsgröße und Kohlenhydrate gehören zusammen.
+            // Portionsgröße und Kohlenhydrate gehören zusammen. „Je Stück“ aus dem Katalog sagt nichts über Gramm.
+            if suggestion.portionUnit == .piece { break }
             if let size = suggestion.portionAmount, let value = suggestion.carbsPerPortionG {
                 (portion, carbs) = (size, value)
             } else if let value = suggestion.carbsPer100 {

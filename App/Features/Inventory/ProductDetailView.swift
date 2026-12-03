@@ -14,8 +14,6 @@ struct ProductDetailView: View {
     @State private var editingFlavor = false
     @State private var flavorText = ""
     @State private var editingBarcode = false
-    @State private var contribution = CatalogContributionModel()
-    @State private var confirmContribute = false
 
     private var service: InventoryService { InventoryService(context: context) }
     private var today: CalendarDay { Fmt.today() }
@@ -75,7 +73,9 @@ struct ProductDetailView: View {
                     Label("Archiviert", systemImage: "archivebox").foregroundStyle(.secondary)
                 }
             }
-            if product.barcode != nil, CatalogAccess.submitter != nil { catalogSection }
+            if product.barcode != nil, let submitter = CatalogAccess.submitter {
+                CatalogContributionSection(product: product.info, submitter: submitter)
+            }
             Section("Chargen") {
                 if batches.isEmpty { Text("Noch keine Charge.").foregroundStyle(.secondary) }
                 ForEach(batches) { batch in
@@ -102,15 +102,6 @@ struct ProductDetailView: View {
         }
         .navigationTitle(product.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Zum gemeinsamen Katalog beitragen?", isPresented: $confirmContribute) {
-            Button("Abbrechen", role: .cancel) {}
-            Button("Beitragen") {
-                guard let submitter = CatalogAccess.submitter else { return }
-                Task { await contribution.contribute(product.info, using: submitter) }
-            }
-        } message: {
-            Text("Gesendet werden Barcode, Name, Marke, Portionsgröße und Kohlenhydrate je Portion sowie eine nicht umkehrbare Kennung. Nie Bestände, Preise oder Training. Der Beitrag ist erst nach Prüfung für andere sichtbar.")
-        }
         .alert("Geschmack", isPresented: $editingFlavor) {
             TextField("z. B. Zitrone", text: $flavorText)
             Button("Sichern") { run { try service.setFlavor(flavorText, on: product) } }
@@ -275,26 +266,5 @@ struct BookingSheet: View {
             }
             dismiss()
         } catch {}
-    }
-}
-
-extension ProductDetailView {
-    @ViewBuilder fileprivate var catalogSection: some View {
-        Section {
-            Button("Zum Katalog beitragen", systemImage: "square.and.arrow.up") { confirmContribute = true }
-                .disabled(contribution.state == .sending)
-                .accessibilityIdentifier("contributeToCatalog")
-            switch contribution.state {
-            case .sent: Label("Danke. Dein Beitrag wird geprüft.", systemImage: "checkmark.circle")
-            case .needsAccount: HintLabel("Zum Beitragen musst du bei iCloud angemeldet sein. Melde dich in den Einstellungen an und versuch es noch einmal.", systemImage: "icloud.slash")
-            case .invalid: HintLabel("Name, Portion und Kohlenhydrate müssen angegeben sein.", systemImage: "exclamationmark.circle")
-            case .failed: HintLabel("Das hat gerade nicht geklappt. Versuch es später noch einmal.", systemImage: "wifi.exclamationmark")
-            case .idle, .sending: EmptyView()
-            }
-        } header: {
-            Text("Gemeinsamer Katalog")
-        } footer: {
-            Text("Freiwillig und nur auf Knopfdruck. Dein Beitrag hilft anderen beim Scannen.")
-        }
     }
 }

@@ -48,6 +48,7 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - App: `CloudKitCatalog.swift`, Abruf Katalog → Open Food Facts auf Knopfdruck, „Zum Katalog beitragen“ in der Produktansicht.
 - Entwürfe zur Abnahme: `docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`.
 - UI-Test `CatalogUITests` (03.12., hell und dunkel) mit nachgestellter Datenbank `TestCatalog` statt CloudKit (nur DEBUG, Umgebung `CarbStockCatalog`/`-Submit`/`-DelayMs`): Treffer im Katalog ohne Open Food Facts, Katalog-Ausfall fällt auf Open Food Facts zurück, „Zum Katalog beitragen“ nur nach Bestätigung (Abbrechen, ohne iCloud, Fehler, gesendet). Ohne CloudKit im Build gibt es den Abschnitt nicht (kein toter Knopf).
+- Nachforderung der Abnahme (03.12.): Beitrag und Eintrag tragen die Basiseinheit (`baseUnit`, additiv in Development eingespielt, Export `cloudkit/development-stand-2026-12-03.ckdb`), Stück-Einträge zeigen „je Stück“ und füllen kein Gramm-Produkt. Konto wird vor dem Knopf geprüft (ohne iCloud, eingeschränkt, vorübergehend, nicht prüfbar, je mit Weg), Bestätigung nennt die Werte, „Wird gesendet …“, Angebot zum Beitragen direkt nach dem Anlegen. Herkunft und „von N bestätigt“ vor den Knöpfen; „nur Open Food Facts nicht erreichbar“ eigene Meldung. Spec 4.7/4.8 und KONZEPT nachgezogen. Packungsgröße: führt CarbStock nicht, wird nicht gesendet.
 - **Offen (nur Lino):** CloudKit-User-Token für das Prüf-Werkzeug, Admin-Rolle zuweisen, Rollen-Test mit zwei Konten, Datenschutz/Label freigeben, Production-Deploy. Ungeprüft: echter Lauf gegen Development auf einem Gerät.
 
 ## Build 0.1.0 (4): in TestFlight, intern im Test (29.11.)
@@ -70,7 +71,7 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - **Erledigt (29.11.): CloudKit-Schema in Production.** Der Maintainer hat deployt; `CD_Product.CD_barcode` und `CD_barcode_ckAsset` stehen in Production (nur lesend belegt, siehe „CloudKit-Schema“). Ob ein Barcode zwischen Geräten ankommt, ist ungeprüft (Spike S1).
 - **Kamera am echten Gerät:** Erlaubnisabfrage, Erkennung (EAN-13, EAN-8, UPC-A, UPC-E), kleine und gewölbte Gel-Verpackungen. UPC-E mit der Kamera ist nur nach Dokumentation gebaut.
 - **Datenschutz-Etikett und -Text** müssen den Abruf bei Open Food Facts berücksichtigen (siehe `docs/KONZEPT.md` §4).
-- Mögliche Folgekarten: weitere Quelle (ean-search.org, kostenpflichtig), gemeinsamer Katalog (CloudKit Public), Beitragen zu Open Food Facts, Marke am Firmenpräfix erkennen.
+- Mögliche Folgekarten: weitere Quelle (ean-search.org, kostenpflichtig), Beitragen zu Open Food Facts, Marke am Firmenpräfix erkennen. (Gemeinsamer Katalog: gebaut, siehe oben.)
 
 ## Zu TestFlight allgemein
 - **Erledigt (25.11.): CloudKit-Schema in Production** (siehe „CloudKit-Schema“). Ob die TestFlight-Version damit synchronisiert, ist noch an keinem Gerät belegt (Spike S1).

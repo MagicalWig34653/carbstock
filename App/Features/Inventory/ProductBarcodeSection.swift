@@ -68,6 +68,9 @@ struct ProductBarcodeSection: View {
         case .unavailable:
             HintLabel("Katalog und Open Food Facts sind gerade nicht erreichbar. Trag die Werte von Hand ein oder versuch es später noch einmal.",
                       systemImage: "wifi.exclamationmark")
+        case .openFoodFactsUnavailable:
+            HintLabel("Nicht im Katalog, und Open Food Facts ist gerade nicht erreichbar. Trag die Werte von Hand ein oder versuch es später noch einmal.",
+                      systemImage: "wifi.exclamationmark")
         case .idle:
             if let applied { Label(applied, systemImage: "checkmark.circle") }
         case .found:
@@ -77,21 +80,26 @@ struct ProductBarcodeSection: View {
 
     private func suggestionSection(_ suggestion: ProductSuggestion) -> some View {
         let fill = SuggestionFill(suggestion, baseUnit: baseUnit)
+        let fromCatalog = lookup.origin == .catalog
         return Section {
             if let name = suggestion.name { row("Name", name) }
             if let brand = suggestion.brand { row("Marke", brand) }
             if let size = suggestion.sizeText { row("Packung", size) }
             row("Kohlenhydrate", Self.carbsText(suggestion))
+            // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
+            if fromCatalog, suggestion.confirmations != nil {
+                Label(Self.confirmationsText(suggestion), systemImage: "person.2")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Button("Vorschlag übernehmen", systemImage: "checkmark.circle.fill") {
                 apply(fill)
                 lookup.reset()
-                applied = fill.carbs == nil
-                    ? "Vorschlag übernommen. Kohlenhydrate bitte von Hand eintragen."
-                    : "Vorschlag übernommen. Bitte mit der Packung vergleichen."
+                applied = Self.appliedText(fill)
             }
             Button("Verwerfen", systemImage: "xmark.circle") { lookup.reset() }
         } header: {
-            Text("Vorschlag, noch nicht übernommen")
+            Text(fromCatalog ? "Vorschlag aus dem gemeinsamen Katalog, noch nicht übernommen"
+                             : "Vorschlag von Open Food Facts, noch nicht übernommen")
         } footer: {
             if lookup.origin == .catalog {
                 Text("Aus dem gemeinsamen Katalog: von anderen Nutzern beigetragen und vom Entwickler geprüft, trotzdem möglicherweise falsch. Bitte mit der Packung vergleichen.")
@@ -110,15 +118,37 @@ struct ProductBarcodeSection: View {
         .accessibilityElement(children: .contain)
     }
 
+    static func grams(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "de_DE"))) + " g"
+    }
+
     static func carbsText(_ s: ProductSuggestion) -> String {
-        func g(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1))) + " g" }
+        let g = grams
         guard let portion = s.carbsPerPortionG else {
             return s.carbsPer100.map { "\(g($0)) je 100 g" } ?? "Keine Angabe, bitte von Hand eintragen"
         }
+        if s.portionUnit == .piece { return "\(g(portion)) je Stück" }
         var text = "\(g(portion)) je Portion"
         if let size = s.portionAmount { text += " (\(g(size)))" }
         if s.carbsAreComputed, let per100 = s.carbsPer100 { text += ", berechnet aus \(g(per100)) je 100 g" }
         return text
+    }
+
+    /// Katalog: wie viele Personen die Angabe teilen. Veröffentlicht ist nur, was der Entwickler geprüft hat.
+    static func confirmationsText(_ s: ProductSuggestion) -> String {
+        let n = s.confirmations ?? 1
+        return n == 1 ? "Von 1 Person beigetragen, vom Entwickler geprüft" : "Von \(n) Personen bestätigt, vom Entwickler geprüft"
+    }
+
+    /// Rückmeldung nach „Vorschlag übernehmen“ mit den übernommenen Werten.
+    static func appliedText(_ fill: SuggestionFill) -> String {
+        var values = [fill.name, fill.brand].compactMap { $0 }.map { "„\($0)“" }
+        if let portion = fill.portion { values.append("Portion \(grams(portion))") }
+        if let carbs = fill.carbs { values.append("\(grams(carbs)) Kohlenhydrate") }
+        let list = values.isEmpty ? "" : " " + values.joined(separator: ", ") + "."
+        return fill.carbs == nil
+            ? "Vorschlag übernommen:\(list) Kohlenhydrate bitte von Hand eintragen."
+            : "Vorschlag übernommen:\(list) Bitte mit der Packung vergleichen."
     }
 
     static func list(_ names: [String]) -> String {

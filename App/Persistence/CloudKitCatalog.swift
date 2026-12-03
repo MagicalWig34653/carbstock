@@ -9,10 +9,24 @@ import Synchronization
 // sind nicht öffentlich; gelesen wird nur, was der Prüfer veröffentlicht hat (`CatalogEntry`). Fehlt der Satztyp (z. B. in
 // Production, solange das Schema nicht dort ist) oder fehlt das Netz, gilt der Katalog als nicht erreichbar: Open Food Facts folgt.
 
+/// iCloud-Konto aus Sicht des Beitragens (`CKAccountStatus`). Lesen geht in jedem Fall.
+enum CatalogAccount: Equatable, Sendable {
+    case available
+    /// Nicht angemeldet, oder iCloud ist für CarbStock ausgeschaltet.
+    case noAccount
+    /// Bildschirmzeit, Kinderkonto oder Geräteverwaltung sperrt iCloud.
+    case restricted
+    /// Angemeldet, aber gerade nicht bereit (meist: Passwort neu bestätigen).
+    case temporarilyUnavailable
+    /// Ließ sich nicht prüfen (z. B. ohne Netz).
+    case unknown
+}
+
 /// Schreibseite für Beiträge, damit Tests ohne CloudKit laufen.
 protocol CatalogSubmitting: Sendable {
-    /// Kennung des iCloud-Nutzers; `nil` ohne Konto.
-    func userID() async throws -> String?
+    func account() async -> CatalogAccount
+    /// Kennung des iCloud-Nutzers; nur bei `account() == .available` sinnvoll.
+    func userID() async throws -> String
     func save(_ submission: CatalogSubmission) async throws
 }
 
@@ -33,9 +47,18 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
         }
     }
 
-    func userID() async throws -> String? {
-        guard try await container.accountStatus() == .available else { return nil }
-        return try await container.userRecordID().recordName
+    func account() async -> CatalogAccount {
+        switch try? await container.accountStatus() {
+        case .available: .available
+        case .noAccount: .noAccount
+        case .restricted: .restricted
+        case .temporarilyUnavailable: .temporarilyUnavailable
+        default: .unknown
+        }
+    }
+
+    func userID() async throws -> String {
+        try await container.userRecordID().recordName
     }
 
     func save(_ submission: CatalogSubmission) async throws {
@@ -77,45 +100,62 @@ enum CatalogAccess {
 
 #if DEBUG
 /// Nachgestellte Katalog-Datenbank für UI-Tests, nie CloudKit.
-/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Portion|Kohlenhydrate|Bestätigungen` (veröffentlichter
-/// Eintrag, gilt für jeden Barcode); sonst kein Eintrag. `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `noaccount,fail,ok`;
-/// der letzte Wert gilt weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage (Ladezustand sichtbar machen).
+/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen` mit Einheit
+/// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
+/// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
+/// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
+/// letzte Wert weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage, `CarbStockCatalogSubmitDelayMs` je Beitrag.
 final class TestCatalog: ProductCatalog, CatalogSubmitting {
     private let entry: String
     private let delayMs: Int
-    /// Offene Ausgänge und ob der laufende Beitrag beim Sichern scheitert.
-    private let state: Mutex<(outcomes: [String], failNextSave: Bool)>
+    private let submitDelayMs: Int
+    private let accounts: Mutex<[String]>
+    private let outcomes: Mutex<[String]>
 
     init?(_ environment: [String: String]) {
-        guard environment["CarbStockCatalog"] != nil || environment["CarbStockCatalogSubmit"] != nil else { return nil }
+        let keys = ["CarbStockCatalog", "CarbStockCatalogSubmit", "CarbStockCatalogAccount"]
+        guard keys.contains(where: { environment[$0] != nil }) else { return nil }
         entry = environment["CarbStockCatalog"] ?? ""
         delayMs = environment["CarbStockCatalogDelayMs"].flatMap(Int.init) ?? 0
-        let outcomes = (environment["CarbStockCatalogSubmit"] ?? "ok").split(separator: ",").map(String.init)
-        state = Mutex((outcomes, false))
+        submitDelayMs = environment["CarbStockCatalogSubmitDelayMs"].flatMap(Int.init) ?? 0
+        func list(_ key: String, _ fallback: String) -> [String] {
+            (environment[key] ?? fallback).split(separator: ",").map(String.init)
+        }
+        accounts = Mutex(list("CarbStockCatalogAccount", "available"))
+        outcomes = Mutex(list("CarbStockCatalogSubmit", "ok"))
+    }
+
+    private static func next(_ list: borrowing Mutex<[String]>, _ fallback: String) -> String {
+        list.withLock { $0.count > 1 ? $0.removeFirst() : ($0.first ?? fallback) }
     }
 
     func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? {
         try await Task.sleep(for: .milliseconds(delayMs))
         if entry == "down" { throw CatalogError.unavailable }
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 5 else { return nil }
+        guard parts.count == 6 else { return nil }
         return CatalogRecord.entry(from: [
-            "barcode": code.digits, "name": parts[0], "brand": parts[1], "portionAmount": Double(parts[2]) ?? 0,
-            "carbsPerPortionG": Double(parts[3]) ?? 0, "confirmations": Int(parts[4]) ?? 0,
+            "barcode": code.digits, "name": parts[0], "brand": parts[1], "baseUnit": parts[2],
+            "portionAmount": Double(parts[3]) ?? 0, "carbsPerPortionG": Double(parts[4]) ?? 0,
+            "confirmations": Int(parts[5]) ?? 0,
         ])
     }
 
-    func userID() async throws -> String? {
-        let outcome = state.withLock { s in
-            let next = s.outcomes.count > 1 ? s.outcomes.removeFirst() : (s.outcomes.first ?? "ok")
-            s.failNextSave = next == "fail"
-            return next
+    func account() async -> CatalogAccount {
+        switch Self.next(accounts, "available") {
+        case "available": .available
+        case "noaccount": .noAccount
+        case "restricted": .restricted
+        case "temporarilyunavailable": .temporarilyUnavailable
+        default: .unknown
         }
-        return outcome == "noaccount" ? nil : "ui-test-user"
     }
 
+    func userID() async throws -> String { "ui-test-user" }
+
     func save(_ submission: CatalogSubmission) async throws {
-        if state.withLock({ $0.failNextSave }) { throw CatalogError.unavailable }
+        try await Task.sleep(for: .milliseconds(submitDelayMs))
+        if Self.next(outcomes, "ok") == "fail" { throw CatalogError.unavailable }
     }
 }
 #endif
@@ -125,33 +165,92 @@ struct NoCatalog: ProductCatalog {
     func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? { nil }
 }
 
-/// Zustand von „Zum Katalog beitragen“.
+/// Zustand von „Zum Katalog beitragen“. Konto und Vollständigkeit werden vor dem Knopf geprüft (`check`), damit niemand
+/// erst bestätigt und dann hört, dass es nicht geht.
 @MainActor @Observable
 final class CatalogContributionModel {
-    enum State: Equatable, Sendable { case idle, sending, sent, needsAccount, invalid, failed }
-    private(set) var state = State.idle
+    enum State: Equatable, Sendable {
+        case checking, ready, sending, sent, failed
+        case blocked(CatalogAccount)
+        case incomplete([CatalogSubmission.Missing])
+    }
+    private(set) var state = State.checking
+
+    func check(_ product: ProductInfo, using submitter: any CatalogSubmitting) async {
+        if state == .sent || state == .sending { return }
+        let missing = CatalogSubmission.missing(in: product)
+        guard missing.isEmpty else {
+            state = .incomplete(missing)
+            return
+        }
+        let account = await submitter.account()
+        if account != .available {
+            state = .blocked(account)
+        } else if state != .failed {
+            state = .ready
+        }
+    }
 
     func contribute(_ product: ProductInfo, using submitter: any CatalogSubmitting, now: Date = .now) async {
-        guard let raw = product.barcode, let code = try? Barcode(raw),
-              !product.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              product.portionAmount > 0, product.carbsPerPortionG > 0 else {
-            state = .invalid
+        guard CatalogSubmission.missing(in: product).isEmpty else {
+            state = .incomplete(CatalogSubmission.missing(in: product))
             return
         }
         state = .sending
+        let account = await submitter.account()
+        guard account == .available else {
+            state = .blocked(account)
+            return
+        }
         do {
-            guard let user = try await submitter.userID() else {
-                state = .needsAccount
+            let user = try await submitter.userID()
+            guard let submission = CatalogSubmission(product: product, contributor: CatalogRecord.pseudonym(forUserID: user),
+                                                     submittedAt: now) else {
+                state = .failed
                 return
             }
-            try await submitter.save(CatalogSubmission(
-                barcode: code, contributor: CatalogRecord.pseudonym(forUserID: user), name: product.name, brand: product.brand,
-                portionAmount: product.portionAmount, carbsPerPortionG: product.carbsPerPortionG, submittedAt: now))
+            try await submitter.save(submission)
             state = .sent
         } catch {
             state = .failed
         }
     }
 
-    func reset() { state = .idle }
+    /// Hinweis statt des Knopfs, mit dem Weg, der hilft.
+    static func hint(for account: CatalogAccount) -> String {
+        switch account {
+        case .available: ""
+        case .noAccount:
+            "Zum Beitragen braucht CarbStock iCloud. Öffne Einstellungen, tippe oben auf deinen Namen (oder „Anmelden“) und dann auf iCloud. Dort unter „In iCloud gesichert“ → „Alle anzeigen“ CarbStock einschalten."
+        case .restricted:
+            "Auf diesem iPhone ist iCloud eingeschränkt, etwa durch Bildschirmzeit, ein Kinderkonto oder eine Geräteverwaltung. Aufheben kann das nur, wer die Einschränkung eingerichtet hat. Vorschläge aus dem Katalog abrufen geht trotzdem."
+        case .temporarilyUnavailable:
+            "iCloud ist gerade nicht bereit, meist weil das Passwort neu bestätigt werden muss. Öffne Einstellungen, tippe oben auf deinen Namen und folge dem Hinweis dort. Dann hier „Erneut prüfen“."
+        case .unknown:
+            "Ob du beitragen kannst, lässt sich gerade nicht prüfen, vielleicht fehlt das Netz. Versuch es gleich noch einmal."
+        }
+    }
+
+    static func hint(for missing: [CatalogSubmission.Missing]) -> String {
+        let names = missing.map { m -> String in
+            switch m {
+            case .barcode: "Barcode"
+            case .name: "Name"
+            case .portion: "Portionsgröße"
+            case .carbs: "Kohlenhydrate"
+            }
+        }
+        return "Zum Beitragen fehlt noch: \(names.formatted(.list(type: .and).locale(Locale(identifier: "de_DE")))). Ergänze es oben, dann geht es."
+    }
+
+    /// Was gesendet wird, mit den echten Werten (Bestätigungsdialog).
+    static func preview(of product: ProductInfo) -> String? {
+        guard let s = CatalogSubmission(product: product, contributor: "", submittedAt: .distantPast) else { return nil }
+        let g = ProductBarcodeSection.grams
+        var lines = ["Barcode \(s.barcode.digits)", "„\(s.name)“"]
+        if let brand = s.brand { lines.append("Marke „\(brand)“") }
+        lines.append(s.baseUnit == .piece ? "\(g(s.carbsPerPortionG)) Kohlenhydrate je Stück"
+                                          : "\(g(s.carbsPerPortionG)) Kohlenhydrate je Portion von \(g(s.portionAmount))")
+        return lines.joined(separator: "\n")
+    }
 }

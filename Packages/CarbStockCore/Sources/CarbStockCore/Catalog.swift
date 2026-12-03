@@ -5,21 +5,24 @@ import Foundation
 // `ProductCatalog`; ein Schema- oder Deploy-Eingriff ist hier nicht nötig. Keine Gesundheitsdaten, nur Produktstammdaten.
 
 /// Ein Beitrag eines Nutzers zu einem Barcode. `contributor` ist eine undurchsichtige Kennung (kein Klarname).
+/// `baseUnit` sagt, wie die Portion gemeint ist: Stück (Portion 1, Kohlenhydrate je Stück) oder Gramm (Portion in g).
 public struct CatalogSubmission: Hashable, Sendable {
     public var barcode: Barcode
     public var contributor: String
     public var name: String
     public var brand: String?
+    public var baseUnit: BaseUnit
     public var portionAmount: Double
     public var carbsPerPortionG: Double
     public var submittedAt: Date
 
-    public init(barcode: Barcode, contributor: String, name: String, brand: String? = nil, portionAmount: Double,
-                carbsPerPortionG: Double, submittedAt: Date) {
+    public init(barcode: Barcode, contributor: String, name: String, brand: String? = nil, baseUnit: BaseUnit = .piece,
+                portionAmount: Double, carbsPerPortionG: Double, submittedAt: Date) {
         self.barcode = barcode
         self.contributor = contributor
         self.name = name
         self.brand = brand
+        self.baseUnit = baseUnit
         self.portionAmount = portionAmount
         self.carbsPerPortionG = carbsPerPortionG
         self.submittedAt = submittedAt
@@ -27,6 +30,29 @@ public struct CatalogSubmission: Hashable, Sendable {
 
     var isValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && portionAmount > 0 && carbsPerPortionG > 0
+    }
+
+    /// Was einem eigenen Produkt zum Beitragen fehlt.
+    public enum Missing: Hashable, Sendable { case barcode, name, portion, carbs }
+
+    public static func missing(in product: ProductInfo) -> [Missing] {
+        var list: [Missing] = []
+        if (try? Barcode(product.barcode ?? "")) == nil { list.append(.barcode) }
+        if product.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { list.append(.name) }
+        if product.baseUnit == .gram, !(product.portionAmount > 0) { list.append(.portion) }
+        if !(product.carbsPerPortionG > 0) { list.append(.carbs) }
+        return list
+    }
+
+    /// Beitrag aus einem eigenen Produkt: nur Produktstammdaten, nie Bestand, Preis oder Training. Stück-Produkte melden
+    /// Portion 1 (ein Stück). `nil`, wenn etwas fehlt (`missing(in:)`).
+    public init?(product: ProductInfo, contributor: String, submittedAt: Date) {
+        guard Self.missing(in: product).isEmpty, let code = try? Barcode(product.barcode ?? "") else { return nil }
+        let brand = product.brand?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.init(barcode: code, contributor: contributor, name: product.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                  brand: brand?.isEmpty == false ? brand : nil, baseUnit: product.baseUnit,
+                  portionAmount: product.baseUnit == .piece ? 1 : product.portionAmount,
+                  carbsPerPortionG: product.carbsPerPortionG, submittedAt: submittedAt)
     }
 }
 
@@ -44,6 +70,8 @@ public struct MergedCatalogEntry: Hashable, Sendable {
     public var barcode: Barcode
     public var name: Confirmed<String>
     public var brand: Confirmed<String>?
+    /// Stück oder Gramm; Portion und Kohlenhydrate stammen nur aus Beiträgen dieser Einheit.
+    public var baseUnit: Confirmed<BaseUnit>
     public var portionAmount: Confirmed<Double>
     public var carbsPerPortionG: Confirmed<Double>
     /// Beitragende mit gültigem Beitrag (einer je Person).
@@ -64,7 +92,10 @@ public enum CatalogMerge {
         for s in valid where s.barcode == target {
             if let old = latest[s.contributor], order(old, s) { latest[s.contributor] = s } else if latest[s.contributor] == nil { latest[s.contributor] = s }
         }
-        let subs = Array(latest.values)
+        let all = Array(latest.values)
+        // Erst die Einheit: „1 Stück“ und „60 g“ sind keine konkurrierenden Portionen, sondern verschiedene Angaben.
+        guard let unit = vote(all, key: { Optional($0.baseUnit) }, value: { $0.baseUnit }) else { return nil }
+        let subs = all.filter { $0.baseUnit == unit.value }
         guard !subs.isEmpty,
               let name = vote(subs, key: { Optional(textKey($0.name)) }, value: { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) }),
               let portion = vote(subs, key: { Optional($0.portionAmount) }, value: { $0.portionAmount }),
@@ -72,8 +103,8 @@ public enum CatalogMerge {
         else { return nil }
         let brand = vote(subs, key: { $0.brand.map(textKey).flatMap { $0.isEmpty ? nil : $0 } },
                          value: { $0.brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" })
-        return MergedCatalogEntry(barcode: target, name: name, brand: brand, portionAmount: portion,
-                                  carbsPerPortionG: carbs, contributors: subs.count)
+        return MergedCatalogEntry(barcode: target, name: name, brand: brand, baseUnit: unit, portionAmount: portion,
+                                  carbsPerPortionG: carbs, contributors: all.count)
     }
 
     /// `a` ist älter als `b` (Gleichstand: feste Ordnung nach Kennung und Name).
@@ -193,32 +224,41 @@ public enum SuggestionOrigin: Equatable, Sendable { case catalog, openFoodFacts 
 public enum SuggestionOutcome: Equatable, Sendable {
     case found(ProductSuggestion, source: SuggestionOrigin)
     case notFound
+    /// Katalog und Open Food Facts nicht erreichbar.
     case unavailable
+    /// Der Katalog hat geantwortet (kein Eintrag), nur Open Food Facts ist nicht erreichbar.
+    case openFoodFactsUnavailable
 }
 
 extension MergedCatalogEntry {
     /// Katalogeintrag als Vorschlag zum Bestätigen (wie bei Open Food Facts).
     public var suggestion: ProductSuggestion {
-        ProductSuggestion(name: name.value, brand: brand?.value, portionAmount: portionAmount.value,
-                          carbsPerPortionG: carbsPerPortionG.value)
+        // Bei Stück-Einträgen ist die Portion „1 Stück“, keine Gramm-Angabe.
+        ProductSuggestion(name: name.value, brand: brand?.value,
+                          portionAmount: baseUnit.value == .gram ? portionAmount.value : nil,
+                          carbsPerPortionG: carbsPerPortionG.value, portionUnit: baseUnit.value,
+                          confirmations: carbsPerPortionG.confirmations)
     }
 }
 
 extension ScanResolver {
     /// Abruf auf Knopfdruck im Formular (der eigene Bestand ist dort schon geprüft): erst Katalog, dann Open Food Facts.
     public func suggest(_ code: Barcode) async -> SuggestionOutcome {
-        if let entry = try? await catalog.lookup(code) { return .found(entry.suggestion, source: .catalog) }
+        var catalogDown = false
+        do {
+            if let entry = try await catalog.lookup(code) { return .found(entry.suggestion, source: .catalog) }
+        } catch { catalogDown = true }
         switch await openFoodFacts.suggestion(for: code) {
         case .found(let s): return .found(s, source: .openFoodFacts)
         case .notFound: return .notFound
-        case .unavailable: return .unavailable
+        case .unavailable: return catalogDown ? .unavailable : .openFoodFactsUnavailable
         }
     }
 }
 
 // MARK: Moderation
 
-public enum CatalogField: Hashable, Sendable { case name, portionAmount, carbsPerPortionG }
+public enum CatalogField: Hashable, Sendable { case name, baseUnit, portionAmount, carbsPerPortionG }
 
 /// Vorschlag für den Prüfer (Maintainer oder Claude-Agent): zusammengeführter Eintrag und Auffälligkeiten.
 public struct ReviewProposal: Equatable, Sendable {
@@ -237,16 +277,17 @@ public struct ReviewProposal: Equatable, Sendable {
 public enum CatalogModeration {
     /// Beiträge zu einem Barcode → Vorschlag zur Veröffentlichung. Veröffentlicht wird nie automatisch: das tut der Prüfer
     /// (`CatalogPermissions` `.publishEntry`) in der öffentlichen Datenbank.
-    public static func proposal(for submissions: [CatalogSubmission], baseUnit: BaseUnit = .piece) -> ReviewProposal? {
+    public static func proposal(for submissions: [CatalogSubmission]) -> ReviewProposal? {
         guard let entry = CatalogMerge.merge(submissions) else { return nil }
         var flags: [ReviewProposal.Flag] = []
         if entry.contributors == 1 { flags.append(.singleContributor) }
         let n = entry.contributors
-        for (field, c) in [(CatalogField.name, entry.name.confirmations), (.portionAmount, entry.portionAmount.confirmations),
+        for (field, c) in [(CatalogField.name, entry.name.confirmations), (.baseUnit, entry.baseUnit.confirmations),
+                           (.portionAmount, entry.portionAmount.confirmations),
                            (.carbsPerPortionG, entry.carbsPerPortionG.confirmations)] where n > 1 && c * 2 <= n {
             flags.append(.disputed(field))
         }
-        if baseUnit == .gram, entry.carbsPerPortionG.value > entry.portionAmount.value { flags.append(.implausibleCarbs) }
+        if entry.baseUnit.value == .gram, entry.carbsPerPortionG.value > entry.portionAmount.value { flags.append(.implausibleCarbs) }
         return ReviewProposal(entry: entry, flags: flags)
     }
 }
@@ -260,7 +301,8 @@ public enum CatalogRecord {
 
     public static func fields(for entry: MergedCatalogEntry) -> [String: any Sendable] {
         var f: [String: any Sendable] = [
-            "barcode": entry.barcode.digits, "name": entry.name.value, "portionAmount": entry.portionAmount.value,
+            "barcode": entry.barcode.digits, "name": entry.name.value, "baseUnit": entry.baseUnit.value.rawValue,
+            "portionAmount": entry.portionAmount.value,
             "carbsPerPortionG": entry.carbsPerPortionG.value, "confirmations": entry.name.confirmations,
         ]
         if let brand = entry.brand { f["brand"] = brand.value }
@@ -270,6 +312,7 @@ public enum CatalogRecord {
     public static func fields(for submission: CatalogSubmission) -> [String: any Sendable] {
         var f: [String: any Sendable] = [
             "barcode": submission.barcode.digits, "contributor": submission.contributor, "name": submission.name,
+            "baseUnit": submission.baseUnit.rawValue,
             "portionAmount": submission.portionAmount, "carbsPerPortionG": submission.carbsPerPortionG,
             "submittedAt": submission.submittedAt,
         ]
@@ -277,16 +320,19 @@ public enum CatalogRecord {
         return f
     }
 
-    /// Veröffentlichten Eintrag aus Feldern lesen; Unlesbares oder Unmögliches (leerer Name, Portion ≤ 0) ergibt `nil`.
+    /// Veröffentlichten Eintrag aus Feldern lesen; Unlesbares oder Unmögliches (leerer Name, Portion ≤ 0, ohne Einheit)
+    /// ergibt `nil`.
     public static func entry(from fields: [String: any Sendable]) -> MergedCatalogEntry? {
         guard let raw = fields["barcode"] as? String, let code = try? Barcode(raw),
               let name = (fields["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
               let portion = fields["portionAmount"] as? Double, portion > 0,
               let carbs = fields["carbsPerPortionG"] as? Double, carbs > 0,
-              let n = fields["confirmations"] as? Int, n >= 1 else { return nil }
+              let n = fields["confirmations"] as? Int, n >= 1,
+              let unit = (fields["baseUnit"] as? String).flatMap(BaseUnit.init(rawValue:)) else { return nil }
         let brand = (fields["brand"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         return MergedCatalogEntry(barcode: code, name: .init(value: name, confirmations: n),
                                   brand: brand.map { .init(value: $0, confirmations: n) },
+                                  baseUnit: .init(value: unit, confirmations: n),
                                   portionAmount: .init(value: portion, confirmations: n),
                                   carbsPerPortionG: .init(value: carbs, confirmations: n), contributors: n)
     }

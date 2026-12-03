@@ -11,13 +11,15 @@ Satztypen statt eines Statusfelds:
 
 | Typ | Inhalt | Lesen | Anlegen | Ändern/Löschen |
 |---|---|---|---|---|
-| `CatalogSubmission` | ein Beitrag je Nutzer und Barcode (`<gtin>-<pseudonym>`): barcode, contributor, name, brand, portionAmount, carbsPerPortionG, submittedAt | Ersteller, `Admin` | angemeldete iCloud-Nutzer | Ersteller, `Admin` |
-| `CatalogEntry` | geprüfter, zusammengeführter Eintrag (`entry-<gtin>`): barcode, name, brand, portionAmount, carbsPerPortionG, confirmations, reviewedAt | **alle** | nur `Admin` | nur `Admin` |
+| `CatalogSubmission` | ein Beitrag je Nutzer und Barcode (`<gtin>-<pseudonym>`): barcode, contributor, name, brand, baseUnit, portionAmount, carbsPerPortionG, submittedAt | Ersteller, `Admin` | angemeldete iCloud-Nutzer | Ersteller, `Admin` |
+| `CatalogEntry` | geprüfter, zusammengeführter Eintrag (`entry-<gtin>`): barcode, name, brand, baseUnit, portionAmount, carbsPerPortionG, confirmations, reviewedAt | **alle** | nur `Admin` | nur `Admin` |
 
 Ablauf: Nutzer reicht ein (nicht öffentlich) → Prüfer lädt die Beiträge zu einem Barcode, `CatalogModeration.proposal` (Core) fasst
 sie zusammen (häufigster Wert, von N bestätigt) und markiert Auffälligkeiten (`singleContributor`, `disputed(Feld)`,
 `implausibleCarbs`) → der Prüfer entscheidet und schreibt `CatalogEntry` mit der Rolle `Admin` → die App liest nur `CatalogEntry`.
-Die Kennung (`contributor`) steht nie im öffentlichen Eintrag. Felder und Gewährungen: `cloudkit/development-stand-2026-12-02.ckdb`
+Die Kennung (`contributor`) steht nie im öffentlichen Eintrag. `baseUnit` (`piece`/`gram`, seit 03.12.) sagt, wie die Portion
+gemeint ist: Stück = Portion 1, Kohlenhydrate je Stück; Gramm = Portion in g. Ein Eintrag ohne `baseUnit` wird nicht angezeigt
+(mehrdeutig). Felder und Gewährungen: `cloudkit/development-stand-2026-12-03.ckdb`
 (Export, enthält die `CD_*`-Typen unverändert). Additiv zum privaten Schema (`CD_*`); `cloudkit/schema.ckdb` bleibt nur `CD_*`.
 
 ## Rollen
@@ -51,6 +53,12 @@ Katalog ein weiterer Dienst ist.
   mit dieser Rolle fremde Beiträge löscht und ein normaler Account nicht. Rollen werden im Dashboard Accounts zugewiesen und die
   öffentliche Datenbank braucht einen echten Lauf mit zwei iCloud-Konten; das ist ohne Gerät/Anmeldung nicht per Token machbar.
 - Bei Production-Deploy wäre `CatalogSubmission` dort ebenfalls dauerhaft (Felder nicht mehr umbenennbar).
+
+## Nachtrag 03.12.2026: Feld `baseUnit` (Development)
+- Additiv `baseUnit STRING` in `CatalogSubmission` und `CatalogEntry`: Export, Feld ergänzt, `cktool validate-schema`, dann
+  `import-schema --validate` nur in Development. Export danach: `cloudkit/development-stand-2026-12-03.ckdb` (ersetzt den Stand
+  vom 02.12.; Unterschied genau die zwei Zeilen). `scripts/pruefe-cloudkit-schema.py` meldet weiter „Schema stimmt überein“.
+- Production unberührt.
 
 ## Stufe 2 (App, nur gegen Development) und Stufe 3
 - **Gebaut (Commit siehe Karte):** `App/Persistence/CloudKitCatalog.swift` (Abfrage `CatalogEntry` per Record-Name, Beitrag

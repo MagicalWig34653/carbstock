@@ -1,0 +1,67 @@
+import CarbStockCore
+import SwiftUI
+
+/// „Zum Katalog beitragen“ im Produktdetail und direkt nach dem Anlegen. Konto und Vollständigkeit werden vorher geprüft:
+/// Geht es nicht, steht statt des Knopfs ein Hinweis mit dem Weg, der hilft. Gesendet wird erst nach der Bestätigung, die die
+/// echten Werte nennt.
+struct CatalogContributionSection: View {
+    let product: ProductInfo
+    let submitter: any CatalogSubmitting
+    /// Text über dem Knopf (z. B. das Angebot nach dem Anlegen).
+    var intro: String?
+
+    @State private var model = CatalogContributionModel()
+    @State private var confirming = false
+
+    var body: some View {
+        Section {
+            if let intro { Text(intro) }
+            switch model.state {
+            case .checking:
+                progress("Prüfe iCloud …")
+            case .ready, .failed:
+                Button("Zum Katalog beitragen", systemImage: "square.and.arrow.up") { confirming = true }
+                    .accessibilityIdentifier("contributeToCatalog")
+                if model.state == .failed {
+                    HintLabel("Das hat gerade nicht geklappt. Versuch es später noch einmal.", systemImage: "wifi.exclamationmark")
+                }
+            case .sending:
+                progress("Wird gesendet …")
+            case .sent:
+                Label("Danke. Dein Beitrag wird geprüft und ist erst danach für andere sichtbar.", systemImage: "checkmark.circle")
+            case .blocked(let account):
+                HintLabel(CatalogContributionModel.hint(for: account),
+                          systemImage: account == .restricted ? "lock" : "icloud.slash")
+                if account != .restricted {
+                    Button("Erneut prüfen", systemImage: "arrow.clockwise") { Task { await model.check(product, using: submitter) } }
+                }
+            case .incomplete(let missing):
+                HintLabel(CatalogContributionModel.hint(for: missing), systemImage: "exclamationmark.circle")
+            }
+        } header: {
+            Text("Gemeinsamer Katalog")
+        } footer: {
+            Text("Freiwillig und nur auf Knopfdruck. Dein Beitrag hilft anderen beim Scannen.")
+        }
+        .task(id: product) { await model.check(product, using: submitter) }
+        .alert("Zum gemeinsamen Katalog beitragen?", isPresented: $confirming) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Beitragen") { Task { await model.contribute(product, using: submitter) } }
+        } message: {
+            Text(Self.confirmation(for: product))
+        }
+    }
+
+    private func progress(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            ProgressView()
+            Text(text)
+        }
+    }
+
+    static func confirmation(for product: ProductInfo) -> String {
+        let values = CatalogContributionModel.preview(of: product) ?? ""
+        return "Gesendet wird:\n\(values)\n\nDazu eine Nummer statt deines Namens, damit jede Person nur einmal zählt. "
+            + "Nie Bestände, Preise oder Training. Für andere sichtbar erst nach Prüfung."
+    }
+}

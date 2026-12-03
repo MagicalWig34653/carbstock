@@ -153,7 +153,8 @@ import Testing
         #expect(s.name == "NRGY Unit Gel" && s.carbsPerPortionG == 45)
     }
 
-    @Test(arguments: [(404, ProductLookupModel.State.notFound), (503, .unavailable)])
+    // Ohne Katalog (kein Eintrag) und Open Food Facts weg: nur Open Food Facts ist nicht erreichbar (Abnahme N4).
+    @Test(arguments: [(404, ProductLookupModel.State.notFound), (503, .openFoodFactsUnavailable)])
     func errorStatusesHaveTheirOwnState(status: Int, state: ProductLookupModel.State) async {
         let model = ProductLookupModel(lookup: ProductLookup { _ in (Data(#"{"status":0}"#.utf8), status) })
         await model.lookUp(code)
@@ -163,7 +164,7 @@ import Testing
     @Test func noConnectionIsUnavailable() async {
         let model = ProductLookupModel(lookup: ProductLookup { _ in throw URLError(.notConnectedToInternet) })
         await model.lookUp(code)
-        #expect(model.state == .unavailable)
+        #expect(model.state == .openFoodFactsUnavailable)
     }
 
     @Test func itShowsLoadingWhileTheAnswerIsOut() async throws {
@@ -290,52 +291,79 @@ private actor Counter {
 }
 
 private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
-    var user: String? = "_user1"
+    var account = CatalogAccount.available
     var fails = false
     private(set) var saved: [CatalogSubmission] = []
-    func userID() async throws -> String? { user }
+    func account() async -> CatalogAccount { account }
+    func userID() async throws -> String { "_user1" }
     func save(_ submission: CatalogSubmission) async throws {
         if fails { throw CatalogError.unavailable }
         saved.append(submission)
     }
 }
 
-/// Beitragen: nur auf Knopfdruck, nur Stammdaten, nur mit iCloud-Konto, mit pseudonymer Kennung.
+/// Beitragen: nur auf Knopfdruck, nur Stammdaten mit Einheit, nur mit nutzbarem iCloud-Konto (vorher geprüft), pseudonym.
 @MainActor
 @Suite struct CatalogContributionTests {
     let info = ProductInfo(name: "NRGY Gel", brand: "Nduranz", category: .gel, baseUnit: .piece, carbsPerPortionG: 22,
                            barcode: "3830081921591")
 
-    @Test func sendsOnlyCatalogDataWithAPseudonym() async throws {
+    @Test func sendsOnlyCatalogDataWithUnitAndAPseudonym() async throws {
         let submitter = StubSubmitter()
         let model = CatalogContributionModel()
+        await model.check(info, using: submitter)
+        #expect(model.state == .ready)
         await model.contribute(info, using: submitter, now: Date(timeIntervalSince1970: 7))
         #expect(model.state == .sent)
         let s = try #require(submitter.saved.first)
         #expect(s.barcode.digits == "3830081921591" && s.name == "NRGY Gel" && s.brand == "Nduranz" && s.carbsPerPortionG == 22)
+        #expect(s.baseUnit == .piece && s.portionAmount == 1)
         #expect(s.contributor == CatalogRecord.pseudonym(forUserID: "_user1") && !s.contributor.contains("user1"))
         #expect(s.submittedAt == Date(timeIntervalSince1970: 7))
     }
 
-    @Test func withoutICloudAccountNothingIsSent() async {
+    /// Abnahme B2/B4: Das Konto wird vor dem Knopf geprüft; jede Kontoart bekommt ihren eigenen Hinweis.
+    @Test(arguments: [CatalogAccount.noAccount, .restricted, .temporarilyUnavailable, .unknown])
+    func anUnusableAccountBlocksBeforeTheButton(account: CatalogAccount) async {
         let submitter = StubSubmitter()
-        submitter.user = nil
+        submitter.account = account
         let model = CatalogContributionModel()
+        await model.check(info, using: submitter)
+        #expect(model.state == .blocked(account))
+        #expect(CatalogContributionModel.hint(for: account).isEmpty == false)
+        // Auch ein Beitrag am Hinweis vorbei sendet nichts.
         await model.contribute(info, using: submitter, now: .now)
-        #expect(model.state == .needsAccount && submitter.saved.isEmpty)
+        #expect(model.state == .blocked(account) && submitter.saved.isEmpty)
     }
 
-    @Test func withoutBarcodeOrWithBadValuesNothingIsSent() async {
+    @Test func hintsNameTheWayOut() {
+        #expect(CatalogContributionModel.hint(for: .noAccount).contains("Einstellungen"))
+        #expect(CatalogContributionModel.hint(for: .noAccount).contains("iCloud"))
+        #expect(CatalogContributionModel.hint(for: .noAccount).contains("CarbStock"))
+        #expect(CatalogContributionModel.hint(for: .restricted).contains("Bildschirmzeit"))
+        #expect(!CatalogContributionModel.hint(for: .restricted).contains("angemeldet sein"))
+        #expect(CatalogContributionModel.hint(for: .temporarilyUnavailable).contains("Passwort"))
+    }
+
+    @Test func aSignInAfterTheHintIsPickedUpByCheckingAgain() async {
+        let submitter = StubSubmitter()
+        submitter.account = .noAccount
+        let model = CatalogContributionModel()
+        await model.check(info, using: submitter)
+        submitter.account = .available
+        await model.check(info, using: submitter)
+        #expect(model.state == .ready)
+    }
+
+    @Test func anIncompleteProductIsShownBeforeTheButton() async {
         let submitter = StubSubmitter()
         let model = CatalogContributionModel()
-        var noCode = info
-        noCode.barcode = nil
-        await model.contribute(noCode, using: submitter, now: .now)
-        #expect(model.state == .invalid)
         var noCarbs = info
         noCarbs.carbsPerPortionG = 0
+        await model.check(noCarbs, using: submitter)
+        #expect(model.state == .incomplete([.carbs]))
         await model.contribute(noCarbs, using: submitter, now: .now)
-        #expect(model.state == .invalid && submitter.saved.isEmpty)
+        #expect(submitter.saved.isEmpty)
     }
 
     @Test func aFailedSendIsReportedAndCanBeRetried() async {
@@ -347,6 +375,26 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
         submitter.fails = false
         await model.contribute(info, using: submitter, now: .now)
         #expect(model.state == .sent && submitter.saved.count == 1)
+    }
+
+    @Test func aSentContributionStaysThankedWhenTheViewComesBack() async {
+        let submitter = StubSubmitter()
+        let model = CatalogContributionModel()
+        await model.contribute(info, using: submitter, now: .now)
+        await model.check(info, using: submitter)
+        #expect(model.state == .sent)
+    }
+
+    /// Abnahme B5: Die Bestätigung nennt die Werte, die hinausgehen, mit Einheit.
+    @Test func previewListsTheValuesThatAreSent() throws {
+        let piece = try #require(CatalogContributionModel.preview(of: info))
+        #expect(piece.contains("3830081921591") && piece.contains("NRGY Gel") && piece.contains("Nduranz"))
+        #expect(piece.contains("22 g Kohlenhydrate je Stück"))
+        let powder = ProductInfo(name: "Mix", category: .drink, baseUnit: .gram, portionAmount: 60, carbsPerPortionG: 40.5,
+                                 barcode: "3830081921591")
+        let gram = try #require(CatalogContributionModel.preview(of: powder))
+        #expect(gram.contains("40,5 g Kohlenhydrate je Portion von 60 g"))
+        #expect(!gram.contains("Marke"))
     }
 }
 
@@ -360,23 +408,72 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
     }
 
     @Test func entryDownAndEmpty() async throws {
-        let hit = try #require(TestCatalog(["CarbStockCatalog": "Gel|Marke|60|40|3"]))
+        let hit = try #require(TestCatalog(["CarbStockCatalog": "Gel|Marke|gram|60|40|3"]))
         let entry = try #require(try await hit.lookup(code))
         #expect(entry.barcode == code && entry.name.value == "Gel" && entry.brand?.value == "Marke")
-        #expect(entry.portionAmount.value == 60 && entry.carbsPerPortionG.value == 40 && entry.contributors == 3)
+        #expect(entry.baseUnit.value == .gram && entry.portionAmount.value == 60 && entry.carbsPerPortionG.value == 40)
+        #expect(entry.contributors == 3)
+        let piece = try #require(try await TestCatalog(["CarbStockCatalog": "Gel||piece|1|45|2"])!.lookup(code))
+        #expect(piece.baseUnit.value == .piece && piece.brand == nil)
         await #expect(throws: CatalogError.self) { try await TestCatalog(["CarbStockCatalog": "down"])!.lookup(code) }
         #expect(try await TestCatalog(["CarbStockCatalog": ""])!.lookup(code) == nil)
     }
 
-    @Test func submitOutcomesFollowTheSequenceAndTheLastOneSticks() async {
-        let stub = TestCatalog(["CarbStockCatalogSubmit": "noaccount,fail,ok"])!
+    @Test func accountAndSubmitOutcomesFollowTheirSequences() async {
+        let stub = TestCatalog(["CarbStockCatalogAccount": "noaccount,available", "CarbStockCatalogSubmit": "fail,ok"])!
+        #expect(await stub.account() == .noAccount)
+        #expect(await stub.account() == .available)
+        #expect(await stub.account() == .available)
         let model = CatalogContributionModel()
         let info = ProductInfo(name: "Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, barcode: "3830081921591")
         var states: [CatalogContributionModel.State] = []
-        for _ in 0..<4 {
+        for _ in 0..<3 {
             await model.contribute(info, using: stub)
             states.append(model.state)
         }
-        #expect(states == [.needsAccount, .failed, .sent, .sent])
+        #expect(states == [.failed, .sent, .sent])
+        #expect(await TestCatalog(["CarbStockCatalogAccount": "restricted"])!.account() == .restricted)
+        #expect(await TestCatalog(["CarbStockCatalogAccount": "temporarilyunavailable"])!.account() == .temporarilyUnavailable)
+    }
+}
+
+/// Abnahme B1: Ein Katalog-Eintrag eines Stück-Produkts liefert Kohlenhydrate je Stück, nie eine Portion „1 g“.
+@MainActor
+@Suite struct CatalogSuggestionFillTests {
+    let piece = ProductSuggestion(name: "Gel", carbsPerPortionG: 45, portionUnit: .piece, confirmations: 2)
+    let gram = ProductSuggestion(name: "Mix", portionAmount: 60, carbsPerPortionG: 40, portionUnit: .gram, confirmations: 3)
+
+    @Test func pieceEntryIntoPieceProduct() {
+        #expect(SuggestionFill(piece, baseUnit: .piece) == SuggestionFill(name: "Gel", brand: nil, portion: nil, carbs: 45))
+    }
+
+    @Test func pieceEntryIntoGramProductLeavesPortionAndCarbsToTheUser() {
+        #expect(SuggestionFill(piece, baseUnit: .gram) == SuggestionFill(name: "Gel", brand: nil, portion: nil, carbs: nil))
+    }
+
+    @Test func gramEntryIntoGramProduct() {
+        #expect(SuggestionFill(gram, baseUnit: .gram) == SuggestionFill(name: "Mix", brand: nil, portion: 60, carbs: 40))
+    }
+
+    @Test func carbsTextNamesTheUnit() {
+        #expect(ProductBarcodeSection.carbsText(piece) == "45 g je Stück")
+        #expect(ProductBarcodeSection.carbsText(gram) == "40 g je Portion (60 g)")
+        #expect(ProductBarcodeSection.carbsText(ProductSuggestion(carbsPerPortionG: 45, carbsPer100: 60)) == "45 g je Portion")
+        #expect(ProductBarcodeSection.confirmationsText(piece) == "Von 2 Personen bestätigt, vom Entwickler geprüft")
+        #expect(ProductBarcodeSection.confirmationsText(ProductSuggestion(confirmations: 1)) == "Von 1 Person beigetragen, vom Entwickler geprüft")
+    }
+}
+
+/// Abnahme N4: Hat nur Open Food Facts nicht geantwortet, sagt das Formular nicht „Katalog und Open Food Facts“.
+@MainActor
+@Suite struct LookupOutageTests {
+    @Test func onlyOpenFoodFactsDown() async throws {
+        let code = try Barcode("3830081921591")
+        let model = ProductLookupModel(lookup: ProductLookup(catalog: StubCatalog()) { _ in (Data(), 503) })
+        await model.lookUp(code)
+        #expect(model.state == .openFoodFactsUnavailable)
+        let both = ProductLookupModel(lookup: ProductLookup(catalog: StubCatalog(fails: true)) { _ in (Data(), 503) })
+        await both.lookUp(code)
+        #expect(both.state == .unavailable)
     }
 }

@@ -16,7 +16,7 @@ auf deinem Gerät und, wenn du iCloud nutzt, in deinem privaten iCloud-Bereich (
 3. **Gemeinsamer Produktkatalog (neu, nur auf Knopfdruck):**
    - *Abfrage:* Sendet die Barcode-Nummer an die öffentliche CloudKit-Datenbank des Entwicklers. Apple verarbeitet dabei
      Verbindungsdaten nach eigenen Bedingungen.
-   - *Beitragen (nur wenn du „Zum Katalog beitragen“ wählst):* Gesendet werden Barcode, Produktname, Marke, Portionsgröße,
+   - *Beitragen (nur wenn du „Zum Katalog beitragen“ wählst):* Gesendet werden Barcode, Produktname, Marke, Einheit (Stück oder Gramm), Portionsgröße,
      Kohlenhydrate je Portion und eine pseudonyme Kennung (aus deiner iCloud-Kennung abgeleitet, nicht umkehrbar, ohne Name oder
      E-Mail). Beiträge sind zuerst nicht öffentlich. Ein Moderator (der Entwickler oder ein in seinem Auftrag arbeitender
      KI-Agent) prüft sie und veröffentlicht nur den zusammengeführten Eintrag (Name, Marke, Portion, Kohlenhydrate, Zahl der

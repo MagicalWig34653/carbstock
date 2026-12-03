@@ -15,9 +15,14 @@ public struct ProductSuggestion: Equatable, Sendable {
     public var carbsPer100: Double?
     /// `carbsPerPortionG` stammt nicht aus dem Eintrag, sondern aus „je 100 g × Portionsgröße“.
     public var carbsAreComputed = false
+    /// Nur Katalog: Stück (Kohlenhydrate je Stück) oder Gramm (Portion in g). Open Food Facts: `nil`, Portion in g bzw. ml.
+    public var portionUnit: BaseUnit?
+    /// Nur Katalog: wie viele Beitragende die Kohlenhydrat-Angabe teilen.
+    public var confirmations: Int?
 
     public init(name: String? = nil, brand: String? = nil, sizeText: String? = nil, portionAmount: Double? = nil,
-                carbsPerPortionG: Double? = nil, carbsPer100: Double? = nil, carbsAreComputed: Bool = false) {
+                carbsPerPortionG: Double? = nil, carbsPer100: Double? = nil, carbsAreComputed: Bool = false,
+                portionUnit: BaseUnit? = nil, confirmations: Int? = nil) {
         self.name = name
         self.brand = brand
         self.sizeText = sizeText
@@ -25,6 +30,8 @@ public struct ProductSuggestion: Equatable, Sendable {
         self.carbsPerPortionG = carbsPerPortionG
         self.carbsPer100 = carbsPer100
         self.carbsAreComputed = carbsAreComputed
+        self.portionUnit = portionUnit
+        self.confirmations = confirmations
     }
 }
 

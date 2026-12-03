@@ -8,7 +8,7 @@ Katalog die bisherige Einstufung „Data Not Collected“ voraussichtlich, **nur
 
 | Datentyp (Apple) | Inhalt | Verknüpft mit Identität | Tracking | Zweck |
 |---|---|---|---|---|
-| User Content → Other User Content | Produktname, Marke, Portion, Kohlenhydrate, Barcode | Ja (pseudonyme Kennung) | Nein | App Functionality |
+| User Content → Other User Content | Produktname, Marke, Einheit, Portion, Kohlenhydrate, Barcode | Ja (pseudonyme Kennung) | Nein | App Functionality |
 | Identifiers → User ID | pseudonyme Beitragenden-Kennung | Ja | Nein | App Functionality |
 
 - Abfragen (nur Barcode) und Open Food Facts senden keine Nutzerdaten in diesem Sinn (Barcode ist kein Nutzerinhalt); zu prüfen,

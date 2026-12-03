@@ -39,15 +39,13 @@ import Testing
     }
 
     @Test func implausibleCarbsOverPortionWeightAreFlagged() throws {
-        let heavy = CatalogSubmission(barcode: Self.code, contributor: "a", name: "Pulver", portionAmount: 30, carbsPerPortionG: 45,
-                                      submittedAt: .distantPast)
-        let other = CatalogSubmission(barcode: Self.code, contributor: "b", name: "Pulver", portionAmount: 30, carbsPerPortionG: 45,
-                                      submittedAt: .distantPast)
+        let heavy = CatalogSubmission(barcode: Self.code, contributor: "a", name: "Pulver", baseUnit: .gram, portionAmount: 30,
+                                      carbsPerPortionG: 45, submittedAt: .distantPast)
+        let other = CatalogSubmission(barcode: Self.code, contributor: "b", name: "Pulver", baseUnit: .gram, portionAmount: 30,
+                                      carbsPerPortionG: 45, submittedAt: .distantPast)
         // Bei Gramm-Portionen kann ein Portionsgewicht von 30 g nicht 45 g Kohlenhydrate enthalten.
-        let p = try #require(CatalogModeration.proposal(for: [heavy, other], baseUnit: .gram))
+        let p = try #require(CatalogModeration.proposal(for: [heavy, other]))
         #expect(p.flags == [.implausibleCarbs])
-        // Bei Stück-Portionen (Menge 1) ist die Prüfung nicht anwendbar.
-        #expect(CatalogModeration.proposal(for: [heavy, other], baseUnit: .piece)?.flags.isEmpty == true)
     }
 
     @Test func nothingToReviewGivesNoProposal() {
@@ -79,9 +77,9 @@ import Testing
 
     @Test(arguments: [
         ["barcode": "123"],                                                    // keine gültige Nummer
-        ["barcode": "3830081921591", "name": "", "portionAmount": 1.0, "carbsPerPortionG": 22.0, "confirmations": 1],
-        ["barcode": "3830081921591", "name": "G", "portionAmount": 0.0, "carbsPerPortionG": 22.0, "confirmations": 1],
-        ["barcode": "3830081921591", "name": "G", "portionAmount": 1.0, "carbsPerPortionG": -1.0, "confirmations": 1],
+        ["barcode": "3830081921591", "name": "", "portionAmount": 1.0, "carbsPerPortionG": 22.0, "confirmations": 1, "baseUnit": "piece"],
+        ["barcode": "3830081921591", "name": "G", "portionAmount": 0.0, "carbsPerPortionG": 22.0, "confirmations": 1, "baseUnit": "piece"],
+        ["barcode": "3830081921591", "name": "G", "portionAmount": 1.0, "carbsPerPortionG": -1.0, "confirmations": 1, "baseUnit": "piece"],
     ] as [[String: any Sendable]])
     func malformedRecordsAreRejected(fields: [String: any Sendable]) {
         #expect(CatalogRecord.entry(from: fields) == nil)
@@ -91,12 +89,12 @@ import Testing
         let sub = CatalogSubmission(barcode: Self.code, contributor: "abc", name: "Gel", portionAmount: 1, carbsPerPortionG: 22,
                                     submittedAt: Date(timeIntervalSince1970: 5))
         let fields = CatalogRecord.fields(for: sub)
-        #expect(Set(fields.keys) == ["barcode", "contributor", "name", "portionAmount", "carbsPerPortionG", "submittedAt"])
+        #expect(Set(fields.keys) == ["barcode", "contributor", "name", "baseUnit", "portionAmount", "carbsPerPortionG", "submittedAt"])
     }
 
     @Test func entryBecomesSuggestion() {
         let s = entry.suggestion
-        #expect(s.name == "Gel" && s.brand == "Nduranz" && s.carbsPerPortionG == 22 && s.portionAmount == 1)
+        #expect(s.name == "Gel" && s.brand == "Nduranz" && s.carbsPerPortionG == 22 && s.portionUnit == .piece)
     }
 
     @Test func pseudonymIsStableAndNotTheInput() {
