@@ -58,6 +58,16 @@ final class CatalogUITests: XCTestCase {
         app.textFields.matching(NSPredicate(format: "placeholderValue == %@", placeholder)).firstMatch
     }
 
+    /// Tippt, bis `effect` erscheint (höchstens dreimal): Unter Last landet ein Tipp sonst mitten in einer Bewegung der Liste.
+    private func tap(_ button: XCUIElement, until effect: XCUIElement, timeout: TimeInterval) -> Bool {
+        for _ in 0..<3 {
+            // Ist der Knopf schon weg, hat der letzte Tipp gewirkt: nur weiter warten.
+            if button.exists { button.tap() }
+            if effect.waitForExistence(timeout: timeout) { return true }
+        }
+        return false
+    }
+
     /// Formular mit Barcode, dann nachschlagen und auf den Vorschlag warten.
     private func lookUp(_ app: XCUIApplication, expect name: String) throws {
         app.buttons["Produkt anlegen"].firstMatch.tap()
@@ -65,8 +75,7 @@ final class CatalogUITests: XCTestCase {
         try type(code, into: app.textFields["productBarcode"], app: app)
         let lookup = app.buttons["Im Katalog und bei Open Food Facts nachschlagen"]
         XCTAssertTrue(lookup.isEnabled)
-        lookup.tap()
-        XCTAssertTrue(text(app, containing: "Frage Katalog und Open Food Facts").waitForExistence(timeout: 7), "Ladezustand fehlt")
+        XCTAssertTrue(tap(lookup, until: text(app, containing: "Frage Katalog und Open Food Facts"), timeout: 7), "Ladezustand fehlt")
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 30), "Vorschlag „\(name)“ fehlt")
     }
 
@@ -75,8 +84,7 @@ final class CatalogUITests: XCTestCase {
         let apply = app.buttons["Vorschlag übernehmen"]
         reveal(apply, app)
         Thread.sleep(forTimeInterval: 1) // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
-        apply.tap()
-        XCTAssertTrue(text(app, containing: "Vorschlag übernommen").waitForExistence(timeout: 5))
+        XCTAssertTrue(tap(apply, until: text(app, containing: "Vorschlag übernommen"), timeout: 5), "Übernehmen wirkt nicht")
         let nameField = field("Name (Pflicht)", app)
         reveal(nameField, app)
         XCTAssertEqual(nameField.value as? String, name)
