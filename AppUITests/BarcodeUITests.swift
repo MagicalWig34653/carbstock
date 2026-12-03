@@ -13,6 +13,7 @@ final class BarcodeUITests: XCTestCase {
     private func launch(dark: Bool, status: Int, delayMs: Int = 0) throws -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
+        // Lange Wartezeiten: Unter Last dauert ein Accessibility-Snapshot über 10 s, der Ladezustand muss so lange stehen.
         app.launchArguments = ["-CarbStockInMemory"]
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
@@ -20,7 +21,7 @@ final class BarcodeUITests: XCTestCase {
         app.launchEnvironment["CarbStockLookupBody"] = status == 200 ? try String(contentsOf: fixture, encoding: .utf8) : #"{"status":0}"#
         app.launchEnvironment["CarbStockLookupDelayMs"] = "\(delayMs)"
         app.launch()
-        XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 25))
         return app
     }
 
@@ -95,7 +96,7 @@ final class BarcodeUITests: XCTestCase {
     // MARK: Gesamter Ablauf
 
     private func checkFlow(dark: Bool) throws {
-        let app = try launch(dark: dark, status: 200, delayMs: 2500)
+        let app = try launch(dark: dark, status: 200, delayMs: 10000)
         shot(app, "40-barcode-0-leer", dark: dark)
 
         // Handeingabe mit falscher Prüfziffer: Meldung, nichts passiert.
@@ -122,9 +123,9 @@ final class BarcodeUITests: XCTestCase {
         // Nachschlagen: Ladezustand, dann Vorschlag. Noch ist nichts übernommen.
         let lookup = app.buttons["Im Katalog und bei Open Food Facts nachschlagen"]
         lookup.tap()
-        XCTAssertTrue(loading(app).waitForExistence(timeout: 2), "Ladezustand fehlt")
+        XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt")
         shot(app, "40-barcode-3-laedt", dark: dark)
-        XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 10), "Vorschlag fehlt")
+        XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 25), "Vorschlag fehlt")
         XCTAssertTrue(gone(loading(app)), "Ladezustand bleibt neben dem Vorschlag")
         XCTAssertFalse(app.buttons["Sichern"].isEnabled, "Werte vor der Bestätigung übernommen")
         let apply = app.buttons["Vorschlag übernehmen"]
@@ -160,8 +161,8 @@ final class BarcodeUITests: XCTestCase {
         scrollToTop(lookup, app)
         Thread.sleep(forTimeInterval: 1)
         lookup.tap()
-        XCTAssertTrue(loading(app).waitForExistence(timeout: 2), "Ladezustand fehlt beim zweiten Abruf")
-        XCTAssertTrue(apply.waitForExistence(timeout: 10), "Zweiter Vorschlag fehlt")
+        XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt beim zweiten Abruf")
+        XCTAssertTrue(apply.waitForExistence(timeout: 25), "Zweiter Vorschlag fehlt")
         XCTAssertTrue(gone(loading(app)))
         reveal(apply, app)
         Thread.sleep(forTimeInterval: 1)
@@ -251,17 +252,17 @@ final class BarcodeUITests: XCTestCase {
     }
 
     private func checkLookupFailure(dark: Bool, status: Int, message: String, shotName: String) throws {
-        let app = try launch(dark: dark, status: status, delayMs: 2500)
+        let app = try launch(dark: dark, status: status, delayMs: 10000)
         let lookup = try openFormWithCode(app)
         let failure = text(app, containing: message)
         XCTAssertFalse(failure.exists)
         shot(app, "\(shotName)-0-vorher", dark: dark)
 
         lookup.tap()
-        XCTAssertTrue(loading(app).waitForExistence(timeout: 2), "Ladezustand fehlt")
+        XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt")
         XCTAssertFalse(failure.exists)
         shot(app, "\(shotName)-1-laedt", dark: dark)
-        XCTAssertTrue(failure.waitForExistence(timeout: 10), "Meldung „\(message)“ fehlt")
+        XCTAssertTrue(failure.waitForExistence(timeout: 25), "Meldung „\(message)“ fehlt")
         XCTAssertTrue(gone(loading(app)), "Ladezustand bleibt neben der Meldung")
         XCTAssertFalse(app.buttons["Vorschlag übernehmen"].exists)
         shot(app, "\(shotName)-2-meldung", dark: dark)
@@ -269,10 +270,10 @@ final class BarcodeUITests: XCTestCase {
         // Dasselbe noch einmal, „nichts Neues“: Laden erscheint, die Meldung kommt wieder, kein hängender Kreis.
         XCTAssertTrue(lookup.isEnabled)
         lookup.tap()
-        XCTAssertTrue(loading(app).waitForExistence(timeout: 2), "Ladezustand fehlt beim zweiten Abruf")
+        XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt beim zweiten Abruf")
         XCTAssertFalse(failure.exists, "Alte Meldung bleibt während des zweiten Abrufs")
         shot(app, "\(shotName)-3-erneut-laedt", dark: dark)
-        XCTAssertTrue(failure.waitForExistence(timeout: 10), "Meldung kommt beim zweiten Abruf nicht wieder")
+        XCTAssertTrue(failure.waitForExistence(timeout: 25), "Meldung kommt beim zweiten Abruf nicht wieder")
         XCTAssertTrue(gone(loading(app)), "Ladekreis hängt nach dem zweiten Abruf")
         XCTAssertTrue(lookup.isEnabled)
         shot(app, "\(shotName)-4-erneut-meldung", dark: dark)
@@ -300,13 +301,13 @@ final class BarcodeUITests: XCTestCase {
     // MARK: Abbruch durch Codeänderung
 
     private func checkLookupCancelled(dark: Bool) throws {
-        let delay: TimeInterval = 15
+        let delay: TimeInterval = 45
         let app = try launch(dark: dark, status: 200, delayMs: Int(delay * 1000))
         let lookup = try openFormWithCode(app)
         shot(app, "43-abbruch-0-vorher", dark: dark)
         let start = Date()
         lookup.tap()
-        XCTAssertTrue(loading(app).waitForExistence(timeout: 2), "Ladezustand fehlt")
+        XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt")
         shot(app, "43-abbruch-1-laedt", dark: dark)
 
         retype(app.textFields["productBarcode"], delete: code.count, add: "4006381333931", app: app)
