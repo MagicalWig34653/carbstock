@@ -2,6 +2,7 @@ import CarbStockCore
 import CloudKit
 import Foundation
 import Observation
+import Synchronization
 
 // Gemeinsamer Produktkatalog in der öffentlichen CloudKit-Datenbank (Karte „Produktkatalog“, Maintainer-Entscheidung 02.12.2026).
 // Abfrage nur auf Knopfdruck (nur die Barcode-Nummer), Beitragen nur nach ausdrücklicher Handlung. Beiträge (`CatalogSubmission`)
@@ -61,6 +62,63 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
         return out
     }
 }
+
+/// Wohin „Zum Katalog beitragen“ sendet; `nil` ohne CloudKit im Build (dann gibt es den Abschnitt nicht).
+enum CatalogAccess {
+    static let submitter: (any CatalogSubmitting)? = {
+        #if DEBUG
+        let process = ProcessInfo.processInfo
+        if let stub = TestCatalog(process.environment) { return stub }
+        if process.arguments.contains("-CarbStockInMemory") { return nil }
+        #endif
+        return Stores.cloudKitEnabledInBuild ? CloudKitCatalog.live : nil
+    }()
+}
+
+#if DEBUG
+/// Nachgestellte Katalog-Datenbank für UI-Tests, nie CloudKit.
+/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Portion|Kohlenhydrate|Bestätigungen` (veröffentlichter
+/// Eintrag, gilt für jeden Barcode); sonst kein Eintrag. `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `noaccount,fail,ok`;
+/// der letzte Wert gilt weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage (Ladezustand sichtbar machen).
+final class TestCatalog: ProductCatalog, CatalogSubmitting {
+    private let entry: String
+    private let delayMs: Int
+    /// Offene Ausgänge und ob der laufende Beitrag beim Sichern scheitert.
+    private let state: Mutex<(outcomes: [String], failNextSave: Bool)>
+
+    init?(_ environment: [String: String]) {
+        guard environment["CarbStockCatalog"] != nil || environment["CarbStockCatalogSubmit"] != nil else { return nil }
+        entry = environment["CarbStockCatalog"] ?? ""
+        delayMs = environment["CarbStockCatalogDelayMs"].flatMap(Int.init) ?? 0
+        let outcomes = (environment["CarbStockCatalogSubmit"] ?? "ok").split(separator: ",").map(String.init)
+        state = Mutex((outcomes, false))
+    }
+
+    func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? {
+        try await Task.sleep(for: .milliseconds(delayMs))
+        if entry == "down" { throw CatalogError.unavailable }
+        let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 5 else { return nil }
+        return CatalogRecord.entry(from: [
+            "barcode": code.digits, "name": parts[0], "brand": parts[1], "portionAmount": Double(parts[2]) ?? 0,
+            "carbsPerPortionG": Double(parts[3]) ?? 0, "confirmations": Int(parts[4]) ?? 0,
+        ])
+    }
+
+    func userID() async throws -> String? {
+        let outcome = state.withLock { s in
+            let next = s.outcomes.count > 1 ? s.outcomes.removeFirst() : (s.outcomes.first ?? "ok")
+            s.failNextSave = next == "fail"
+            return next
+        }
+        return outcome == "noaccount" ? nil : "ui-test-user"
+    }
+
+    func save(_ submission: CatalogSubmission) async throws {
+        if state.withLock({ $0.failNextSave }) { throw CatalogError.unavailable }
+    }
+}
+#endif
 
 /// Kein Katalog (Tests, Läufe ohne CloudKit).
 struct NoCatalog: ProductCatalog {

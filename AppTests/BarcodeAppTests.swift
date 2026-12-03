@@ -349,3 +349,34 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(model.state == .sent && submitter.saved.count == 1)
     }
 }
+
+/// Nachgestellte Katalog-Datenbank der UI-Tests: liest die Vorgaben aus der Umgebung, nie CloudKit.
+@MainActor
+@Suite struct TestCatalogTests {
+    private let code = try! Barcode("3830081921591")
+
+    @Test func withoutSettingsThereIsNoStub() {
+        #expect(TestCatalog([:]) == nil)
+    }
+
+    @Test func entryDownAndEmpty() async throws {
+        let hit = try #require(TestCatalog(["CarbStockCatalog": "Gel|Marke|60|40|3"]))
+        let entry = try #require(try await hit.lookup(code))
+        #expect(entry.barcode == code && entry.name.value == "Gel" && entry.brand?.value == "Marke")
+        #expect(entry.portionAmount.value == 60 && entry.carbsPerPortionG.value == 40 && entry.contributors == 3)
+        await #expect(throws: CatalogError.self) { try await TestCatalog(["CarbStockCatalog": "down"])!.lookup(code) }
+        #expect(try await TestCatalog(["CarbStockCatalog": ""])!.lookup(code) == nil)
+    }
+
+    @Test func submitOutcomesFollowTheSequenceAndTheLastOneSticks() async {
+        let stub = TestCatalog(["CarbStockCatalogSubmit": "noaccount,fail,ok"])!
+        let model = CatalogContributionModel()
+        let info = ProductInfo(name: "Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, barcode: "3830081921591")
+        var states: [CatalogContributionModel.State] = []
+        for _ in 0..<4 {
+            await model.contribute(info, using: stub)
+            states.append(model.state)
+        }
+        #expect(states == [.needsAccount, .failed, .sent, .sent])
+    }
+}

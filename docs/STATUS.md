@@ -47,6 +47,7 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - Schema: `CatalogSubmission` (nicht öffentlich) und `CatalogEntry` (öffentlich lesbar, nur `Admin` schreibt) in **Development**; Production unberührt. Details: `docs/KATALOG-SCHEMA.md`.
 - App: `CloudKitCatalog.swift`, Abruf Katalog → Open Food Facts auf Knopfdruck, „Zum Katalog beitragen“ in der Produktansicht.
 - Entwürfe zur Abnahme: `docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`.
+- UI-Test `CatalogUITests` (03.12., hell und dunkel) mit nachgestellter Datenbank `TestCatalog` statt CloudKit (nur DEBUG, Umgebung `CarbStockCatalog`/`-Submit`/`-DelayMs`): Treffer im Katalog ohne Open Food Facts, Katalog-Ausfall fällt auf Open Food Facts zurück, „Zum Katalog beitragen“ nur nach Bestätigung (Abbrechen, ohne iCloud, Fehler, gesendet). Ohne CloudKit im Build gibt es den Abschnitt nicht (kein toter Knopf).
 - **Offen (nur Lino):** CloudKit-User-Token für das Prüf-Werkzeug, Admin-Rolle zuweisen, Rollen-Test mit zwei Konten, Datenschutz/Label freigeben, Production-Deploy. Ungeprüft: echter Lauf gegen Development auf einem Gerät.
 
 ## Build 0.1.0 (4): in TestFlight, intern im Test (29.11.)

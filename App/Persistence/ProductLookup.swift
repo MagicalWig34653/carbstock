@@ -55,13 +55,14 @@ struct ProductLookup: Sendable {
 
     #if DEBUG
     /// `CarbStockLookupBody`/`-Status`/`-DelayMs` setzt der UI-Test. Mit `-CarbStockInMemory` ohne Vorgabe: 503.
+    /// Der Katalog ist dann die nachgestellte Datenbank (`TestCatalog`) oder keiner, nie CloudKit.
     static func testStub(_ process: ProcessInfo) -> ProductLookup? {
         let environment = process.environment
         guard environment["CarbStockLookupStatus"] != nil || process.arguments.contains("-CarbStockInMemory") else { return nil }
         let status = environment["CarbStockLookupStatus"].flatMap(Int.init) ?? 503
         let body = Data((environment["CarbStockLookupBody"] ?? "").utf8)
         let delay = environment["CarbStockLookupDelayMs"].flatMap(Int.init) ?? 0
-        return ProductLookup(catalog: NoCatalog()) { _ in
+        return ProductLookup(catalog: TestCatalog(environment) ?? NoCatalog()) { _ in
             try await Task.sleep(for: .milliseconds(delay))
             return (body, status)
         }
