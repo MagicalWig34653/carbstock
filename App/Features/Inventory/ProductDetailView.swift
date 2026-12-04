@@ -76,7 +76,7 @@ struct ProductDetailView: View {
             if product.barcode != nil, let submitter = CatalogAccess.submitter {
                 CatalogContributionSection(product: product.info, submitter: submitter,
                                            previous: product.catalogContribution) { sent in
-                    run { try service.recordCatalogContribution(sent, on: product) }
+                    try service.recordCatalogContribution(sent, on: product)
                 }
             }
             Section("Chargen") {

@@ -11,15 +11,15 @@ struct CatalogContributionSection: View {
     var intro: String?
     /// Am Produkt gespeicherter eigener Beitrag.
     var previous: CatalogContribution?
-    /// Speichert einen gesendeten Beitrag am Produkt.
-    var record: (CatalogContribution) -> Void = { _ in }
+    /// Speichert einen gesendeten Beitrag am Produkt. Ein Fehler wird im Abschnitt gezeigt.
+    var record: (CatalogContribution) throws -> Void = { _ in }
 
     @State private var model = CatalogContributionModel()
     @State private var confirming = false
 
     var body: some View {
         Section {
-            if let intro { Text(intro) }
+            if let intro, !model.isAnswered { Text(intro) }
             switch model.state {
             case .checking:
                 progress("Prüfe iCloud …")
@@ -37,6 +37,10 @@ struct CatalogContributionSection: View {
                 progress("Wird gesendet …")
             case .sent:
                 Label("Danke. Dein Beitrag wird geprüft und ist erst danach für andere sichtbar.", systemImage: "checkmark.circle")
+                if model.notRemembered {
+                    HintLabel("Gesendet, aber am Produkt nicht vermerkt. Das Detail bietet das Beitragen deshalb später noch einmal an.",
+                              systemImage: "exclamationmark.triangle")
+                }
             case .contributed(let date):
                 Label(CatalogContributionModel.contributedText(date), systemImage: "checkmark.circle")
             case .blocked(let account):
@@ -53,14 +57,16 @@ struct CatalogContributionSection: View {
         } header: {
             Text("Gemeinsamer Katalog")
         } footer: {
-            Text("Freiwillig und nur auf Knopfdruck. Dein Beitrag hilft anderen beim Scannen.")
+            if model.offersContribution {
+                Text("Freiwillig und nur auf Knopfdruck. Dein Beitrag hilft anderen beim Scannen.")
+            }
         }
         .task(id: product) { await model.check(product, previous: previous, using: submitter) }
         .alert("Zum gemeinsamen Katalog beitragen?", isPresented: $confirming) {
             Button("Abbrechen", role: .cancel) {}
             Button("Beitragen") {
                 Task {
-                    if let sent = await model.contribute(product, using: submitter) { record(sent) }
+                    await model.contribute(product, using: submitter, store: record)
                 }
             }
         } message: {

@@ -117,7 +117,9 @@ final class CatalogUITests: XCTestCase {
             shot(app, shotName, dark: dark)
         }
         let nameField = field("Name (Pflicht)", app)
-        reveal(nameField, app)
+        // Das Feld liegt oben: nach oben suchen. Unter Last endet toTop sonst mitten in der Bewegung, und reveal schöbe es weg.
+        var swipes = 0
+        while !(nameField.exists && nameField.isHittable) && swipes < 6 { app.swipeDown(); swipes += 1 }
         XCTAssertEqual(nameField.value as? String, name)
         let carbsField = field("z. B. 25", app)
         reveal(carbsField, app)
@@ -125,6 +127,8 @@ final class CatalogUITests: XCTestCase {
     }
 
     private func offer(_ app: XCUIApplication) -> XCUIElement { text(app, containing: "Magst du die Produktdaten") }
+
+    private func footer(_ app: XCUIApplication) -> XCUIElement { text(app, containing: "Freiwillig und nur auf Knopfdruck") }
 
     // MARK: 1. Treffer im Katalog (Stück-Produkt)
 
@@ -206,6 +210,8 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(thanks.waitForExistence(timeout: 30), "Dank nach dem Senden fehlt")
         XCTAssertFalse(failed.exists, "Fehlermeldung bleibt nach dem Erfolg")
         XCTAssertFalse(contribute.exists)
+        XCTAssertFalse(offer(app).exists, "Frage „Magst du …“ steht noch über dem Dank")
+        XCTAssertFalse(footer(app).exists, "Fußzeile „Freiwillig …“ ohne Knopf")
         shot(app, "52-beitragen-4-gesendet", dark: dark)
         app.buttons["Fertig"].tap()
 
@@ -218,8 +224,43 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(contributed.waitForExistence(timeout: 5), "Detail zeigt den eigenen Beitrag nicht")
         XCTAssertTrue(contributed.label.contains("geprüft"), contributed.label)
         XCTAssertFalse(contribute.exists, "Beitragen nach dem Beitrag erneut angeboten")
+        XCTAssertFalse(footer(app).exists, "Fußzeile „Freiwillig …“ ohne Knopf")
         clearTabBar(app)
         shot(app, "52-beitragen-5-detail-spaeter", dark: dark)
+
+        // Danach einen beigetragenen Wert ändern (im Detail änderbar ist davon der Barcode): Der Beitrag enthält die alten
+        // Werte, das Detail sagt das und bietet die jetzigen an.
+        toTop(app)
+        let barcodeRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", code)).firstMatch
+        reveal(barcodeRow, app)
+        barcodeRow.tap()
+        XCTAssertTrue(app.navigationBars["Barcode scannen"].waitForExistence(timeout: 5), "Scan-Ansicht öffnet nicht")
+        try type("4006381333931", into: app.textFields["barcodeInput"], app: app)
+        app.buttons["Übernehmen"].tap()
+        let changed = text(app, containing: "dein Beitrag enthält noch die alten Werte")
+        reveal(changed, app)
+        XCTAssertTrue(changed.waitForExistence(timeout: 10), "Hinweis auf geänderte Werte fehlt")
+        XCTAssertTrue(changed.label.hasPrefix("Am ") && changed.label.contains("beigetragen"), changed.label)
+        XCTAssertTrue(contribute.waitForExistence(timeout: 10), "Knopf für die geänderten Werte fehlt")
+        XCTAssertEqual(contribute.label, "Geänderte Werte beitragen")
+        XCTAssertFalse(contributed.exists, "Alter Beitrag steht weiter als aktuell da")
+        XCTAssertTrue(footer(app).exists, "Fußzeile beim Knopf fehlt")
+        // Geänderten Barcode, Hinweis, Knopf und Fußzeile zusammen ins Bild: von oben in kleinen Schritten ohne Schwung
+        // hochschieben, bis die Fußzeile über der Tab-Leiste steht.
+        toTop(app)
+        let newRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS '4006381333931'")).firstMatch
+        let bar = app.navigationBars.firstMatch
+        let tabs = app.tabBars.firstMatch
+        for _ in 0..<8 where footer(app).frame.maxY >= tabs.frame.minY {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.63)) // Lücke zwischen den Abschnitten, kein Schalter
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.59)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3) // Halten: kein Nachlaufen der Liste
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(tabs.exists, "Tab-Leiste nicht gefunden")
+        XCTAssertLessThan(footer(app).frame.maxY, tabs.frame.minY, "Fußzeile unter der Tab-Leiste")
+        XCTAssertGreaterThanOrEqual(newRow.frame.minY, bar.frame.maxY, "Neuer Barcode unter der Leiste")
+        shot(app, "52-beitragen-6-geaendert", dark: dark)
     }
 
     func testFallbackAndContributeLight() throws { try checkFallbackAndContribute(dark: false) }

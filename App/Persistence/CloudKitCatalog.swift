@@ -198,6 +198,13 @@ final class CatalogContributionModel {
     private(set) var changedSince: Date?
     /// In dieser Ansicht gesendet; neuer als der am Produkt gespeicherte Stand, der erst beim nächsten Öffnen ankommt.
     private var lastSent: CatalogContribution?
+    /// Gesendet, aber am Produkt merken ging nicht: sagen statt still verschlucken (sonst bietet das Detail es später erneut an).
+    private(set) var notRemembered = false
+
+    /// Der Knopf „… beitragen“ steht da; nur dann gilt die Fußzeile „Freiwillig und nur auf Knopfdruck“.
+    var offersContribution: Bool { state == .ready || state == .failed }
+    /// Die Frage ist beantwortet (wird gesendet oder ist gesendet): Ein Angebot darüber entfällt.
+    var isAnswered: Bool { state == .sending || state == .sent }
 
     /// `previous`: am Produkt gespeicherter eigener Beitrag. Gleiche Werte → `.contributed`, ohne iCloud zu fragen.
     func check(_ product: ProductInfo, previous: CatalogContribution? = nil, using submitter: any CatalogSubmitting) async {
@@ -228,9 +235,10 @@ final class CatalogContributionModel {
         }
     }
 
-    /// Sendet nach der Bestätigung. Gibt bei Erfolg zurück, was am Produkt gespeichert wird.
+    /// Sendet nach der Bestätigung. Gibt bei Erfolg zurück, was am Produkt gespeichert wird; `store` merkt es dort.
     @discardableResult
-    func contribute(_ product: ProductInfo, using submitter: any CatalogSubmitting, now: Date = .now) async -> CatalogContribution? {
+    func contribute(_ product: ProductInfo, using submitter: any CatalogSubmitting, now: Date = .now,
+                    store: (CatalogContribution) throws -> Void = { _ in }) async -> CatalogContribution? {
         guard CatalogSubmission.missing(in: product).isEmpty else {
             state = .incomplete(CatalogSubmission.missing(in: product))
             return nil
@@ -253,6 +261,7 @@ final class CatalogContributionModel {
             state = .sent
             let record = CatalogContribution(date: now, values: values)
             lastSent = record
+            do { try store(record) } catch { notRemembered = true }
             return record
         } catch {
             state = .failed
@@ -265,7 +274,7 @@ final class CatalogContributionModel {
     }
 
     static func changedText(_ date: Date) -> String {
-        "Am \(day(date)) hast du andere Werte beigetragen. Seitdem hat sich das Produkt geändert."
+        "Am \(day(date)) hast du dieses Produkt beigetragen. Seitdem hast du es geändert, dein Beitrag enthält noch die alten Werte."
     }
 
     private static func day(_ date: Date) -> String {

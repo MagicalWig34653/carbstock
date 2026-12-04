@@ -63,7 +63,7 @@ struct ProductFormView: View {
             CatalogContributionSection(
                 product: product.info, submitter: submitter,
                 intro: "Magst du die Produktdaten mit anderen teilen? Dann finden sie das Produkt beim Scannen schneller.",
-                record: { sent in try? InventoryService(context: context).recordCatalogContribution(sent, on: product) })
+                record: { sent in try InventoryService(context: context).recordCatalogContribution(sent, on: product) })
         }
         .navigationTitle("Gesichert")
         .navigationBarTitleDisplayMode(.inline)

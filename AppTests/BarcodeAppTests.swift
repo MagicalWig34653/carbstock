@@ -465,6 +465,51 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(model.state == .ready)
     }
 
+    // MARK: Abnahme R3: Wortlaut „geändert“, Fußzeile und Angebot nur passend zum Knopf, Speicherfehler sichtbar.
+
+    @Test func theChangedHintSaysTheContributionHoldsTheOldValues() {
+        let text = CatalogContributionModel.changedText(Date(timeIntervalSince1970: 1_796_385_600))
+        #expect(text.contains("04.12.2026") && text.contains("alten Werte"))
+        #expect(!text.contains("andere Werte")) // „andere“ las sich wie „falsche“
+    }
+
+    @Test func footerAndOfferFollowTheButton() async throws {
+        let submitter = StubSubmitter()
+        let model = CatalogContributionModel()
+        #expect(!model.offersContribution && !model.isAnswered) // Prüfe iCloud …
+        await model.check(info, using: submitter)
+        #expect(model.offersContribution && !model.isAnswered)
+        submitter.fails = true
+        await model.contribute(info, using: submitter)
+        #expect(model.offersContribution && !model.isAnswered) // Fehler: Knopf bleibt
+        submitter.fails = false
+        await model.contribute(info, using: submitter)
+        #expect(!model.offersContribution && model.isAnswered) // Danke: keine Frage, keine Fußzeile mehr
+
+        let day = Date(timeIntervalSince1970: 1_796_385_600)
+        let earlier = CatalogContribution(date: day, values: try #require(CatalogContribution.values(of: info)))
+        let later = CatalogContributionModel()
+        await later.check(info, previous: earlier, using: submitter)
+        #expect(!later.offersContribution) // beigetragen: kein Knopf
+        submitter.account = .noAccount
+        let blocked = CatalogContributionModel()
+        await blocked.check(info, using: submitter)
+        #expect(!blocked.offersContribution)
+    }
+
+    @Test func aFailureToRememberTheContributionIsShown() async throws {
+        struct StoreFailed: Error {}
+        let submitter = StubSubmitter()
+        let model = CatalogContributionModel()
+        let record = await model.contribute(info, using: submitter) { _ in throw StoreFailed() }
+        #expect(record != nil && model.state == .sent) // gesendet ist gesendet
+        #expect(model.notRemembered)
+        var stored: CatalogContribution?
+        let ok = CatalogContributionModel()
+        await ok.contribute(info, using: submitter) { stored = $0 }
+        #expect(stored != nil && !ok.notRemembered)
+    }
+
     @Test func theNotReadyHintIsShort() {
         let hint = CatalogContributionModel.hint(for: .temporarilyUnavailable)
         #expect(hint.contains("Passwort") && hint.contains("Erneut prüfen"))
