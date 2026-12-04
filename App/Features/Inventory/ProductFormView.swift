@@ -22,7 +22,7 @@ struct ProductFormView: View {
     @State private var barcode: String
     @State private var saving = false
     /// Nach dem Sichern: Angebot, das neue Produkt zum gemeinsamen Katalog beizutragen.
-    @State private var offered: ProductInfo?
+    @State private var offered: Product?
     private let unknownBarcode: Bool
 
     /// `barcode` kommt vorbelegt, wenn das Formular aus einem Scan geöffnet wird.
@@ -57,12 +57,13 @@ struct ProductFormView: View {
     }
 
     /// Angebot nach dem Sichern (nur mit Barcode und nutzbarem iCloud-Konto): freiwillig, „Fertig“ schließt ohne Senden.
-    private func savedOffer(_ info: ProductInfo, _ submitter: any CatalogSubmitting) -> some View {
+    private func savedOffer(_ product: Product, _ submitter: any CatalogSubmitting) -> some View {
         Form {
-            Section { Label("„\(info.name)“ ist gesichert.", systemImage: "checkmark.circle.fill") }
+            Section { Label("„\(product.name)“ ist gesichert.", systemImage: "checkmark.circle.fill") }
             CatalogContributionSection(
-                product: info, submitter: submitter,
-                intro: "Magst du die Produktdaten mit anderen teilen? Dann finden sie das Produkt beim Scannen schneller.")
+                product: product.info, submitter: submitter,
+                intro: "Magst du die Produktdaten mit anderen teilen? Dann finden sie das Produkt beim Scannen schneller.",
+                record: { sent in try? InventoryService(context: context).recordCatalogContribution(sent, on: product) })
         }
         .navigationTitle("Gesichert")
         .navigationBarTitleDisplayMode(.inline)
@@ -119,7 +120,10 @@ struct ProductFormView: View {
         .navigationTitle("Produkt anlegen")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+            // Als Symbol (iOS-Standard für Blätter), sonst bleibt für „Produkt anlegen“ zu wenig Platz und der Titel wird gekürzt.
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }.labelStyle(.iconOnly)
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Sichern") { save() }.disabled(!draft.problems.isEmpty || saving)
             }
@@ -138,12 +142,12 @@ struct ProductFormView: View {
 
     private func save() {
         do {
-            let info = try InventoryService(context: context).createProduct(draft).info
-            guard info.barcode != nil, let submitter = CatalogAccess.submitter else { return dismiss() }
+            let product = try InventoryService(context: context).createProduct(draft)
+            guard product.barcode != nil, let submitter = CatalogAccess.submitter else { return dismiss() }
             saving = true
             Task {
                 // Nur anbieten, wenn Beitragen gerade gehen würde; sonst wie bisher zurück zum Bestand.
-                if await submitter.account() == .available { offered = info } else { dismiss() }
+                if await submitter.account() == .available { offered = product } else { dismiss() }
             }
         } catch {
             saveError = "Das Produkt konnte nicht gesichert werden."

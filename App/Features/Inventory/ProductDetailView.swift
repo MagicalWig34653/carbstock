@@ -74,7 +74,10 @@ struct ProductDetailView: View {
                 }
             }
             if product.barcode != nil, let submitter = CatalogAccess.submitter {
-                CatalogContributionSection(product: product.info, submitter: submitter)
+                CatalogContributionSection(product: product.info, submitter: submitter,
+                                           previous: product.catalogContribution) { sent in
+                    run { try service.recordCatalogContribution(sent, on: product) }
+                }
             }
             Section("Chargen") {
                 if batches.isEmpty { Text("Noch keine Charge.").foregroundStyle(.secondary) }

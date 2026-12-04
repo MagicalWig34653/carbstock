@@ -48,7 +48,7 @@ Speicherung: Enums als Rohwert-String (`categoryRaw`, `typeRaw`, `verdictRaw` �
 ## Felder, die mit der Promotion endgültig werden (nur Inventory)
 Nach der Promotion lassen sich diese Satztypen und Felder weder umbenennen noch löschen.
 
-- **Product:** `id`, `name`, `brand`, `flavor`, `hasCaffeine`, `hasLactate`, `categoryRaw`, `baseUnitRaw`, `portionAmount`, `carbsPerPortionG`, `glucoseFructoseRatio`, `isArchived`, `createdAt`, `updatedAt`, `schemaVersion`
+- **Product:** `id`, `name`, `brand`, `flavor`, `hasCaffeine`, `hasLactate`, `categoryRaw`, `baseUnitRaw`, `portionAmount`, `carbsPerPortionG`, `glucoseFructoseRatio`, `isArchived`, `createdAt`, `updatedAt`, `schemaVersion`, `barcode`, `catalogContributedAt`, `catalogContributedValues` (die letzten drei additiv nach G1)
 - **Batch:** `id`, `purchaseDay`, `quantityPurchased`, `totalPriceCents`, `currency`, `expiryDay`, `source`, `useDespiteExpiry`, `isArchived`, `createdAt`, `updatedAt`, `schemaVersion`, Beziehung `product`
 - **StockMovement:** `id`, `typeRaw`, `delta`, `occurredAt`, `createdAt`, `idempotencyKey`, `reversesMovementID`, `referenceID`, `deviceID`, `note`, `schemaVersion`, Beziehung `batch`
 - **ShoppingListItem:** `id`, `productID`, `freeText`, `plannedQuantity`, `estimatedTotalPriceCents`, `stateRaw`, `createdAt`, `schemaVersion`, `expiryDay`, `offerJSON`, `batchID`

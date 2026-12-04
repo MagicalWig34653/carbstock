@@ -303,6 +303,13 @@ extension InventoryService {
         product.updatedAt = now()
         try context.save()
     }
+
+    /// Merkt den eigenen Katalog-Beitrag am Produkt, damit das Detail ihn später zeigt (Spec 4.8).
+    func recordCatalogContribution(_ record: CatalogContribution, on product: Product) throws {
+        product.catalogContributedAt = record.date
+        product.catalogContributedValues = record.values
+        try context.save()
+    }
 }
 
 enum Flavor {

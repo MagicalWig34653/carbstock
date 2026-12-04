@@ -104,11 +104,13 @@ enum CatalogAccess {
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
 /// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
 /// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
-/// letzte Wert weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage, `CarbStockCatalogSubmitDelayMs` je Beitrag.
+/// letzte Wert weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage, `CarbStockCatalogSubmitDelayMs` je Beitrag,
+/// `CarbStockCatalogAccountDelayMs` je Kontoprüfung.
 final class TestCatalog: ProductCatalog, CatalogSubmitting {
     private let entry: String
     private let delayMs: Int
     private let submitDelayMs: Int
+    private let accountDelayMs: Int
     private let accounts: Mutex<[String]>
     private let outcomes: Mutex<[String]>
 
@@ -118,6 +120,7 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         entry = environment["CarbStockCatalog"] ?? ""
         delayMs = environment["CarbStockCatalogDelayMs"].flatMap(Int.init) ?? 0
         submitDelayMs = environment["CarbStockCatalogSubmitDelayMs"].flatMap(Int.init) ?? 0
+        accountDelayMs = environment["CarbStockCatalogAccountDelayMs"].flatMap(Int.init) ?? 0
         func list(_ key: String, _ fallback: String) -> [String] {
             (environment[key] ?? fallback).split(separator: ",").map(String.init)
         }
@@ -142,7 +145,8 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
     }
 
     func account() async -> CatalogAccount {
-        switch Self.next(accounts, "available") {
+        try? await Task.sleep(for: .milliseconds(accountDelayMs))
+        return switch Self.next(accounts, "available") {
         case "available": .available
         case "noaccount": .noAccount
         case "restricted": .restricted
@@ -165,6 +169,19 @@ struct NoCatalog: ProductCatalog {
     func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? { nil }
 }
 
+/// Eigener Beitrag, am Produkt gespeichert: wann, und welche Werte gesendet wurden (Fingerabdruck der Beitragsfelder).
+struct CatalogContribution: Equatable, Sendable {
+    let date: Date
+    let values: String
+
+    /// Nur was ein Beitrag enthält (Barcode, Name, Marke, Einheit, Portion, Kohlenhydrate); nil, wenn nichts gesendet würde.
+    static func values(of product: ProductInfo) -> String? {
+        guard let s = CatalogSubmission(product: product, contributor: "", submittedAt: .distantPast) else { return nil }
+        return [s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"]
+            .joined(separator: "|")
+    }
+}
+
 /// Zustand von „Zum Katalog beitragen“. Konto und Vollständigkeit werden vor dem Knopf geprüft (`check`), damit niemand
 /// erst bestätigt und dann hört, dass es nicht geht.
 @MainActor @Observable
@@ -173,16 +190,28 @@ final class CatalogContributionModel {
         case checking, ready, sending, sent, failed
         case blocked(CatalogAccount)
         case incomplete([CatalogSubmission.Missing])
+        /// Früher mit denselben Werten beigetragen (am Produkt gespeichert): kein erneutes Angebot.
+        case contributed(Date)
     }
     private(set) var state = State.checking
+    /// Früher beigetragen, seitdem haben sich die Werte geändert: Knopf heißt „Geänderte Werte beitragen“.
+    private(set) var changedSince: Date?
 
-    func check(_ product: ProductInfo, using submitter: any CatalogSubmitting) async {
+    /// `previous`: am Produkt gespeicherter eigener Beitrag. Gleiche Werte → `.contributed`, ohne iCloud zu fragen.
+    func check(_ product: ProductInfo, previous: CatalogContribution? = nil, using submitter: any CatalogSubmitting) async {
         if state == .sent || state == .sending { return }
         let missing = CatalogSubmission.missing(in: product)
         guard missing.isEmpty else {
             state = .incomplete(missing)
             return
         }
+        if let previous, previous.values == CatalogContribution.values(of: product) {
+            state = .contributed(previous.date)
+            return
+        }
+        changedSince = previous?.date
+        // Erneute Prüfung nach einem Hinweis: sichtbar machen, dass etwas passiert.
+        if case .blocked = state { state = .checking }
         let account = await submitter.account()
         if account != .available {
             state = .blocked(account)
@@ -191,29 +220,49 @@ final class CatalogContributionModel {
         }
     }
 
-    func contribute(_ product: ProductInfo, using submitter: any CatalogSubmitting, now: Date = .now) async {
+    /// Sendet nach der Bestätigung. Gibt bei Erfolg zurück, was am Produkt gespeichert wird.
+    @discardableResult
+    func contribute(_ product: ProductInfo, using submitter: any CatalogSubmitting, now: Date = .now) async -> CatalogContribution? {
         guard CatalogSubmission.missing(in: product).isEmpty else {
             state = .incomplete(CatalogSubmission.missing(in: product))
-            return
+            return nil
         }
         state = .sending
         let account = await submitter.account()
         guard account == .available else {
             state = .blocked(account)
-            return
+            return nil
         }
         do {
             let user = try await submitter.userID()
             guard let submission = CatalogSubmission(product: product, contributor: CatalogRecord.pseudonym(forUserID: user),
-                                                     submittedAt: now) else {
+                                                     submittedAt: now),
+                  let values = CatalogContribution.values(of: product) else {
                 state = .failed
-                return
+                return nil
             }
             try await submitter.save(submission)
             state = .sent
+            return CatalogContribution(date: now, values: values)
         } catch {
             state = .failed
+            return nil
         }
+    }
+
+    static func contributedText(_ date: Date) -> String {
+        "Du hast dieses Produkt am \(day(date)) zum Katalog beigetragen. Beiträge werden geprüft, bevor andere sie sehen."
+    }
+
+    static func changedText(_ date: Date) -> String {
+        "Am \(day(date)) hast du andere Werte beigetragen. Seitdem hat sich das Produkt geändert."
+    }
+
+    private static func day(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE")
+        f.dateFormat = "dd.MM.yyyy"
+        return f.string(from: date)
     }
 
     /// Hinweis statt des Knopfs, mit dem Weg, der hilft.
@@ -221,7 +270,7 @@ final class CatalogContributionModel {
         switch account {
         case .available: ""
         case .noAccount:
-            "Zum Beitragen braucht CarbStock iCloud. Öffne Einstellungen, tippe oben auf deinen Namen (oder „Anmelden“) und dann auf iCloud. Dort unter „In iCloud gesichert“ → „Alle anzeigen“ CarbStock einschalten."
+            "Zum Beitragen braucht CarbStock iCloud: Einstellungen → dein Name (oder „Anmelden“) → iCloud → „Alle anzeigen“ → CarbStock einschalten."
         case .restricted:
             "Auf diesem iPhone ist iCloud eingeschränkt, etwa durch Bildschirmzeit, ein Kinderkonto oder eine Geräteverwaltung. Aufheben kann das nur, wer die Einschränkung eingerichtet hat. Vorschläge aus dem Katalog abrufen geht trotzdem."
         case .temporarilyUnavailable:

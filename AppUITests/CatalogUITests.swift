@@ -5,8 +5,9 @@ import XCTest
 /// 1. Treffer im Katalog (Eintrag eines Stück-Produkts): Herkunft und „von N bestätigt“ vor den Knöpfen, Werte je Stück,
 ///    Rückmeldung mit den übernommenen Werten, Angebot zum Beitragen nach dem Sichern.
 /// 2. Katalog fällt aus: Vorschlag von Open Food Facts. Beitragen nach dem Anlegen: Bestätigung mit Werten, Abbrechen, Senden
-///    läuft, Fehler, gesendet; danach das Produktdetail.
-/// 3. Konto vorab geprüft: ohne iCloud (Hinweis statt Knopf, „Erneut prüfen“), eingeschränkt.
+///    läuft, Fehler, gesendet; danach zeigt das Produktdetail den eigenen Beitrag statt des Knopfs.
+/// 3. Konto vorab geprüft: Prüfung läuft, ohne iCloud (Hinweis statt Knopf, „Erneut prüfen“), eingeschränkt,
+///    vorübergehend nicht bereit, nicht prüfbar.
 /// 4. Abruf-Zustände: lädt, nicht gefunden, beide nicht erreichbar, nur Open Food Facts nicht erreichbar.
 final class CatalogUITests: XCTestCase {
     private let code = "3830081921591"
@@ -15,7 +16,8 @@ final class CatalogUITests: XCTestCase {
     override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func launch(dark: Bool, catalog: String, account: String = "available", submit: String = "ok",
-                        status: Int = 200, delayMs: Int = 8000, submitDelayMs: Int = 0) throws -> XCUIApplication {
+                        status: Int = 200, delayMs: Int = 8000, submitDelayMs: Int = 0,
+                        accountDelayMs: Int = 0) throws -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         // Lange Wartezeiten: Unter Last dauert ein Accessibility-Snapshot über 10 s, Lade- und Sendezustand müssen so lange stehen.
@@ -30,6 +32,7 @@ final class CatalogUITests: XCTestCase {
         app.launchEnvironment["CarbStockCatalogAccount"] = account
         app.launchEnvironment["CarbStockCatalogSubmit"] = submit
         app.launchEnvironment["CarbStockCatalogSubmitDelayMs"] = "\(submitDelayMs)"
+        app.launchEnvironment["CarbStockCatalogAccountDelayMs"] = "\(accountDelayMs)"
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 15))
         return app
@@ -206,14 +209,17 @@ final class CatalogUITests: XCTestCase {
         shot(app, "52-beitragen-4-gesendet", dark: dark)
         app.buttons["Fertig"].tap()
 
-        // Produktdetail: derselbe Abschnitt, jederzeit erreichbar.
+        // Später im Produktdetail (neu geöffnet): Der eigene Beitrag steht da, kein erneutes Angebot.
         XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 5), "Produkt fehlt im Bestand")
         app.staticTexts["NRGY Unit Gel"].tap()
         XCTAssertTrue(app.navigationBars["NRGY Unit Gel"].waitForExistence(timeout: 5))
-        reveal(contribute, app)
-        XCTAssertTrue(contribute.isEnabled, "„Zum Katalog beitragen“ gesperrt")
+        let contributed = text(app, containing: "Du hast dieses Produkt am")
+        reveal(contributed, app)
+        XCTAssertTrue(contributed.waitForExistence(timeout: 5), "Detail zeigt den eigenen Beitrag nicht")
+        XCTAssertTrue(contributed.label.contains("geprüft"), contributed.label)
+        XCTAssertFalse(contribute.exists, "Beitragen nach dem Beitrag erneut angeboten")
         clearTabBar(app)
-        shot(app, "52-beitragen-0-detail", dark: dark)
+        shot(app, "52-beitragen-5-detail-spaeter", dark: dark)
     }
 
     func testFallbackAndContributeLight() throws { try checkFallbackAndContribute(dark: false) }
@@ -228,6 +234,8 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 30), "Vorschlag fehlt")
         apply(app, name: "NRGY Unit Gel", carbs: "45", dark: dark, shotName: nil)
         app.buttons["Sichern"].tap()
+        // Die Kontoprüfung beim Sichern kann dauern (Test mit Wartezeit): erst weiter, wenn das Formular zu ist.
+        XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForNonExistence(timeout: 30), "Formular bleibt offen")
         XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 10), "Produkt fehlt im Bestand")
         XCTAssertFalse(offer(app).exists, "Angebot trotz fehlendem iCloud")
         app.staticTexts["NRGY Unit Gel"].tap()
@@ -271,6 +279,39 @@ final class CatalogUITests: XCTestCase {
 
     func testRestrictedLight() throws { try checkRestricted(dark: false) }
     func testRestrictedDark() throws { try checkRestricted(dark: true) }
+
+    /// Kontoprüfung beim Öffnen (dauert hier 10 s), iCloud vorübergehend nicht bereit, danach „Erneut prüfen“: nicht prüfbar.
+    private func checkAccountStates(dark: Bool) throws {
+        let app = try launch(dark: dark, catalog: "", account: "temporarilyunavailable,temporarilyunavailable,unknown",
+                             delayMs: 0, accountDelayMs: 10000)
+        try productDetail(app, dark: dark)
+        let checking = text(app, containing: "Prüfe iCloud")
+        reveal(checking, app)
+        XCTAssertTrue(checking.waitForExistence(timeout: 5), "„Prüfe iCloud …“ fehlt beim Öffnen")
+        XCTAssertFalse(app.buttons["contributeToCatalog"].exists, "Knopf während der Prüfung")
+        clearTabBar(app)
+        shot(app, "54-0-pruefe-icloud", dark: dark)
+
+        let notReady = text(app, containing: "iCloud ist gerade nicht bereit")
+        XCTAssertTrue(notReady.waitForExistence(timeout: 30), "Hinweis „nicht bereit“ fehlt")
+        XCTAssertTrue(notReady.label.contains("Passwort"), notReady.label)
+        XCTAssertFalse(app.buttons["contributeToCatalog"].exists)
+        let again = app.buttons["Erneut prüfen"]
+        reveal(again, app)
+        clearTabBar(app)
+        shot(app, "54-4-icloud-nicht-bereit", dark: dark)
+
+        XCTAssertTrue(tap(again, until: checking, timeout: 5), "Erneut prüfen zeigt keine Prüfung")
+        let unknown = text(app, containing: "lässt sich gerade nicht prüfen")
+        XCTAssertTrue(unknown.waitForExistence(timeout: 30), "Hinweis „nicht prüfbar“ fehlt")
+        XCTAssertTrue(app.buttons["Erneut prüfen"].exists, "Nach „nicht prüfbar“ kein neuer Versuch")
+        XCTAssertFalse(app.buttons["contributeToCatalog"].exists)
+        clearTabBar(app)
+        shot(app, "54-5-nicht-pruefbar", dark: dark)
+    }
+
+    func testAccountStatesLight() throws { try checkAccountStates(dark: false) }
+    func testAccountStatesDark() throws { try checkAccountStates(dark: true) }
 
     // MARK: 4. Abruf-Zustände
 

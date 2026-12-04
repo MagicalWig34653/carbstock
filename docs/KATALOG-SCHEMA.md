@@ -19,7 +19,7 @@ sie zusammen (häufigster Wert, von N bestätigt) und markiert Auffälligkeiten 
 `implausibleCarbs`) → der Prüfer entscheidet und schreibt `CatalogEntry` mit der Rolle `Admin` → die App liest nur `CatalogEntry`.
 Die Kennung (`contributor`) steht nie im öffentlichen Eintrag. `baseUnit` (`piece`/`gram`, seit 03.12.) sagt, wie die Portion
 gemeint ist: Stück = Portion 1, Kohlenhydrate je Stück; Gramm = Portion in g. Ein Eintrag ohne `baseUnit` wird nicht angezeigt
-(mehrdeutig). Felder und Gewährungen: `cloudkit/development-stand-2026-12-03.ckdb`
+(mehrdeutig). Felder und Gewährungen: `cloudkit/development-stand-2026-12-04.ckdb`
 (Export, enthält die `CD_*`-Typen unverändert). Additiv zum privaten Schema (`CD_*`); `cloudkit/schema.ckdb` bleibt nur `CD_*`.
 
 ## Rollen
@@ -56,7 +56,7 @@ Katalog ein weiterer Dienst ist.
 
 ## Nachtrag 03.12.2026: Feld `baseUnit` (Development)
 - Additiv `baseUnit STRING` in `CatalogSubmission` und `CatalogEntry`: Export, Feld ergänzt, `cktool validate-schema`, dann
-  `import-schema --validate` nur in Development. Export danach: `cloudkit/development-stand-2026-12-03.ckdb` (ersetzt den Stand
+  `import-schema --validate` nur in Development. Export danach: `cloudkit/development-stand-2026-12-04.ckdb` (ersetzt den Stand
   vom 02.12.; Unterschied genau die zwei Zeilen). `scripts/pruefe-cloudkit-schema.py` meldet weiter „Schema stimmt überein“.
 - Production unberührt.
 

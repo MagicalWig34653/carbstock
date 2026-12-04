@@ -35,6 +35,10 @@ final class Product {
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
     var schemaVersion: Int = 1
+    /// Eigener Beitrag zum gemeinsamen Katalog (Spec 4.8): wann, und welche Werte damals gesendet wurden
+    /// (`CatalogContribution.values`). Additiv ergänzt (optional): bestehende Datensätze bleiben gültig.
+    var catalogContributedAt: Date?
+    var catalogContributedValues: String?
 
     @Relationship(deleteRule: .cascade, inverse: \Batch.product)
     var batches: [Batch]? = []
@@ -65,6 +69,11 @@ final class Product {
                     portionAmount: portionAmount, carbsPerPortionG: carbsPerPortionG,
                     glucoseFructoseRatio: glucoseFructoseRatio, isArchived: isArchived,
                     hasCaffeine: hasCaffeine, hasLactate: hasLactate, barcode: barcode)
+    }
+
+    var catalogContribution: CatalogContribution? {
+        guard let catalogContributedAt, let catalogContributedValues else { return nil }
+        return CatalogContribution(date: catalogContributedAt, values: catalogContributedValues)
     }
 }
 

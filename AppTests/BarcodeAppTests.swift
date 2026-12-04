@@ -385,6 +385,60 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(model.state == .sent)
     }
 
+    // MARK: Abnahme R2 B2: Ein Beitrag bleibt sichtbar, auch wenn das Produkt später erneut geöffnet wird.
+
+    @Test func aSentContributionIsReturnedForSaving() async throws {
+        let submitter = StubSubmitter()
+        let model = CatalogContributionModel()
+        let day = Date(timeIntervalSince1970: 1_796_385_600) // 04.12.2026, 12 Uhr UTC
+        let record = try #require(await model.contribute(info, using: submitter, now: day))
+        #expect(record.date == day)
+        #expect(record.values == CatalogContribution.values(of: info))
+        submitter.fails = true
+        #expect(await CatalogContributionModel().contribute(info, using: submitter, now: day) == nil)
+    }
+
+    @Test func anEarlierContributionWithTheSameValuesIsShownInsteadOfTheButton() async throws {
+        let submitter = StubSubmitter()
+        submitter.account = .noAccount // Ohne Kontoprüfung: der eigene Beitrag zählt auch ohne iCloud.
+        let day = Date(timeIntervalSince1970: 1_796_385_600)
+        let earlier = CatalogContribution(date: day, values: try #require(CatalogContribution.values(of: info)))
+        let model = CatalogContributionModel()
+        await model.check(info, previous: earlier, using: submitter)
+        #expect(model.state == .contributed(day))
+        let text = CatalogContributionModel.contributedText(day)
+        #expect(text.contains("04.12.2026") && text.contains("beigetragen") && text.contains("geprüft"))
+    }
+
+    @Test func changedValuesSinceTheContributionOfferItAgain() async throws {
+        let submitter = StubSubmitter()
+        let day = Date(timeIntervalSince1970: 1_796_385_600)
+        var before = info
+        before.carbsPerPortionG = 20
+        let earlier = CatalogContribution(date: day, values: try #require(CatalogContribution.values(of: before)))
+        let model = CatalogContributionModel()
+        await model.check(info, previous: earlier, using: submitter)
+        #expect(model.state == .ready)
+        #expect(model.changedSince == day)
+        #expect(CatalogContributionModel.changedText(day).contains("04.12.2026"))
+    }
+
+    @Test func theFingerprintCoversWhatIsSent() throws {
+        let base = try #require(CatalogContribution.values(of: info))
+        var flavor = info
+        flavor.flavor = "Zitrone" // Geschmack wird nicht gesendet.
+        #expect(CatalogContribution.values(of: flavor) == base)
+        var brand = info
+        brand.brand = "Andere"
+        #expect(CatalogContribution.values(of: brand) != base)
+        var code = info
+        code.barcode = "4006381333931"
+        #expect(CatalogContribution.values(of: code) != base)
+        var incomplete = info
+        incomplete.carbsPerPortionG = 0
+        #expect(CatalogContribution.values(of: incomplete) == nil)
+    }
+
     /// Abnahme B5: Die Bestätigung nennt die Werte, die hinausgehen, mit Einheit.
     @Test func previewListsTheValuesThatAreSent() throws {
         let piece = try #require(CatalogContributionModel.preview(of: info))
@@ -395,6 +449,24 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
         let gram = try #require(CatalogContributionModel.preview(of: powder))
         #expect(gram.contains("40,5 g Kohlenhydrate je Portion von 60 g"))
         #expect(!gram.contains("Marke"))
+    }
+}
+
+/// Abnahme R2 B2: Der Beitrag wird am Produkt gespeichert (synchronisiert mit den übrigen Produktdaten, optionale Felder).
+@MainActor
+@Suite struct CatalogContributionRecordTests {
+    let container = Stores.make(inMemory: true).container
+
+    @Test func theContributionIsStoredOnTheProduct() throws {
+        let service = InventoryService(context: container.mainContext)
+        var d = ProductDraft()
+        d.name = "NRGY Gel"; d.category = .gel; d.carbsPerPortionG = 22; d.barcode = "3830081921591"
+        let product = try service.createProduct(d)
+        #expect(product.catalogContribution == nil)
+        let record = CatalogContribution(date: Date(timeIntervalSince1970: 1_796_385_600), values: "x")
+        try service.recordCatalogContribution(record, on: product)
+        let fetched = try #require(try container.mainContext.fetch(FetchDescriptor<Product>()).first)
+        #expect(fetched.catalogContribution == record)
     }
 }
 
