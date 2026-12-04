@@ -196,10 +196,15 @@ final class CatalogContributionModel {
     private(set) var state = State.checking
     /// Früher beigetragen, seitdem haben sich die Werte geändert: Knopf heißt „Geänderte Werte beitragen“.
     private(set) var changedSince: Date?
+    /// In dieser Ansicht gesendet; neuer als der am Produkt gespeicherte Stand, der erst beim nächsten Öffnen ankommt.
+    private var lastSent: CatalogContribution?
 
     /// `previous`: am Produkt gespeicherter eigener Beitrag. Gleiche Werte → `.contributed`, ohne iCloud zu fragen.
     func check(_ product: ProductInfo, previous: CatalogContribution? = nil, using submitter: any CatalogSubmitting) async {
-        if state == .sent || state == .sending { return }
+        if state == .sending { return }
+        let previous = lastSent ?? previous
+        // Gerade gesendet und unverändert: der Dank bleibt stehen. Danach bearbeitet: wie ein früherer Beitrag behandeln.
+        if state == .sent, previous?.values == CatalogContribution.values(of: product) { return }
         let missing = CatalogSubmission.missing(in: product)
         guard missing.isEmpty else {
             state = .incomplete(missing)
@@ -210,8 +215,11 @@ final class CatalogContributionModel {
             return
         }
         changedSince = previous?.date
-        // Erneute Prüfung nach einem Hinweis: sichtbar machen, dass etwas passiert.
-        if case .blocked = state { state = .checking }
+        // Erneute Prüfung (nach einem Hinweis, nach Änderungen): sichtbar machen, dass etwas passiert.
+        switch state {
+        case .blocked, .contributed, .sent, .incomplete: state = .checking
+        default: break
+        }
         let account = await submitter.account()
         if account != .available {
             state = .blocked(account)
@@ -243,7 +251,9 @@ final class CatalogContributionModel {
             }
             try await submitter.save(submission)
             state = .sent
-            return CatalogContribution(date: now, values: values)
+            let record = CatalogContribution(date: now, values: values)
+            lastSent = record
+            return record
         } catch {
             state = .failed
             return nil
@@ -274,7 +284,7 @@ final class CatalogContributionModel {
         case .restricted:
             "Auf diesem iPhone ist iCloud eingeschränkt, etwa durch Bildschirmzeit, ein Kinderkonto oder eine Geräteverwaltung. Aufheben kann das nur, wer die Einschränkung eingerichtet hat. Vorschläge aus dem Katalog abrufen geht trotzdem."
         case .temporarilyUnavailable:
-            "iCloud ist gerade nicht bereit, meist weil das Passwort neu bestätigt werden muss. Öffne Einstellungen, tippe oben auf deinen Namen und folge dem Hinweis dort. Dann hier „Erneut prüfen“."
+            "iCloud ist gerade nicht bereit, meist muss das Passwort neu bestätigt werden: Einstellungen → dein Name. Danach „Erneut prüfen“."
         case .unknown:
             "Ob du beitragen kannst, lässt sich gerade nicht prüfen, vielleicht fehlt das Netz. Versuch es gleich noch einmal."
         }

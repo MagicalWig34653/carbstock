@@ -302,6 +302,18 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
     }
 }
 
+/// Merkt sich, welchen Zustand das Modell zeigt, während es nach dem Konto fragt.
+private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
+    var observe: (@Sendable () async -> CatalogContributionModel.State)?
+    private(set) var stateDuringCheck: CatalogContributionModel.State?
+    func account() async -> CatalogAccount {
+        stateDuringCheck = await observe?()
+        return .available
+    }
+    func userID() async throws -> String { "_user1" }
+    func save(_ submission: CatalogSubmission) async throws {}
+}
+
 /// Beitragen: nur auf Knopfdruck, nur Stammdaten mit Einheit, nur mit nutzbarem iCloud-Konto (vorher geprüft), pseudonym.
 @MainActor
 @Suite struct CatalogContributionTests {
@@ -421,6 +433,42 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(model.state == .ready)
         #expect(model.changedSince == day)
         #expect(CatalogContributionModel.changedText(day).contains("04.12.2026"))
+    }
+
+    @Test func editingAfterSendingOffersTheChangedValues() async throws {
+        let submitter = StubSubmitter()
+        let now = Date(timeIntervalSince1970: 1_796_385_600)
+        let model = CatalogContributionModel()
+        await model.check(info, using: submitter)
+        _ = await model.contribute(info, using: submitter, now: now)
+        await model.check(info, using: submitter) // dieselbe Ansicht, Werte unverändert: Dank bleibt
+        #expect(model.state == .sent)
+        var changed = info
+        changed.carbsPerPortionG = 30
+        await model.check(changed, using: submitter) // im selben Detail bearbeitet
+        #expect(model.state == .ready)
+        #expect(model.changedSince == now)
+    }
+
+    @Test func aChangedProductShowsTheCheckInsteadOfTheOldContribution() async throws {
+        let submitter = ObservingSubmitter()
+        let day = Date(timeIntervalSince1970: 1_796_385_600)
+        let earlier = CatalogContribution(date: day, values: try #require(CatalogContribution.values(of: info)))
+        let model = CatalogContributionModel()
+        await model.check(info, previous: earlier, using: submitter)
+        #expect(model.state == .contributed(day))
+        submitter.observe = { await MainActor.run { model.state } }
+        var changed = info
+        changed.carbsPerPortionG = 30
+        await model.check(changed, previous: earlier, using: submitter)
+        #expect(submitter.stateDuringCheck == .checking)
+        #expect(model.state == .ready)
+    }
+
+    @Test func theNotReadyHintIsShort() {
+        let hint = CatalogContributionModel.hint(for: .temporarilyUnavailable)
+        #expect(hint.contains("Passwort") && hint.contains("Erneut prüfen"))
+        #expect(hint.count <= 130, "\(hint.count) Zeichen")
     }
 
     @Test func theFingerprintCoversWhatIsSent() throws {
