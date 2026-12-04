@@ -56,6 +56,17 @@ final class CatalogUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
     }
 
+    /// Im Formular (Sheet) nach oben, bis `element` frei steht. Langsame Züge mit Halten am Ende: Ein schneller Wisch ganz
+    /// oben schließt das Sheet samt Eingaben (so endeten frühere Läufe unter Last auf „Bestand“); ein gehaltener Zug federt zurück.
+    private func sheetUp(_ app: XCUIApplication, until element: XCUIElement) {
+        for _ in 0..<8 where !(element.exists && element.isHittable && element.frame.minY > 160) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.45))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.6)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+    }
+
     private func toTop(_ app: XCUIApplication) {
         for _ in 0..<3 { app.swipeDown() }
     }
@@ -112,14 +123,14 @@ final class CatalogUITests: XCTestCase {
         let feedback = text(app, containing: "Vorschlag übernommen: „\(name)“")
         XCTAssertTrue(tap(apply, until: feedback, timeout: 5), "Übernehmen wirkt nicht")
         XCTAssertTrue(feedback.label.contains("\(carbs) g Kohlenhydrate"), "Rückmeldung ohne Kohlenhydrate: \(feedback.label)")
+        let form = app.navigationBars["Produkt anlegen"]
         if let shotName {
-            toTop(app)
+            sheetUp(app, until: app.textFields["productBarcode"])
             shot(app, shotName, dark: dark)
         }
         let nameField = field("Name (Pflicht)", app)
-        // Das Feld liegt oben: nach oben suchen. Unter Last endet toTop sonst mitten in der Bewegung, und reveal schöbe es weg.
-        var swipes = 0
-        while !(nameField.exists && nameField.isHittable) && swipes < 6 { app.swipeDown(); swipes += 1 }
+        sheetUp(app, until: nameField)
+        XCTAssertTrue(form.exists, "Formular hat sich geschlossen")
         XCTAssertEqual(nameField.value as? String, name)
         let carbsField = field("z. B. 25", app)
         reveal(carbsField, app)
