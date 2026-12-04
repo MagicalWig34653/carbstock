@@ -27,7 +27,8 @@ protocol CatalogSubmitting: Sendable {
     func account() async -> CatalogAccount
     /// Kennung des iCloud-Nutzers; nur bei `account() == .available` sinnvoll.
     func userID() async throws -> String
-    func save(_ submission: CatalogSubmission) async throws
+    /// Speichert den Beitrag; lag der eigene frühere unter einem anderen Barcode (`previous`), wird jener zurückgezogen.
+    func save(_ submission: CatalogSubmission, replacing previous: Barcode?) async throws
 }
 
 struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
@@ -61,13 +62,37 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
         try await container.userRecordID().recordName
     }
 
-    func save(_ submission: CatalogSubmission) async throws {
-        let id = CKRecord.ID(recordName: CatalogRecord.submissionRecordName(submission.barcode, contributor: submission.contributor))
-        // Ein zweiter Beitrag derselben Person ersetzt den ersten.
-        let record = (try? await database.record(for: id)) ?? CKRecord(recordType: "CatalogSubmission", recordID: id)
-        for (key, value) in CatalogRecord.fields(for: submission) { record[key] = value as? CKRecordValue }
-        if submission.brand == nil { record["brand"] = nil }
-        do { _ = try await database.save(record) } catch { throw CatalogError.unavailable }
+    /// Ein neuer Beitrag derselben Person ersetzt den alten: gleicher Barcode → derselbe Datensatz wird überschrieben; Barcode
+    /// geändert → erst den alten Datensatz löschen (Recht `_creator`), dann den neuen speichern. Diese Reihenfolge hält die Meldung
+    /// ehrlich: Schlägt etwas fehl, ist der neue Beitrag nicht gespeichert („nicht geklappt“), und ein neuer Versuch holt beides
+    /// nach. Ein schon fehlender alter Datensatz gilt als zurückgezogen.
+    func save(_ submission: CatalogSubmission, replacing previous: Barcode?) async throws {
+        let ids = Self.recordIDs(for: submission, replacing: previous)
+        do {
+            if !ids.delete.isEmpty {
+                let (_, deleted) = try await database.modifyRecords(saving: [], deleting: ids.delete, atomically: false)
+                guard Self.withdrawn(deleted) else { throw CatalogError.unavailable }
+            }
+            let record = (try? await database.record(for: ids.save)) ?? CKRecord(recordType: "CatalogSubmission", recordID: ids.save)
+            for (key, value) in CatalogRecord.fields(for: submission) { record[key] = value as? CKRecordValue }
+            if submission.brand == nil { record["brand"] = nil }
+            _ = try await database.save(record)
+        } catch {
+            throw CatalogError.unavailable
+        }
+    }
+
+    static func recordIDs(for submission: CatalogSubmission, replacing previous: Barcode?) -> (save: CKRecord.ID, delete: [CKRecord.ID]) {
+        let write = CatalogRecord.submissionWrite(submission, replacing: previous)
+        return (CKRecord.ID(recordName: write.save), write.withdraw.map { [CKRecord.ID(recordName: $0)] } ?? [])
+    }
+
+    /// Alte Beiträge sind weg: gelöscht oder schon vorher nicht mehr da.
+    static func withdrawn(_ results: [CKRecord.ID: Result<Void, any Error>]) -> Bool {
+        results.values.allSatisfy { result in
+            if case .failure(let error) = result { return (error as? CKError)?.code == .unknownItem }
+            return true
+        }
     }
 
     static func fields(_ record: CKRecord) -> [String: any Sendable] {
@@ -105,7 +130,7 @@ enum CatalogAccess {
 /// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
 /// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
 /// letzte Wert weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage, `CarbStockCatalogSubmitDelayMs` je Beitrag,
-/// `CarbStockCatalogAccountDelayMs` je Kontoprüfung.
+/// `CarbStockCatalogAccountDelayMs` je Kontoprüfung. `CarbStockCatalogRemember=fail`: Vermerken am Produkt schlägt fehl.
 final class TestCatalog: ProductCatalog, CatalogSubmitting {
     private let entry: String
     private let delayMs: Int
@@ -113,6 +138,9 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
     private let accountDelayMs: Int
     private let accounts: Mutex<[String]>
     private let outcomes: Mutex<[String]>
+    /// Vermerken eines gesendeten Beitrags am Produkt schlägt fehl (Hinweis „Gesendet, aber am Produkt nicht vermerkt“).
+    let failsToRemember: Bool
+    struct RememberFailed: Error {}
 
     init?(_ environment: [String: String]) {
         let keys = ["CarbStockCatalog", "CarbStockCatalogSubmit", "CarbStockCatalogAccount"]
@@ -121,6 +149,7 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         delayMs = environment["CarbStockCatalogDelayMs"].flatMap(Int.init) ?? 0
         submitDelayMs = environment["CarbStockCatalogSubmitDelayMs"].flatMap(Int.init) ?? 0
         accountDelayMs = environment["CarbStockCatalogAccountDelayMs"].flatMap(Int.init) ?? 0
+        failsToRemember = environment["CarbStockCatalogRemember"] == "fail"
         func list(_ key: String, _ fallback: String) -> [String] {
             (environment[key] ?? fallback).split(separator: ",").map(String.init)
         }
@@ -157,7 +186,7 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
 
     func userID() async throws -> String { "ui-test-user" }
 
-    func save(_ submission: CatalogSubmission) async throws {
+    func save(_ submission: CatalogSubmission, replacing previous: Barcode?) async throws {
         try await Task.sleep(for: .milliseconds(submitDelayMs))
         if Self.next(outcomes, "ok") == "fail" { throw CatalogError.unavailable }
     }
@@ -173,6 +202,11 @@ struct NoCatalog: ProductCatalog {
 struct CatalogContribution: Equatable, Sendable {
     let date: Date
     let values: String
+
+    /// Barcode, unter dem dieser Beitrag liegt (erstes Feld des Fingerabdrucks).
+    var barcode: Barcode? {
+        values.split(separator: "|", omittingEmptySubsequences: false).first.flatMap { try? Barcode(String($0)) }
+    }
 
     /// Nur was ein Beitrag enthält (Barcode, Name, Marke, Einheit, Portion, Kohlenhydrate); nil, wenn nichts gesendet würde.
     static func values(of product: ProductInfo) -> String? {
@@ -196,8 +230,14 @@ final class CatalogContributionModel {
     private(set) var state = State.checking
     /// Früher beigetragen, seitdem haben sich die Werte geändert: Knopf heißt „Geänderte Werte beitragen“.
     private(set) var changedSince: Date?
+    /// Früher beigetragen und seitdem den Barcode geändert: der alte Barcode (der Beitrag liegt noch dort).
+    private(set) var changedBarcode: String?
+    /// Zuletzt gesendet, aber vor diesem Beitrag unter einem anderen Barcode: dort zurückgezogen.
+    private(set) var withdrawnBarcode: String?
     /// In dieser Ansicht gesendet; neuer als der am Produkt gespeicherte Stand, der erst beim nächsten Öffnen ankommt.
     private var lastSent: CatalogContribution?
+    /// Am Produkt gespeicherter eigener Beitrag (aus `check`): Ihn ersetzt der nächste.
+    private var stored: CatalogContribution?
     /// Gesendet, aber am Produkt merken ging nicht: sagen statt still verschlucken (sonst bietet das Detail es später erneut an).
     private(set) var notRemembered = false
 
@@ -209,6 +249,7 @@ final class CatalogContributionModel {
     /// `previous`: am Produkt gespeicherter eigener Beitrag. Gleiche Werte → `.contributed`, ohne iCloud zu fragen.
     func check(_ product: ProductInfo, previous: CatalogContribution? = nil, using submitter: any CatalogSubmitting) async {
         if state == .sending { return }
+        stored = previous
         let previous = lastSent ?? previous
         // Gerade gesendet und unverändert: der Dank bleibt stehen. Danach bearbeitet: wie ein früherer Beitrag behandeln.
         if state == .sent, previous?.values == CatalogContribution.values(of: product) { return }
@@ -222,6 +263,8 @@ final class CatalogContributionModel {
             return
         }
         changedSince = previous?.date
+        let current = try? Barcode(product.barcode ?? "")
+        changedBarcode = previous?.barcode.flatMap { $0 == current ? nil : $0.digits }
         // Erneute Prüfung (nach einem Hinweis, nach Änderungen): sichtbar machen, dass etwas passiert.
         switch state {
         case .blocked, .contributed, .sent, .incomplete: state = .checking
@@ -257,11 +300,18 @@ final class CatalogContributionModel {
                 state = .failed
                 return nil
             }
-            try await submitter.save(submission)
+            let replaced = (lastSent ?? stored)?.barcode
+            try await submitter.save(submission, replacing: replaced)
+            withdrawnBarcode = replaced.flatMap { $0 == submission.barcode ? nil : $0.digits }
             state = .sent
             let record = CatalogContribution(date: now, values: values)
             lastSent = record
-            do { try store(record) } catch { notRemembered = true }
+            do {
+                try store(record)
+                notRemembered = false
+            } catch {
+                notRemembered = true
+            }
             return record
         } catch {
             state = .failed
@@ -273,8 +323,19 @@ final class CatalogContributionModel {
         "Du hast dieses Produkt am \(day(date)) zum Katalog beigetragen. Beiträge werden geprüft, bevor andere sie sehen."
     }
 
-    static func changedText(_ date: Date) -> String {
-        "Am \(day(date)) hast du dieses Produkt beigetragen. Seitdem hast du es geändert, dein Beitrag enthält noch die alten Werte."
+    static func changedText(_ date: Date, previousBarcode: String? = nil) -> String {
+        if let previousBarcode {
+            return "Am \(day(date)) hast du dieses Produkt mit dem Barcode \(previousBarcode) beigetragen. Seitdem hast du den "
+                + "Barcode geändert. Ein neuer Beitrag ersetzt den alten."
+        }
+        return "Am \(day(date)) hast du dieses Produkt beigetragen. Seitdem hast du es geändert, dein Beitrag enthält noch die "
+            + "alten Werte. Ein neuer Beitrag ersetzt den alten."
+    }
+
+    static func sentText(withdrawn: String?) -> String {
+        let thanks = "Danke. Dein Beitrag wird geprüft und ist erst danach für andere sichtbar."
+        guard let withdrawn else { return thanks }
+        return thanks + " Deinen alten Beitrag mit dem Barcode \(withdrawn) hat CarbStock zurückgezogen."
     }
 
     private static func day(_ date: Date) -> String {

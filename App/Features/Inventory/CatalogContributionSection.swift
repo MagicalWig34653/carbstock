@@ -25,7 +25,8 @@ struct CatalogContributionSection: View {
                 progress("Prüfe iCloud …")
             case .ready, .failed:
                 if let since = model.changedSince {
-                    HintLabel(CatalogContributionModel.changedText(since), systemImage: "clock.arrow.circlepath")
+                    HintLabel(CatalogContributionModel.changedText(since, previousBarcode: model.changedBarcode),
+                              systemImage: "clock.arrow.circlepath")
                 }
                 Button(model.changedSince == nil ? "Zum Katalog beitragen" : "Geänderte Werte beitragen",
                        systemImage: "square.and.arrow.up") { confirming = true }
@@ -36,7 +37,7 @@ struct CatalogContributionSection: View {
             case .sending:
                 progress("Wird gesendet …")
             case .sent:
-                Label("Danke. Dein Beitrag wird geprüft und ist erst danach für andere sichtbar.", systemImage: "checkmark.circle")
+                Label(CatalogContributionModel.sentText(withdrawn: model.withdrawnBarcode), systemImage: "checkmark.circle")
                 if model.notRemembered {
                     HintLabel("Gesendet, aber am Produkt nicht vermerkt. Das Detail bietet das Beitragen deshalb später noch einmal an.",
                               systemImage: "exclamationmark.triangle")
@@ -66,11 +67,11 @@ struct CatalogContributionSection: View {
             Button("Abbrechen", role: .cancel) {}
             Button("Beitragen") {
                 Task {
-                    await model.contribute(product, using: submitter, store: record)
+                    await model.contribute(product, using: submitter, store: store)
                 }
             }
         } message: {
-            Text(Self.confirmation(for: product))
+            Text(Self.confirmation(for: product, replacing: model.changedBarcode))
         }
     }
 
@@ -81,9 +82,19 @@ struct CatalogContributionSection: View {
         }
     }
 
-    static func confirmation(for product: ProductInfo) -> String {
+    /// Speichert am Produkt; in UI-Tests auf Wunsch mit Fehler (`CarbStockCatalogRemember=fail`).
+    private var store: (CatalogContribution) throws -> Void {
+        #if DEBUG
+        if (submitter as? TestCatalog)?.failsToRemember == true { return { _ in throw TestCatalog.RememberFailed() } }
+        #endif
+        return record
+    }
+
+    /// `replacing`: alter Barcode, unter dem der eigene frühere Beitrag liegt; er wird dabei zurückgezogen.
+    static func confirmation(for product: ProductInfo, replacing: String? = nil) -> String {
         let values = CatalogContributionModel.preview(of: product) ?? ""
-        return "Gesendet wird:\n\(values)\n\nDazu eine Nummer statt deines Namens, damit jede Person nur einmal zählt. "
+        let withdraw = replacing.map { "\n\nDein alter Beitrag mit dem Barcode \($0) wird dabei zurückgezogen." } ?? ""
+        return "Gesendet wird:\n\(values)\(withdraw)\n\nDazu eine Nummer statt deines Namens, damit jede Person nur einmal zählt. "
             + "Nie Bestände, Preise oder Training. Für andere sichtbar erst nach Prüfung."
     }
 }

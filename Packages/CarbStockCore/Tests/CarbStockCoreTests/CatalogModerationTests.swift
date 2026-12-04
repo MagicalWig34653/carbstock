@@ -75,6 +75,20 @@ import Testing
         #expect(CatalogRecord.submissionRecordName(Self.code, contributor: "abc") == "3830081921591-abc")
     }
 
+    /// Abnahme R4 B1: Beiträge liegen je Barcode und Person. Ändert jemand den Barcode und trägt neu bei, schreibt der Beitrag
+    /// unter dem neuen Barcode und zieht den eigenen alten unter dem alten Barcode zurück; sonst bliebe der vertippte stehen.
+    @Test func aChangedBarcodeWithdrawsTheOwnOldSubmission() throws {
+        let old = try Barcode("4006381333931")
+        let write = CatalogRecord.submissionWrite(CatalogModerationTests.sub("abc"), replacing: old)
+        #expect(write.save == "3830081921591-abc")
+        #expect(write.withdraw == "4006381333931-abc")
+        // Gleicher Barcode: derselbe Datensatz wird überschrieben, nichts zurückzuziehen. Ohne früheren Beitrag ebenso.
+        #expect(CatalogRecord.submissionWrite(CatalogModerationTests.sub("abc"), replacing: Self.code).withdraw == nil)
+        #expect(CatalogRecord.submissionWrite(CatalogModerationTests.sub("abc"), replacing: nil).withdraw == nil)
+        // Nur der eigene: zurückgezogen wird immer unter der Kennung des Absenders.
+        #expect(CatalogRecord.submissionWrite(CatalogModerationTests.sub("xyz"), replacing: old).withdraw == "4006381333931-xyz")
+    }
+
     @Test(arguments: [
         ["barcode": "123"],                                                    // keine gültige Nummer
         ["barcode": "3830081921591", "name": "", "portionAmount": 1.0, "carbsPerPortionG": 22.0, "confirmations": 1, "baseUnit": "piece"],

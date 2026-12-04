@@ -1,4 +1,5 @@
 import CarbStockCore
+import CloudKit
 import Foundation
 import SwiftData
 import Testing
@@ -296,9 +297,22 @@ private final class StubSubmitter: CatalogSubmitting, @unchecked Sendable {
     private(set) var saved: [CatalogSubmission] = []
     func account() async -> CatalogAccount { account }
     func userID() async throws -> String { "_user1" }
-    func save(_ submission: CatalogSubmission) async throws {
+    func save(_ submission: CatalogSubmission, replacing previous: Barcode?) async throws {
         if fails { throw CatalogError.unavailable }
         saved.append(submission)
+    }
+}
+
+/// Nachgestellte öffentliche Datenbank: Beiträge liegen unter ihrem Datensatznamen wie in CloudKit (je Barcode und Person),
+/// geschrieben nach demselben Plan wie `CloudKitCatalog` (`CatalogRecord.submissionWrite`). So sieht der Test den alten Datensatz.
+private final class SubmissionDatabase: CatalogSubmitting, @unchecked Sendable {
+    private(set) var records: [String: CatalogSubmission] = [:]
+    func account() async -> CatalogAccount { .available }
+    func userID() async throws -> String { "_user1" }
+    func save(_ submission: CatalogSubmission, replacing previous: Barcode?) async throws {
+        let write = CatalogRecord.submissionWrite(submission, replacing: previous)
+        records[write.save] = submission
+        if let old = write.withdraw { records[old] = nil }
     }
 }
 
@@ -311,7 +325,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         return .available
     }
     func userID() async throws -> String { "_user1" }
-    func save(_ submission: CatalogSubmission) async throws {}
+    func save(_ submission: CatalogSubmission, replacing previous: Barcode?) async throws {}
 }
 
 /// Beitragen: nur auf Knopfdruck, nur Stammdaten mit Einheit, nur mit nutzbarem iCloud-Konto (vorher geprüft), pseudonym.
@@ -510,6 +524,84 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(stored != nil && !ok.notRemembered)
     }
 
+    // MARK: Abnahme R4: Ein geänderter Barcode ersetzt den eigenen alten Beitrag, und die Nutzerin erfährt es.
+
+    @Test func contributingAfterABarcodeChangeWithdrawsTheOldSubmission() async throws {
+        let database = SubmissionDatabase()
+        let model = CatalogContributionModel()
+        await model.check(info, using: database)
+        let first = try #require(await model.contribute(info, using: database, now: Date(timeIntervalSince1970: 1_796_385_600)))
+        let me = CatalogRecord.pseudonym(forUserID: "_user1")
+        #expect(Set(database.records.keys) == ["3830081921591-\(me)"])
+
+        // Später, neu geöffnet: Barcode war vertippt und ist jetzt korrigiert.
+        var corrected = info
+        corrected.barcode = "4006381333931"
+        let later = CatalogContributionModel()
+        await later.check(corrected, previous: first, using: database)
+        #expect(later.state == .ready && later.changedBarcode == "3830081921591")
+        await later.contribute(corrected, using: database)
+        #expect(later.state == .sent)
+        #expect(Set(database.records.keys) == ["4006381333931-\(me)"], "alter Beitrag unter dem alten Barcode steht noch")
+        #expect(later.withdrawnBarcode == "3830081921591")
+    }
+
+    @Test func changingTheBarcodeTwiceInTheSameDetailWithdrawsTheLastSent() async throws {
+        let database = SubmissionDatabase()
+        let model = CatalogContributionModel()
+        await model.check(info, using: database)
+        await model.contribute(info, using: database)
+        var corrected = info
+        corrected.barcode = "4006381333931"
+        await model.check(corrected, using: database) // im selben Detail bearbeitet
+        #expect(model.changedBarcode == "3830081921591")
+        await model.contribute(corrected, using: database)
+        #expect(Set(database.records.keys) == ["4006381333931-\(CatalogRecord.pseudonym(forUserID: "_user1"))"])
+    }
+
+    @Test func otherChangesKeepTheBarcodeAndWithdrawNothing() async throws {
+        let database = SubmissionDatabase()
+        let model = CatalogContributionModel()
+        let first = try #require(await model.contribute(info, using: database))
+        var more = info
+        more.carbsPerPortionG = 30
+        let later = CatalogContributionModel()
+        await later.check(more, previous: first, using: database)
+        #expect(later.changedSince != nil && later.changedBarcode == nil)
+        await later.contribute(more, using: database)
+        #expect(database.records.count == 1 && database.records.values.first?.carbsPerPortionG == 30)
+        #expect(later.withdrawnBarcode == nil)
+    }
+
+    @Test func theTextsNameTheOldBarcodeAndTheReplacement() {
+        let day = Date(timeIntervalSince1970: 1_796_385_600)
+        let changed = CatalogContributionModel.changedText(day, previousBarcode: "3830081921591")
+        #expect(changed.contains("04.12.2026") && changed.contains("Barcode 3830081921591") && changed.contains("Barcode geändert"))
+        #expect(changed.contains("ersetzt den alten"))
+        #expect(CatalogContributionModel.changedText(day).contains("ersetzt den alten"))
+        let sent = CatalogContributionModel.sentText(withdrawn: "3830081921591")
+        #expect(sent.hasPrefix("Danke.") && sent.contains("Barcode 3830081921591") && sent.contains("zurückgezogen"))
+        #expect(!CatalogContributionModel.sentText(withdrawn: nil).contains("zurückgezogen"))
+        let product = ProductInfo(name: "NRGY Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 22, barcode: "4006381333931")
+        let ask = CatalogContributionSection.confirmation(for: product, replacing: "3830081921591")
+        #expect(ask.contains("Barcode 3830081921591") && ask.contains("zurückgezogen"))
+        #expect(!CatalogContributionSection.confirmation(for: product, replacing: nil).contains("zurückgezogen"))
+    }
+
+    /// Abnahme R4 N1: Der Warnhinweis gilt nur für den Beitrag, bei dem das Vermerken schiefging.
+    @Test func aLaterSuccessfulSendClearsTheNotRememberedHint() async throws {
+        struct StoreFailed: Error {}
+        let submitter = StubSubmitter()
+        let model = CatalogContributionModel()
+        await model.contribute(info, using: submitter) { _ in throw StoreFailed() }
+        #expect(model.notRemembered)
+        var changed = info
+        changed.carbsPerPortionG = 30
+        await model.check(changed, using: submitter)
+        await model.contribute(changed, using: submitter) { _ in }
+        #expect(model.state == .sent && !model.notRemembered)
+    }
+
     @Test func theNotReadyHintIsShort() {
         let hint = CatalogContributionModel.hint(for: .temporarilyUnavailable)
         #expect(hint.contains("Passwort") && hint.contains("Erneut prüfen"))
@@ -542,6 +634,29 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         let gram = try #require(CatalogContributionModel.preview(of: powder))
         #expect(gram.contains("40,5 g Kohlenhydrate je Portion von 60 g"))
         #expect(!gram.contains("Marke"))
+    }
+}
+
+/// Abnahme R4 B1, CloudKit-Seite: Ein Beitrag löscht den eigenen alten Datensatz und speichert dann den neuen. War der alte
+/// schon weg, gilt er als zurückgezogen; jeder andere Fehler macht den Beitrag zum Fehlschlag (neuer Versuch möglich).
+@Suite struct CloudKitSubmissionTests {
+    @Test func theWriteSavesTheNewAndDeletesTheOldRecord() throws {
+        let s = CatalogSubmission(barcode: try Barcode("4006381333931"), contributor: "abc", name: "Gel", portionAmount: 1,
+                                  carbsPerPortionG: 22, submittedAt: .now)
+        let ids = CloudKitCatalog.recordIDs(for: s, replacing: try Barcode("3830081921591"))
+        #expect(ids.save.recordName == "4006381333931-abc")
+        #expect(ids.delete.map(\.recordName) == ["3830081921591-abc"])
+        #expect(CloudKitCatalog.recordIDs(for: s, replacing: nil).delete.isEmpty)
+        #expect(CloudKitCatalog.recordIDs(for: s, replacing: s.barcode).delete.isEmpty)
+    }
+
+    @Test func anAlreadyMissingOldRecordCountsAsWithdrawn() {
+        let id = CKRecord.ID(recordName: "3830081921591-abc")
+        #expect(CloudKitCatalog.withdrawn([:]))
+        #expect(CloudKitCatalog.withdrawn([id: .success(())]))
+        #expect(CloudKitCatalog.withdrawn([id: .failure(CKError(.unknownItem))]))
+        #expect(!CloudKitCatalog.withdrawn([id: .failure(CKError(.networkFailure))]))
+        #expect(!CloudKitCatalog.withdrawn([id: .failure(CKError(.permissionFailure))]))
     }
 }
 
@@ -598,6 +713,9 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         }
         #expect(states == [.failed, .sent, .sent])
         #expect(await TestCatalog(["CarbStockCatalogAccount": "restricted"])!.account() == .restricted)
+        // Abnahme R4 B2: Vermerken am Produkt schlägt auf Wunsch fehl, damit der Hinweis ein Bild bekommt.
+        #expect(TestCatalog(["CarbStockCatalog": "", "CarbStockCatalogRemember": "fail"])!.failsToRemember)
+        #expect(!TestCatalog(["CarbStockCatalog": ""])!.failsToRemember)
         #expect(await TestCatalog(["CarbStockCatalogAccount": "temporarilyunavailable"])!.account() == .temporarilyUnavailable)
     }
 }

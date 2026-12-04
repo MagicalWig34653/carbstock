@@ -299,6 +299,15 @@ public enum CatalogRecord {
     public static func entryRecordName(_ code: Barcode) -> String { "entry-\(code.digits)" }
     public static func submissionRecordName(_ code: Barcode, contributor: String) -> String { "\(code.digits)-\(contributor)" }
 
+    /// Was ein Beitrag schreibt: den Datensatz unter seinem Barcode und, wenn der eigene frühere Beitrag unter einem anderen
+    /// Barcode lag (Barcode seitdem geändert), dessen Namen zum Zurückziehen. Je Person zählt so nur der neueste Beitrag.
+    public static func submissionWrite(_ submission: CatalogSubmission, replacing previous: Barcode?)
+        -> (save: String, withdraw: String?) {
+        let save = submissionRecordName(submission.barcode, contributor: submission.contributor)
+        guard let previous, previous != submission.barcode else { return (save, nil) }
+        return (save, submissionRecordName(previous, contributor: submission.contributor))
+    }
+
     public static func fields(for entry: MergedCatalogEntry) -> [String: any Sendable] {
         var f: [String: any Sendable] = [
             "barcode": entry.barcode.digits, "name": entry.name.value, "baseUnit": entry.baseUnit.value.rawValue,

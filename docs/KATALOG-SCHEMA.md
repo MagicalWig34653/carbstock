@@ -17,6 +17,11 @@ Satztypen statt eines Statusfelds:
 Ablauf: Nutzer reicht ein (nicht öffentlich) → Prüfer lädt die Beiträge zu einem Barcode, `CatalogModeration.proposal` (Core) fasst
 sie zusammen (häufigster Wert, von N bestätigt) und markiert Auffälligkeiten (`singleContributor`, `disputed(Feld)`,
 `implausibleCarbs`) → der Prüfer entscheidet und schreibt `CatalogEntry` mit der Rolle `Admin` → die App liest nur `CatalogEntry`.
+Je Person zählt nur der neueste Beitrag: Bei gleichem Barcode überschreibt die App den eigenen Datensatz; nach einer Barcode-Änderung
+löscht sie erst den eigenen alten (`<alter gtin>-<pseudonym>`, Recht `_creator`) und speichert dann den neuen
+(`CatalogRecord.submissionWrite`); schlägt eins fehl, meldet die App „nicht geklappt“ und ein neuer Versuch holt beides nach. War
+der alte schon weg, gilt er als zurückgezogen. Ein bereits veröffentlichter `CatalogEntry`
+unter dem alten Barcode bleibt davon unberührt; der Prüfer sieht beim nächsten Durchgang für diesen Barcode einen Beitrag weniger.
 Die Kennung (`contributor`) steht nie im öffentlichen Eintrag. `baseUnit` (`piece`/`gram`, seit 03.12.) sagt, wie die Portion
 gemeint ist: Stück = Portion 1, Kohlenhydrate je Stück; Gramm = Portion in g. Ein Eintrag ohne `baseUnit` wird nicht angezeigt
 (mehrdeutig). Felder und Gewährungen: `cloudkit/development-stand-2026-12-04.ckdb`

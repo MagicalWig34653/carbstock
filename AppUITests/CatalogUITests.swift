@@ -5,7 +5,8 @@ import XCTest
 /// 1. Treffer im Katalog (Eintrag eines Stück-Produkts): Herkunft und „von N bestätigt“ vor den Knöpfen, Werte je Stück,
 ///    Rückmeldung mit den übernommenen Werten, Angebot zum Beitragen nach dem Sichern.
 /// 2. Katalog fällt aus: Vorschlag von Open Food Facts. Beitragen nach dem Anlegen: Bestätigung mit Werten, Abbrechen, Senden
-///    läuft, Fehler, gesendet; danach zeigt das Produktdetail den eigenen Beitrag statt des Knopfs.
+///    läuft, Fehler, gesendet; danach zeigt das Produktdetail den eigenen Beitrag statt des Knopfs. Barcode geändert: Hinweis
+///    mit altem Barcode, Bestätigung und Dank sagen, dass der alte Beitrag zurückgezogen wird. Vermerken fehlgeschlagen: Hinweis.
 /// 3. Konto vorab geprüft: Prüfung läuft, ohne iCloud (Hinweis statt Knopf, „Erneut prüfen“), eingeschränkt,
 ///    vorübergehend nicht bereit, nicht prüfbar.
 /// 4. Abruf-Zustände: lädt, nicht gefunden, beide nicht erreichbar, nur Open Food Facts nicht erreichbar.
@@ -17,7 +18,7 @@ final class CatalogUITests: XCTestCase {
 
     private func launch(dark: Bool, catalog: String, account: String = "available", submit: String = "ok",
                         status: Int = 200, delayMs: Int = 8000, submitDelayMs: Int = 0,
-                        accountDelayMs: Int = 0) throws -> XCUIApplication {
+                        accountDelayMs: Int = 0, remember: String = "") throws -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         // Lange Wartezeiten: Unter Last dauert ein Accessibility-Snapshot über 10 s, Lade- und Sendezustand müssen so lange stehen.
@@ -33,6 +34,7 @@ final class CatalogUITests: XCTestCase {
         app.launchEnvironment["CarbStockCatalogSubmit"] = submit
         app.launchEnvironment["CarbStockCatalogSubmitDelayMs"] = "\(submitDelayMs)"
         app.launchEnvironment["CarbStockCatalogAccountDelayMs"] = "\(accountDelayMs)"
+        app.launchEnvironment["CarbStockCatalogRemember"] = remember
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 15))
         return app
@@ -239,8 +241,8 @@ final class CatalogUITests: XCTestCase {
         clearTabBar(app)
         shot(app, "52-beitragen-5-detail-spaeter", dark: dark)
 
-        // Danach einen beigetragenen Wert ändern (im Detail änderbar ist davon der Barcode): Der Beitrag enthält die alten
-        // Werte, das Detail sagt das und bietet die jetzigen an.
+        // Danach den Barcode ändern (der einzige beigetragene Wert, der im Detail änderbar ist): Das Detail nennt den alten
+        // Barcode und sagt, dass ein neuer Beitrag den alten ersetzt.
         toTop(app)
         let barcodeRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", code)).firstMatch
         reveal(barcodeRow, app)
@@ -248,10 +250,11 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Barcode scannen"].waitForExistence(timeout: 5), "Scan-Ansicht öffnet nicht")
         try type("4006381333931", into: app.textFields["barcodeInput"], app: app)
         app.buttons["Übernehmen"].tap()
-        let changed = text(app, containing: "dein Beitrag enthält noch die alten Werte")
+        let changed = text(app, containing: "Seitdem hast du den Barcode geändert")
         reveal(changed, app)
-        XCTAssertTrue(changed.waitForExistence(timeout: 10), "Hinweis auf geänderte Werte fehlt")
-        XCTAssertTrue(changed.label.hasPrefix("Am ") && changed.label.contains("beigetragen"), changed.label)
+        XCTAssertTrue(changed.waitForExistence(timeout: 10), "Hinweis auf den geänderten Barcode fehlt")
+        XCTAssertTrue(changed.label.hasPrefix("Am ") && changed.label.contains("mit dem Barcode \(code) beigetragen"), changed.label)
+        XCTAssertTrue(changed.label.contains("Ein neuer Beitrag ersetzt den alten"), changed.label)
         XCTAssertTrue(contribute.waitForExistence(timeout: 10), "Knopf für die geänderten Werte fehlt")
         XCTAssertEqual(contribute.label, "Geänderte Werte beitragen")
         XCTAssertFalse(contributed.exists, "Alter Beitrag steht weiter als aktuell da")
@@ -272,10 +275,64 @@ final class CatalogUITests: XCTestCase {
         XCTAssertLessThan(footer(app).frame.maxY, tabs.frame.minY, "Fußzeile unter der Tab-Leiste")
         XCTAssertGreaterThanOrEqual(newRow.frame.minY, bar.frame.maxY, "Neuer Barcode unter der Leiste")
         shot(app, "52-beitragen-6-geaendert", dark: dark)
+
+        // Beitragen ersetzt den alten: Die Bestätigung sagt es vorher, der Dank danach (Abnahme R4 B1).
+        contribute.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Bestätigung fehlt")
+        XCTAssertTrue(text(app, containing: "Barcode 4006381333931").exists, "Bestätigung ohne neuen Barcode")
+        XCTAssertTrue(text(app, containing: "Dein alter Beitrag mit dem Barcode \(code) wird dabei zurückgezogen").exists,
+                      "Bestätigung sagt nicht, dass der alte Beitrag zurückgezogen wird")
+        shot(app, "52-beitragen-7-bestaetigung-ersetzt", dark: dark)
+        confirm.tap()
+        let replaced = text(app, containing: "Deinen alten Beitrag mit dem Barcode \(code) hat CarbStock zurückgezogen")
+        XCTAssertTrue(replaced.waitForExistence(timeout: 30), "Dank nennt den zurückgezogenen Beitrag nicht")
+        XCTAssertTrue(replaced.label.hasPrefix("Danke."), replaced.label)
+        XCTAssertFalse(contribute.exists, "Knopf nach dem Senden")
+        XCTAssertFalse(footer(app).exists, "Fußzeile „Freiwillig …“ ohne Knopf")
+        XCTAssertLessThan(replaced.frame.maxY, tabs.frame.minY, "Dank unter der Tab-Leiste")
+        XCTAssertGreaterThanOrEqual(newRow.frame.minY, bar.frame.maxY, "Neuer Barcode unter der Leiste")
+        shot(app, "52-beitragen-8-ersetzt", dark: dark)
     }
 
     func testFallbackAndContributeLight() throws { try checkFallbackAndContribute(dark: false) }
     func testFallbackAndContributeDark() throws { try checkFallbackAndContribute(dark: true) }
+
+    // MARK: 2b. Gesendet, aber am Produkt nicht vermerkt (Abnahme R4 B2)
+
+    private func checkNotRemembered(dark: Bool) throws {
+        let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nduranz|piece|1|40|3", remember: "fail")
+        try lookUp(app, expect: "Energiegel Zitrone")
+        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: nil)
+        app.buttons["Sichern"].tap()
+        XCTAssertTrue(offer(app).waitForExistence(timeout: 10), "Angebot nach dem Anlegen fehlt")
+        app.buttons["contributeToCatalog"].tap()
+        let confirm = app.alerts.buttons["Beitragen"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Bestätigung fehlt")
+        confirm.tap()
+        let thanks = text(app, containing: "Dein Beitrag wird geprüft")
+        XCTAssertTrue(thanks.waitForExistence(timeout: 30), "Dank nach dem Senden fehlt")
+        let warning = text(app, containing: "Gesendet, aber am Produkt nicht vermerkt")
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "Hinweis fehlt, obwohl das Vermerken fehlschlug")
+        reveal(warning, app)
+        XCTAssertTrue(warning.label.contains("später noch einmal an"), warning.label)
+        XCTAssertTrue(warning.isHittable, "Hinweis nicht sichtbar")
+        XCTAssertFalse(footer(app).exists, "Fußzeile „Freiwillig …“ ohne Knopf")
+        shot(app, "52-beitragen-9-nicht-vermerkt", dark: dark)
+
+        // Was der Hinweis verspricht: Das Detail bietet das Beitragen später noch einmal an.
+        app.buttons["Fertig"].tap()
+        XCTAssertTrue(app.staticTexts["Energiegel Zitrone"].waitForExistence(timeout: 5), "Produkt fehlt im Bestand")
+        app.staticTexts["Energiegel Zitrone"].tap()
+        XCTAssertTrue(app.navigationBars["Energiegel Zitrone"].waitForExistence(timeout: 5))
+        let contribute = app.buttons["contributeToCatalog"]
+        reveal(contribute, app)
+        XCTAssertTrue(contribute.waitForExistence(timeout: 10), "Detail bietet das Beitragen nicht erneut an")
+        XCTAssertEqual(contribute.label, "Zum Katalog beitragen")
+        XCTAssertFalse(text(app, containing: "Du hast dieses Produkt am").exists)
+    }
+
+    func testNotRememberedLight() throws { try checkNotRemembered(dark: false) }
+    func testNotRememberedDark() throws { try checkNotRemembered(dark: true) }
 
     // MARK: 3. Konto vorab geprüft
 
