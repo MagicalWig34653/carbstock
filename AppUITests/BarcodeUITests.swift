@@ -45,7 +45,11 @@ final class BarcodeUITests: XCTestCase {
 
     private func type(_ text: String, into field: XCUIElement, app: XCUIApplication) throws {
         reveal(field, app)
-        field.tap()
+        // Ganz unten am Rand (Home-Indikator) nimmt das Feld den Tipp nicht an: weiter hochholen, Tipp bis zum Fokus wiederholen.
+        var lift = 0
+        while field.frame.maxY > 760 && lift < 4 { app.swipeUp(velocity: .slow); lift += 1 }
+        var taps = 0
+        repeat { field.tap(); taps += 1 } while !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) && taps < 4
         field.typeText(text)
         try XCTSkipUnless(app.keyboards.element.waitForExistence(timeout: 5), "Hardware-Tastatur verbunden, keine Bildschirmtastatur")
         let done = app.buttons["keyboardDone"]
