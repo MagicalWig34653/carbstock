@@ -17,6 +17,7 @@ struct ProductBarcodeSection: View {
     @State private var applied: String?
 
     private var code: Barcode? { try? Barcode(barcode) }
+    private var canLookUp: Bool { code != nil && lookup.state != .loading }
 
     var body: some View {
         Section {
@@ -40,7 +41,10 @@ struct ProductBarcodeSection: View {
                 applied = nil
                 Task { await lookup.lookUp(code) }
             }
-            .disabled(code == nil || lookup.state == .loading)
+            .disabled(!canLookUp)
+            // Deaktiviert (ohne gültigen Barcode, beim Laden): Text und Symbol grau. Sonst blieb der Text in
+            // Schriftfarbe und das Symbol orange, der Knopf wirkte antippbar.
+            .foregroundStyle(canLookUp ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(.tertiaryLabel)))
             status
         } header: {
             Text("Barcode")
