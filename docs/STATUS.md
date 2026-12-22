@@ -102,7 +102,8 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
   ```
 - **Herkunft der Felder:** Abbildung Core Data → CloudKit nach Apple („Reading CloudKit Records for Core Data“); `CloudKitSchemaFileTests` hält die Datei feld- und typgenau am SwiftData-Modell. Bei Modelländerungen (nur additiv): Datei ergänzen, Test grün, neu importieren.
 - **Ab jetzt endgültig:** In Production lassen sich Satztypen und Felder nicht mehr umbenennen oder löschen. Neue Felder nur additiv: Modell, `schema.ckdb`, Import nach Development, Prüfung; den Deploy nach Production macht nur der Maintainer.
-- **Production belegt (22.12.):** `scripts/pruefe-cloudkit-schema.py --environment production` meldet „Schema stimmt überein“ (`CD_Product` 26 Felder, mit den Katalog-Beitragsfeldern).
+- **Production belegt (22.12.):** `scripts/pruefe-cloudkit-schema.py --environment production` meldet „Schema stimmt überein“ (`CD_Product` 26 Felder, mit den Katalog-Beitragsfeldern). Auch `CatalogSubmission` und `CatalogEntry` stehen in Production (nur lesend per `cktool export-schema`); Rollen und Zwei-Konten-Test bleiben ungeprüft.
+- **Build 0.1.0 (5):** am 22.12. archiviert und als Probeexport geprüft, noch nicht hochgeladen (Upload-Freigabe fehlt).
 - **Noch unbelegt:** ein echter Abgleich zwischen Geräten (Spike S1). Das Schema ist per Export geprüft, nicht das Zusammenspiel der Spiegelung damit.
 
 ## Nächste Schritte (Reihenfolge)
