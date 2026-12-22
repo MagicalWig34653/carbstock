@@ -63,14 +63,14 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["UI-Testgel"].waitForExistence(timeout: 5), "Bestand: das neue Produkt fehlt in der Liste")
         shot(app, "01-bestand-3-nachher", dark: dark)
 
-        // „Archivieren“ eines Produkts ohne Buchungen löscht es. Dann ist wieder nichts da: der Leerzustand kommt zurück.
+        // Ein Produkt ohne Buchungen wird gelöscht. Dann ist wieder nichts da: der Leerzustand kommt zurück.
         // (Mit Buchungen bliebe es archiviert im Filter „Archiv“; das ist kein Leerzustand und hier nicht Thema.)
         app.staticTexts["UI-Testgel"].tap()
-        let archive = app.buttons["Archivieren"]
-        XCTAssertTrue(archive.waitForExistence(timeout: 5), "Detail: Archivieren fehlt")
-        archive.tap()
+        let delete = app.buttons["Löschen"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "Detail: Löschen fehlt")
+        delete.tap()
         // Der Bestätigungsdialog erscheint als Popover über dem Formular; sein Knopf heißt wie der darunter.
-        let confirm = app.popovers.buttons["Archivieren"]
+        let confirm = app.popovers.buttons["Endgültig löschen"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Bestätigungsdialog erscheint nicht")
         shot(app, "01-bestand-4-bestaetigen", dark: dark)
         confirm.tap()
