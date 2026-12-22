@@ -23,6 +23,7 @@ struct ProductDetailView: View {
         let ledger = service.ledger()
         let summary = service.summary(of: product, ledger: ledger)
         let batches = sortedBatches()
+        let booked = service.hasBookings(product)
         List {
             Section("Bestand") {
                 LabeledContent("Summe") {
@@ -98,8 +99,10 @@ struct ProductDetailView: View {
             Section {
                 if product.isArchived {
                     Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { run { try service.restore(product) } }
-                } else {
+                } else if booked {
                     Button("Archivieren", systemImage: "archivebox", role: .destructive) { confirmArchive = true }
+                } else {
+                    Button("Löschen", systemImage: "trash", role: .destructive) { confirmArchive = true }
                 }
             }
         }
@@ -119,13 +122,15 @@ struct ProductDetailView: View {
         }
         .sheet(isPresented: $addingBatch) { AddBatchView(product: product) }
         .sheet(item: $bookingBatch) { BookingSheet(batch: $0, product: product) }
-        .confirmationDialog("Produkt archivieren?", isPresented: $confirmArchive, titleVisibility: .visible) {
-            Button("Archivieren", role: .destructive) {
+        .confirmationDialog(booked ? "Produkt archivieren?" : "Produkt endgültig löschen?",
+                            isPresented: $confirmArchive, titleVisibility: .visible) {
+            Button(booked ? "Archivieren" : "Endgültig löschen", role: .destructive) {
                 run { try service.remove(product) }
                 dismiss()
             }
         } message: {
-            Text("Buchungen bleiben erhalten. Im Filter „Archiv“ lässt sich das Produkt wiederherstellen.")
+            Text(booked ? "Buchungen bleiben erhalten. Im Filter „Archiv“ lässt sich das Produkt wiederherstellen."
+                        : "Für dieses Produkt wurde nie etwas gebucht. Es wird gelöscht und lässt sich nicht wiederherstellen.")
         }
     }
 
@@ -170,6 +175,9 @@ private struct BatchRow: View {
                     }
                     if batch.isArchived { Label("Archiviert", systemImage: "archivebox").font(.footnote).foregroundStyle(.secondary) }
                 }
+                // The whole row books, not only the text.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint("Öffnet die Buchung für diese Charge")
@@ -188,11 +196,13 @@ struct AddBatchView: View {
     @Environment(\.dismiss) private var dismiss
     let product: Product
     @State private var input = BatchInput()
+    @State private var failed = false
 
     var body: some View {
         NavigationStack {
             Form {
                 BatchFieldsSection(input: $input, unit: product.baseUnit)
+                if failed { Text("Die Charge konnte nicht gesichert werden.").foregroundStyle(.red) }
             }
             .keyboardDoneToolbar()
             .navigationTitle("Charge hinzufügen")
@@ -201,11 +211,12 @@ struct AddBatchView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern") {
-                        if (try? InventoryService(context: context).addBatch(
-                            to: product, quantity: input.quantity ?? 0, totalPriceCents: input.priceCents,
-                            purchaseDay: input.purchaseDay, expiry: input.expiryDay, source: input.source)) != nil {
+                        do {
+                            try InventoryService(context: context).addBatch(
+                                to: product, quantity: input.quantity ?? 0, totalPriceCents: input.priceCents,
+                                purchaseDay: input.purchaseDay, expiry: input.expiryDay, source: input.source)
                             dismiss()
-                        }
+                        } catch { failed = true }
                     }
                     .disabled((input.quantity ?? 0) <= 0)
                 }
@@ -236,8 +247,13 @@ struct BookingSheet: View {
     let product: Product
     @State private var kind: Kind = .consume
     @State private var quantity = 1
+    @State private var failed = false
+
+    private var isOutflow: Bool { kind == .consume || kind == .discard || kind == .adjustDown }
 
     var body: some View {
+        let available = max(0, InventoryService(context: context).stock(of: batch))
+        let tooMuch = isOutflow && quantity > available
         NavigationStack {
             Form {
                 Picker("Art", selection: $kind) {
@@ -246,12 +262,17 @@ struct BookingSheet: View {
                 Stepper(value: $quantity, in: 1...100_000) {
                     Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
                 }
+                if tooMuch {
+                    HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
+                              systemImage: "exclamationmark.circle")
+                }
+                if failed { Text("Das Buchen hat nicht geklappt. Bitte versuche es noch einmal.").foregroundStyle(.red) }
             }
             .navigationTitle("Buchen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Buchen") { book() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Buchen") { book() }.disabled(tooMuch) }
             }
         }
         .presentationDetents([.medium])
@@ -268,6 +289,6 @@ struct BookingSheet: View {
             case .adjustUp: try service.adjust(by: quantity, on: batch)
             }
             dismiss()
-        } catch {}
+        } catch { failed = true }
     }
 }

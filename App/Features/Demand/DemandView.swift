@@ -125,11 +125,12 @@ struct DemandView: View {
 
     private func lossSection(_ sim: SimulationResult) -> some View {
         let names = batchNames()
+        let units = batchUnits()
         return Section {
             ForEach(sim.losses, id: \.batchID) { loss in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(names[loss.batchID] ?? "Charge").font(.body)
-                    Text("\(loss.lostQuantity) Stück · \(Fmt.grams(loss.lostCarbsG)) Carbs laufen am \(Fmt.date(loss.expiry)) unverbraucht ab")
+                    Text(DemandScreen.lossText(quantity: loss.lostQuantity, unit: units[loss.batchID] ?? .piece, carbsG: loss.lostCarbsG, expiry: loss.expiry))
                         .font(.footnote).foregroundStyle(Color.warning)
                 }
                 .accessibilityElement(children: .combine)
@@ -170,6 +171,12 @@ struct DemandView: View {
         }
     }
 
+    private func batchUnits() -> [UUID: BaseUnit] {
+        var out: [UUID: BaseUnit] = [:]
+        for p in products { for b in p.batches ?? [] { out[b.id] = p.baseUnit } }
+        return out
+    }
+
     private func batchNames() -> [UUID: String] {
         var out: [UUID: String] = [:]
         for p in products { for b in p.batches ?? [] { out[b.id] = p.displayName } }
@@ -208,6 +215,10 @@ struct WindowRow: View {
 
 /// Wann das Bedarf-Tab die Prognose zeigt (reine Logik, getestet).
 enum DemandScreen {
+    static func lossText(quantity: Int, unit: BaseUnit, carbsG: Double, expiry: CalendarDay) -> String {
+        "\(Fmt.quantity(quantity, unit: unit)) · \(Fmt.grams(carbsG)) Carbs laufen am \(Fmt.date(expiry)) unverbraucht ab"
+    }
+
     /// Ohne Bedarf und ohne nutzbaren Vorrat gibt es nichts zu rechnen: dann nur der Leerzustand, keine Zeilen aus Nullen.
     static func showsForecast(_ report: ForecastReport) -> Bool {
         report.windows.contains { $0.demandG > 0 || $0.usableStockG > 0 }

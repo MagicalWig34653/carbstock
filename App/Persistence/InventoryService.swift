@@ -118,6 +118,7 @@ final class InventoryService {
         case .return: delta = quantity
         default: throw Failure.wrongMovementType
         }
+        try requireStock(for: delta, on: batch)
         let movement = insertMovement(type, delta: delta, on: batch, note: note)
         try context.save()
         return movement
@@ -127,9 +128,17 @@ final class InventoryService {
     @discardableResult
     func adjust(by delta: Int, on batch: Batch, note: String? = nil) throws -> StockMovement {
         guard delta != 0 else { throw Failure.quantityNotPositive }
+        try requireStock(for: delta, on: batch)
         let movement = insertMovement(.adjust, delta: delta, on: batch, note: note)
         try context.save()
         return movement
+    }
+
+    /// A booking never takes out more than the batch holds; negative stock stays a sync conflict only (TV-8).
+    private func requireStock(for delta: Int, on batch: Batch) throws {
+        guard delta < 0 else { return }
+        let shortfall = -delta - max(0, stock(of: batch))
+        if shortfall > 0 { throw Failure.insufficientStock(shortfall: shortfall) }
     }
 
     /// "Korrektur buchen" for a negative batch: an adjust that brings it back to 0.
@@ -234,8 +243,11 @@ final class InventoryService {
     func dispose(_ batch: Batch) throws -> StockMovement? {
         let remaining = stock(of: batch)
         guard remaining > 0 else { return nil }
-        let key = IdempotencyKey.expire(batchID: batch.id)
-        if let existing = (batch.movements ?? []).first(where: { $0.idempotencyKey == key }) { return existing }
+        // Stock can come back after a disposal (correction, inflow). The next disposal needs its own key, otherwise
+        // nothing is booked. Two devices in the same state derive the same key.
+        let base = IdempotencyKey.expire(batchID: batch.id)
+        let disposals = Set((batch.movements ?? []).compactMap(\.idempotencyKey).filter { $0.hasPrefix(base) }).count
+        let key = disposals == 0 ? base : "\(base):\(disposals)"
         let movement = insertMovement(.expire, delta: -remaining, on: batch, note: nil)
         movement.idempotencyKey = key
         try context.save()
@@ -260,11 +272,14 @@ final class InventoryService {
 
     enum RemovalResult: Equatable { case archived, deleted }
 
+    func hasBookings(_ product: Product) -> Bool {
+        (product.batches ?? []).contains { !($0.movements ?? []).isEmpty }
+    }
+
     /// "Delete" = archive when movements exist; hard delete only for something never booked.
     @discardableResult
     func remove(_ product: Product) throws -> RemovalResult {
-        let booked = (product.batches ?? []).contains { !($0.movements ?? []).isEmpty }
-        if booked {
+        if hasBookings(product) {
             product.isArchived = true
             product.updatedAt = now()
             try context.save()

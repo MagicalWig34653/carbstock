@@ -4,3 +4,15 @@
 - Entscheidung: `ProductBarcodeSection` färbt den Knopf „Im Katalog und bei Open Food Facts nachschlagen“ per `foregroundStyle` selbst: aktiv `.tint` (orange), deaktiviert `tertiaryLabel`. Text und Symbol folgen demselben Zustand (`canLookUp`).
 - Grund: Das System ließ den deaktivierten Knopf mit Schriftfarbe und orangenem Symbol stehen, er wirkte antippbar.
 - Prüfung: `DisabledLookupButtonUITests` misst die Pixel des Knopfs in der laufenden App (hell und dunkel, ohne Barcode, beim Laden); der aktive Knopf ist die Gegenprobe.
+
+## 2026-12-22: Lokale Buchungen machen eine Charge nie negativ
+- Entscheidung: `InventoryService.book` und `adjust` lehnen Abgänge über den Chargenbestand hinaus mit `insufficientStock` ab; das Buchen-Fenster sperrt den Knopf und nennt den Bestand.
+- Grund: Über das Buchen-Fenster ließ sich negativer Bestand erzeugen. Negativ darf er nur durch zwei Geräte werden (TV-8).
+
+## 2026-12-22: Erneutes Entsorgen bekommt einen neuen Schlüssel
+- Entscheidung: Buchungsschlüssel `expire:<Charge>`, danach `expire:<Charge>:<n>`.
+- Grund: Nach einer Korrektur tat „Entsorgen“ nichts, weil der alte Schlüssel schon vergeben war. Bestehende Buchungen bleiben unverändert.
+
+## 2026-12-22: Angaben zur ersten Charge ohne Menge halten das Speichern an
+- Entscheidung: Preis, MHD oder Quelle ohne Menge zeigt „Noch nötig“ statt die Angaben zu verwerfen.
+- Grund: Die Eingaben gingen ohne Hinweis verloren.

@@ -102,7 +102,9 @@ import Testing
         let p = try gel()
         let b = try service.addBatch(to: p, quantity: 1)
         try service.book(.consume, quantity: 1, on: b)
-        try service.book(.consume, quantity: 1, on: b)
+        // Only a second device can overdraw a batch (sync conflict, TV-8); a local booking is refused.
+        context.insert(StockMovement(batch: b, type: .consume, delta: -1))
+        try context.save()
         #expect(service.stock(of: b) == -1)
         #expect(service.summary(of: p).isConflict)
         try service.correctNegative(b)

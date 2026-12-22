@@ -1,6 +1,6 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 29.11.2026
+**Stand:** 22.12.2026
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
 ## Was steht (main)
@@ -40,6 +40,11 @@ Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderu
 
 Bekannte Verhaltensdetails: ±-Schnellbuchung bucht nicht, wenn nur abgelaufener Bestand da ist (Meldung in der Liste); Abgang über mehrere Chargen meldet `insufficientStock` statt negativ zu buchen. Negativer Bestand entsteht damit nur noch durch Sync-Überschneidung (TV-8) und wird als Konflikt angezeigt.
 Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meldung → Tab „Zuerst“ ohne UI-Test.
+
+## Pflege-Runde 22.12.2026
+- Behoben, je mit Test (`CareRoundTests`, `CareRoundUITests` hell/dunkel): Buchen über den Chargenbestand hinaus; „Entsorgen“ ohne Wirkung nach einer Korrektur; Verlust in „Stück“ statt g/ml; Erinnerungen nicht neu geplant nach Archivieren/Umbenennen; Lösch-Frage versprach Wiederherstellen; Angaben zur ersten Charge ohne Menge gingen verloren; Speicherfehler beim Buchen und Charge-Anlegen blieben stumm.
+- Offene Aufräumkarten: DEBUG-Schema-Werkzeug entfernen (der Weg ist `cktool`); Doppelungen zusammenlegen (Produktliste, Euro→Cent, FEFO-Vergleich); ungenutzten Code entfernen.
+- Offene kleine Verbesserungen: Grammmengen beim Buchen eintippen; Produktformular nicht wegwischbar; Packliste mit Einheit und erhaltener Aufteilung bei „Neu berechnen“.
 
 ## Gemeinsamer Produktkatalog (Stufe 1 und 2, 02.12.2026, nur Development)
 - Entscheidung Lino 02.12.: erlauben, vor der Veröffentlichung durch Maintainer oder Claude-Agent prüfen. Regel in `CLAUDE.md`.
@@ -97,7 +102,7 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
   ```
 - **Herkunft der Felder:** Abbildung Core Data → CloudKit nach Apple („Reading CloudKit Records for Core Data“); `CloudKitSchemaFileTests` hält die Datei feld- und typgenau am SwiftData-Modell. Bei Modelländerungen (nur additiv): Datei ergänzen, Test grün, neu importieren.
 - **Ab jetzt endgültig:** In Production lassen sich Satztypen und Felder nicht mehr umbenennen oder löschen. Neue Felder nur additiv: Modell, `schema.ckdb`, Import nach Development, Prüfung; den Deploy nach Production macht nur der Maintainer.
-- **Offen für Production (04.12.):** `CD_Product.CD_catalogContributedAt`, `CD_catalogContributedValues`, `CD_catalogContributedValues_ckAsset` stehen nur in Development; vor einem TestFlight-/App-Store-Build mit diesem Stand deployt Lino das Schema.
+- **Production belegt (22.12.):** `scripts/pruefe-cloudkit-schema.py --environment production` meldet „Schema stimmt überein“ (`CD_Product` 26 Felder, mit den Katalog-Beitragsfeldern).
 - **Noch unbelegt:** ein echter Abgleich zwischen Geräten (Spike S1). Das Schema ist per Export geprüft, nicht das Zusammenspiel der Spiegelung damit.
 
 ## Nächste Schritte (Reihenfolge)

@@ -127,7 +127,7 @@ enum InventoryList {
 /// Input of "Produkt anlegen" (spec 4.1) with its validation.
 struct ProductDraft: Equatable, Sendable {
     enum Problem: Error, Hashable, Sendable {
-        case nameMissing, carbsNotPositive, portionNotPositive, quantityNegative, priceNegative
+        case nameMissing, carbsNotPositive, portionNotPositive, quantityNegative, priceNegative, quantityMissing
         case barcodeInvalid(Barcode.Failure)
         var message: String {
             switch self {
@@ -136,6 +136,7 @@ struct ProductDraft: Equatable, Sendable {
             case .portionNotPositive: "Die Portionsgröße muss größer als 0 sein."
             case .quantityNegative: "Die Menge darf nicht negativ sein."
             case .priceNegative: "Der Preis darf nicht negativ sein."
+            case .quantityMissing: "Bitte die Menge der ersten Charge eingeben, sonst gehen Preis, MHD und Quelle verloren."
             case .barcodeInvalid(let reason): reason.message
             }
         }
@@ -168,6 +169,8 @@ struct ProductDraft: Equatable, Sendable {
         if !(effectivePortion > 0) { list.append(.portionNotPositive) }
         if quantity < 0 { list.append(.quantityNegative) }
         if let p = totalPriceCents, p < 0 { list.append(.priceNegative) }
+        let hasBatchDetails = totalPriceCents != nil || expiry != nil || !source.trimmingCharacters(in: .whitespaces).isEmpty
+        if quantity == 0, hasBatchDetails { list.append(.quantityMissing) }
         do { _ = try InventoryService.normalisedBarcode(barcode) } catch { list.append(.barcodeInvalid(error)) }
         return list
     }

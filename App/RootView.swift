@@ -42,11 +42,15 @@ struct RootView: View {
         return args.contains("-CarbStockInMemory") || args.contains("-CarbStockSampleData")
     }
 
-    /// Changes whenever a movement or a batch's expiry/archive state changes.
-    private var changeToken: Int {
+    /// Changes whenever a movement, a batch's expiry/archive state or the product's name/archive state changes.
+    private var changeToken: Int { Self.reminderToken(movementCount: movements.count, batches: batches) }
+
+    static func reminderToken(movementCount: Int, batches: [Batch]) -> Int {
         var h = Hasher()
-        h.combine(movements.count)
-        for b in batches { h.combine(b.id); h.combine(b.expiryDay); h.combine(b.isArchived) }
+        h.combine(movementCount)
+        for b in batches { h.combine(b.id); h.combine(b.expiryDay); h.combine(b.isArchived)
+            // Reminders name the product and skip archived ones.
+            h.combine(b.product?.name); h.combine(b.product?.isArchived) }
         return h.finalize()
     }
 }
