@@ -31,7 +31,7 @@ struct PackListsView: View {
                 ContentUnavailableView {
                     FoilEmptyLabel("Keine Packlisten")
                 } description: {
-                    Text("Aus einer Session oder einem freien Ziel (z. B. 300 g Carbs) berechnet die App, was du einpackst.")
+                    Text("Aus einer Session oder einem freien Ziel (z. B. 300 g Carbs) berechnet die App, was du einpackst.").font(.foil(.subheadline))
                 } actions: {
                     Button("Packliste anlegen") { adding = true }.buttonStyle(.foilPrimary)
                 }
@@ -41,7 +41,7 @@ struct PackListsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(list.title)
                         Text("\(stateTitle(list.stateRaw)) · Ziel \(Fmt.grams(list.targetCarbsG))")
-                            .font(.foil(.footnote)).foregroundStyle(.secondary)
+                            .font(.foil(.footnote)).foregroundStyle(Color.muted)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -106,7 +106,7 @@ struct PackListFormView: View {
                     .pickerStyle(.segmented)
                     if fromSession {
                         if upcoming.isEmpty {
-                            Text("Keine geplante Session in der Zukunft. Lege eine an oder wähle „Freies Ziel“.").font(.foil(.footnote)).foregroundStyle(.secondary)
+                            Text("Keine geplante Session in der Zukunft. Lege eine an oder wähle „Freies Ziel“.").font(.foil(.footnote)).foregroundStyle(Color.muted)
                         } else {
                             Picker("Session", selection: $chosen) {
                                 ForEach(upcoming) { s in
@@ -120,14 +120,14 @@ struct PackListFormView: View {
                     } else {
                         Stepper(value: $freeTarget, in: 50...3000, step: 50) {
                             LabeledContent("Ziel", value: Fmt.grams(Double(freeTarget)))
-                        }
+                        }.foilControl()
                     }
-                    TextField("Name der Packliste", text: $draft.title)
+                    TextField("Name der Packliste", text: $draft.title).seamField()
                 }
                 FoilSection {
                     Stepper(value: $draft.reservePercent, in: 0...50, step: 5) {
                         LabeledContent("Reserve", value: "\(draft.reservePercent) %")
-                    }
+                    }.foilControl()
                     LabeledContent("Ziel inkl. Reserve", value: Fmt.grams(current.targetG)).fontWeight(.semibold)
                 } header: { SectionTitle("Menge") } footer: {
                     Text("Die Reserve ist ein Puffer obendrauf, kein Rat zur Ernährung. 0 % ist möglich.")
@@ -138,7 +138,7 @@ struct PackListFormView: View {
                         ForEach([ProductCategory.gel, .drink, .bar, .jelly], id: \.self) { c in
                             Stepper(value: shareBinding(c), in: 0...100, step: 10) {
                                 LabeledContent(c.title, value: "\(draft.sharesPercent[c] ?? 0) %")
-                            }
+                            }.foilControl()
                         }
                     }
                 } footer: {
@@ -146,7 +146,7 @@ struct PackListFormView: View {
                 }
                 FoilSection("Vorschau") {
                     if plan.items.isEmpty {
-                        Text("Kein nutzbarer Bestand für diese Menge.").foregroundStyle(.secondary)
+                        Text("Kein nutzbarer Bestand für diese Menge.").foregroundStyle(Color.muted)
                     }
                     ForEach(Array(plan.items.enumerated()), id: \.offset) { _, i in
                         LabeledContent("\(i.units) × \(names[i.productID] ?? "Produkt")", value: Fmt.grams(i.carbsG))
@@ -199,6 +199,7 @@ struct PackListFormView: View {
 }
 
 struct PackListDetailView: View {
+    @Environment(\.foilShelf) private var shelf
     let list: PackList
     @Environment(\.modelContext) private var context
     // Observed: ticks and put-backs are movements, the list must follow them.
@@ -232,7 +233,7 @@ struct PackListDetailView: View {
                 }
             }
             FoilSection {
-                if items.isEmpty { Text("Kein nutzbarer Bestand für diese Liste.").foregroundStyle(.secondary) }
+                if items.isEmpty { Text("Kein nutzbarer Bestand für diese Liste.").foregroundStyle(Color.muted) }
                 ForEach(items) { item in
                     let s = service.state(of: item, ledger: ledger)
                     let expiry = item.batchID.flatMap { expiries[$0] ?? nil }.flatMap(CalendarDay.init(isoString:))
@@ -248,9 +249,9 @@ struct PackListDetailView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.productID.flatMap { names[$0] } ?? "Produkt")
                             Text("\(item.plannedQuantity.formatted()) · \(Fmt.grams(item.plannedCarbsG))" + (expiry.map { " · MHD \(Fmt.date($0))" } ?? ""))
-                                .font(.foil(.footnote)).foregroundStyle(.secondary)
+                                .font(.foil(.footnote)).foregroundStyle(Color.muted)
                             if s.returnedQuantity > 0 {
-                                Text("\(s.returnedQuantity) zurückgelegt · verbraucht \(s.netConsumed)").font(.foil(.caption)).foregroundStyle(.secondary)
+                                Text("\(s.returnedQuantity) zurückgelegt · verbraucht \(s.netConsumed)").font(.foil(.caption)).foregroundStyle(Color.muted)
                             }
                         }
                         Spacer()
@@ -292,7 +293,7 @@ struct PackListDetailView: View {
             let product = products.first { $0.id == item.productID }
             let count = product?.baseUnit == .piece ? max(1, item.plannedQuantity) : 1
             return (0..<count).map { n in
-                JerseyPockets.Unit(id: "\(item.id.uuidString)-\(n)", color: product?.foilColor ?? .orange,
+                JerseyPockets.Unit(id: "\(item.id.uuidString)-\(n)", color: shelf.foil(product?.id),
                                    carbsG: item.plannedCarbsG / Double(count))
             }
         }
@@ -325,7 +326,7 @@ struct PutBackSheet: View {
                 FoilSection {
                     Stepper(value: $quantity, in: 1...max(1, s.returnable)) {
                         LabeledContent("Zurücklegen", value: "\(quantity)")
-                    }
+                    }.foilControl()
                 } header: { SectionTitle(name) } footer: {
                     Text("Gepackt: \(s.packedQuantity). Es kommen bis zu \(s.returnable) in den Bestand zurück; der Verbrauch wird netto gerechnet.")
                 }

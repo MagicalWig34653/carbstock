@@ -49,7 +49,7 @@ struct ActivitiesView: View {
                     }
                 }
                 .disabled(loading || !source.isAvailable)
-                if let message { Text(message).font(.foil(.footnote)).foregroundStyle(.secondary) }
+                if let message { Text(message).font(.foil(.footnote)).foregroundStyle(Color.muted) }
             } footer: {
                 Text("CarbStock liest nur deine Radfahrten der letzten \(ActivityService.lookbackDays) Tage (Beginn und Dauer), schreibt nichts nach Health und speichert nichts in iCloud. Der Stand gilt für dieses Gerät: Fahrten von einem anderen Gerät erscheinen erst, wenn Health sie abgeglichen hat.")
             }
@@ -85,7 +85,7 @@ struct ActivitiesView: View {
                     ContentUnavailableView {
                         FoilEmptyLabel("Noch keine Fahrten")
                     } description: {
-                        Text("Lies deine Radfahrten aus Apple Health ein. Geplant wird weiter von Hand: Health kennt nur absolvierte Fahrten.")
+                        Text("Lies deine Radfahrten aus Apple Health ein. Geplant wird weiter von Hand: Health kennt nur absolvierte Fahrten.").font(.foil(.subheadline))
                     }
                 }
                 ForEach(grouping.groups.reversed()) { group in
@@ -149,11 +149,11 @@ private struct GroupRow: View {
                 Image(systemName: "bicycle").foregroundStyle(.tint).accessibilityHidden(true)
                 Text(a.title ?? "Radfahrt").strikethrough(a.isIgnored)
                 Spacer()
-                if a.isIgnored { Label("Ausgeblendet", systemImage: "eye.slash").font(.foil(.caption)).foregroundStyle(.secondary) }
+                if a.isIgnored { Label("Ausgeblendet", systemImage: "eye.slash").font(.foil(.caption)).foregroundStyle(Color.muted) }
             }
-            Text(a.summary).font(.foil(.footnote)).foregroundStyle(.secondary)
+            Text(a.summary).font(.foil(.footnote)).foregroundStyle(Color.muted)
             if group.members.count > 1 {
-                Text("\(group.members.count) Einträge zusammengefasst, zählt einmal").font(.foil(.caption)).foregroundStyle(.secondary)
+                Text("\(group.members.count) Einträge zusammengefasst, zählt einmal").font(.foil(.caption)).foregroundStyle(Color.muted)
             }
         }
         .accessibilityElement(children: .combine)
@@ -170,7 +170,7 @@ private struct SuggestionRow: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(session.type.title) am \(Fmt.date(session.day)), \(Fmt.duration(minutes: session.durationMinutes)) geplant")
             Text("Gefahren: \(activity.summary)" + (difference == 0 ? "" : " (\(difference > 0 ? "+" : "−")\(abs(difference)) min)"))
-                .font(.foil(.footnote)).foregroundStyle(.secondary)
+                .font(.foil(.footnote)).foregroundStyle(Color.muted)
             HStack {
                 Button("Erledigt", systemImage: "checkmark", action: accept).buttonStyle(FoilButtonStyle(small: true))
                 Button("Nein", action: dismiss).buttonStyle(FoilButtonStyle(kind: .secondary, small: true))

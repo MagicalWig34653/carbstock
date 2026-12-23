@@ -80,11 +80,11 @@ struct ProductFormView: View {
                 owners: InventoryService(context: context).barcodeOwners(barcode, except: nil).map(\.displayName),
                 baseUnit: baseUnit, apply: apply)
             FoilSection("Produkt") {
-                TextField("Name (Pflicht)", text: $name).seamField()
+                TextField("Name (Pflicht)", text: $name).seamField(missing: name.isEmpty)
                 TextField("Marke (optional)", text: $brand).seamField()
                 TextField("Geschmack (optional)", text: $flavor).seamField()
                 Picker("Kategorie", selection: $category) {
-                    ForEach(ProductCategory.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 if category == .gel {
                     Toggle("Mit Koffein", isOn: $hasCaffeine)
@@ -95,16 +95,16 @@ struct ProductFormView: View {
                 }
                 if baseUnit == .gram {
                     LabeledContent("Portionsgröße (g)") {
-                        TextField("z. B. 40", value: $portion, format: .number)
+                        TextField("z. B. 40", value: $portion, format: .number).seamField()
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     }
                 }
                 LabeledContent(baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)") {
-                    TextField("z. B. 25", value: $carbs, format: .number)
+                    TextField("z. B. 25", value: $carbs, format: .number).seamField()
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
                 LabeledContent("Fruktose je 1 Glukose") {
-                    TextField("optional, z. B. 0,8", value: $ratio, format: .number)
+                    TextField("optional, z. B. 0,8", value: $ratio, format: .number).seamField()
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
             }

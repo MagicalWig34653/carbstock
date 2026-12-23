@@ -20,7 +20,7 @@ struct CarbRatesView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         RateStepperRow(type: type, value: Binding(get: { current }, set: { set($0, type) }))
                         HStack {
-                            Text(hint(builtIn)).font(.foil(.footnote)).foregroundStyle(.secondary)
+                            Text(hint(builtIn)).font(.foil(.footnote)).foregroundStyle(Color.muted)
                             Spacer()
                             if userRates[type] != nil {
                                 Button("Zurücksetzen") { reset(type) }.font(.foil(.footnote)).buttonStyle(.borderless)

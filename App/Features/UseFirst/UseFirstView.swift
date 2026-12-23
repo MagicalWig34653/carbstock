@@ -23,6 +23,7 @@ struct UseFirstSections: Equatable {
 }
 
 struct UseFirstView: View {
+    @Environment(\.foilShelf) private var shelf
     @Environment(\.modelContext) private var context
     // Observing these makes the list refresh after every booking or batch change.
     @Query private var products: [Product]
@@ -41,7 +42,7 @@ struct UseFirstView: View {
         NavigationStack {
             Group {
                 if entries.isEmpty {
-                    ContentUnavailableView { FoilEmptyLabel("Nichts zu verbrauchen") } description: { Text("Es gibt keine Charge mit Restmenge.") }
+                    ContentUnavailableView { FoilEmptyLabel("Nichts zu verbrauchen") } description: { Text("Es gibt keine Charge mit Restmenge.").font(.foil(.subheadline)) }
                 } else {
                     List {
                         if sections.attentionCount > 0 { banner(sections) }
@@ -88,7 +89,7 @@ struct UseFirstView: View {
         let batch = products.lazy.flatMap { $0.batches ?? [] }.first { $0.id == e.batch.id }
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                FoilMark(color: e.product.foilColor, faded: e.status == .expired)
+                FoilMark(color: shelf.foil(e.product.id), fade: badge.fade)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(e.product.displayName).font(.foil(.headline))
                     Text("\(Fmt.quantity(e.remainingQuantity, unit: e.product.baseUnit)) · \(Fmt.grams(e.carbsG)) Carbs")
@@ -123,7 +124,7 @@ struct UseFirstView: View {
     }
 
     private func dispose(_ batch: Batch) {
-        crushedColor = batch.product?.foilColor ?? .orange
+        crushedColor = shelf.foil(batch.product?.id)
         do { try service.dispose(batch); errorText = nil; crushed += 1 } catch { errorText = "Entsorgen fehlgeschlagen." }
     }
 

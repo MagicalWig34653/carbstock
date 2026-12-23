@@ -44,7 +44,7 @@ struct TrainingView: View {
                         ContentUnavailableView {
                             FoilEmptyLabel("Noch keine Sessions")
                         } description: {
-                            Text("Trag Fahrten ein oder lege eine Wochenvorlage an, damit die Prognose den Bedarf kennt.")
+                            Text("Trag Fahrten ein oder lege eine Wochenvorlage an, damit die Prognose den Bedarf kennt.").font(.foil(.subheadline))
                         } actions: {
                             Button("Session anlegen") { adding = true }.buttonStyle(.foilPrimary)
                         }
@@ -128,7 +128,7 @@ struct SessionRow: View {
                 Text(model.title ?? info.type.title).font(.foil(.body)).strikethrough(info.status == .skipped)
                 Text("\(Fmt.weekdayDate(info.day)) · \(Fmt.duration(minutes: info.durationMinutes)) · \(rate) g/h"
                      + (info.carbsPerHourOverride != nil ? " (eigener Wert)" : ""))
-                    .font(.foil(.footnote)).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
@@ -160,20 +160,20 @@ struct SessionFormView: View {
         NavigationStack {
             Form {
                 FoilSection {
-                    DatePicker("Tag", selection: dayBinding, displayedComponents: .date)
+                    DatePicker("Tag", selection: dayBinding, displayedComponents: .date).foilControl()
                     Picker("Art", selection: $draft.type) {
                         ForEach(SessionType.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     Stepper(value: $draft.durationMinutes, in: TrainingLimits.durationMinutes, step: 15) {
                         LabeledContent("Dauer", value: Fmt.duration(minutes: draft.durationMinutes))
-                    }
+                    }.foilControl()
                 }
                 FoilSection {
                     Toggle("Eigener Wert für diese Session", isOn: $customRate)
                     if customRate {
                         Stepper(value: rateBinding(userRates), in: TrainingLimits.carbsPerHour) {
                             LabeledContent("Carbs pro Stunde", value: "\(draft.carbsPerHourOverride ?? 0) g/h")
-                        }
+                        }.foilControl()
                     } else {
                         LabeledContent("Carbs pro Stunde", value: "\(DemandCalculator.carbsPerHour(type: draft.type, userRates: userRates)) g/h")
                     }
@@ -183,8 +183,8 @@ struct SessionFormView: View {
                     Text("Der Wert der Art lässt sich unter „Carbs pro Stunde“ ändern. Ein eigener Wert gilt nur für diese Session.")
                 }
                 FoilSection("Notiz") {
-                    TextField("Titel (z. B. So-Langfahrt)", text: $draft.title)
-                    TextField("Notiz", text: $draft.note, axis: .vertical)
+                    TextField("Titel (z. B. So-Langfahrt)", text: $draft.title).seamField()
+                    TextField("Notiz", text: $draft.note, axis: .vertical).seamField()
                 }
                 if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }

@@ -17,6 +17,8 @@ struct InventoryListView: View {
     @State private var scannedProduct: Product?
     @State private var openedProduct: Product?
     @Namespace private var zoom
+    @Namespace private var chipSpace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let service = InventoryService(context: context)
@@ -32,17 +34,21 @@ struct InventoryListView: View {
                     ContentUnavailableView {
                         FoilEmptyLabel("Noch kein Vorrat")
                     } description: {
-                        Text("Lege dein erstes Gel, Pulver oder deinen ersten Riegel an.")
+                        Text("Lege dein erstes Gel, Pulver oder deinen ersten Riegel an.").font(.foil(.subheadline))
                     } actions: {
                         Button("Produkt anlegen") { showingForm = true }.buttonStyle(.foilPrimary)
                     }
                 case .noSearchResults:
-                    ContentUnavailableView.search(text: filter.search)
+                    ContentUnavailableView {
+                        FoilEmptyLabel("Keine Treffer für „\(filter.search)“")
+                    } description: {
+                        Text("Prüfe die Schreibweise, die Kategorie oben oder such etwas anderes.").font(.foil(.subheadline))
+                    }
                 case .allArchived:
                     ContentUnavailableView {
                         FoilEmptyLabel("Alle Produkte archiviert")
                     } description: {
-                        Text("Archivierte Produkte stehen im Archiv und lassen sich wiederherstellen.")
+                        Text("Archivierte Produkte stehen im Archiv und lassen sich wiederherstellen.").font(.foil(.subheadline))
                     } actions: {
                         Button("Archiv anzeigen") { filter.mode = .archive }.buttonStyle(.foilPrimary)
                     }
@@ -50,17 +56,16 @@ struct InventoryListView: View {
                     ContentUnavailableView {
                         FoilEmptyLabel("Keine passenden Produkte")
                     } description: {
-                        Text("Der gewählte Filter blendet gerade alles aus.")
+                        Text("Der gewählte Filter blendet gerade alles aus.").font(.foil(.subheadline))
                     } actions: {
                         Button("Filter zurücksetzen") { filter.category = nil; filter.mode = .all }
                             .buttonStyle(.foilPrimary)
                     }
                 case nil:
                     List {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading) {
                             Text("\(CountText.products(visible.count)) mit \(Fmt.grams(visible.reduce(0) { $0 + $1.carbsTotalG })) Carbs")
                                 .foregroundStyle(Color.muted)
-                            categoryChips
                         }
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -77,7 +82,8 @@ struct InventoryListView: View {
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(RoundedRectangle(cornerRadius: 18).fill(Color.panel)
                                     .padding(.horizontal, 12).padding(.vertical, 4))
-                                .listRowInsets(EdgeInsets(top: 14, leading: 24, bottom: 14, trailing: 24))
+                                .listRowInsets(EdgeInsets(top: 14, leading: 24, bottom: 14, trailing: 20))
+                                .navigationLinkIndicatorVisibility(.hidden)
                                 .swipeActions(edge: .trailing) {
                                     Button("−1", systemImage: "minus.circle") { step(-1, product, service) }.tint(Color.actionFill)
                                 }
@@ -88,6 +94,12 @@ struct InventoryListView: View {
                         }
                     }
                     .listStyle(.plain)
+                    .animation(.spring(duration: 0.34), value: visible.map(\.id))
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if InventoryList.emptyState(filter, in: summaries.map(\.1), today: today) != .noStock {
+                    categoryChips.padding(.horizontal, 16).padding(.vertical, 6).background(Color.ground, ignoresSafeAreaEdges: [])
                 }
             }
             .navigationDestination(item: $openedProduct) { ProductDetailView(product: $0) }
@@ -131,10 +143,13 @@ struct InventoryListView: View {
 
     private func chip(_ title: String, _ category: ProductCategory?) -> some View {
         let on = filter.category == category
-        return Button { filter.category = category } label: {
+        return Button { withAnimation(reduceMotion ? nil : .spring(duration: 0.26)) { filter.category = category } } label: {
             Text(title)
                 .padding(.horizontal, 15).frame(minHeight: 44)
-                .background(Capsule().fill(on ? Color.ink : Color.panel))
+                .background {
+                    Capsule().fill(Color.panel)
+                    if on { Capsule().fill(Color.ink).matchedGeometryEffect(id: "chip", in: chipSpace) }
+                }
                 .foregroundStyle(on ? Color.inkInverse : Color.ink)
         }
         .buttonStyle(.plain)
@@ -142,7 +157,7 @@ struct InventoryListView: View {
     }
 
     private var filterMenu: some View {
-        Menu("Filter", systemImage: filter.mode == .all
+        Menu("Filter", systemImage: filter.mode == .all && filter.category == nil
              ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") {
             Picker("Ansicht", selection: $filter.mode) {
                 ForEach(InventoryFilterMode.allCases) { Text($0.title).tag($0) }
@@ -156,6 +171,7 @@ struct InventoryListView: View {
 }
 
 struct ProductRowView: View {
+    @Environment(\.foilShelf) private var shelf
     let summary: ProductSummary
     let today: CalendarDay
     let onStep: (Int) -> Void
@@ -170,21 +186,24 @@ struct ProductRowView: View {
     nonisolated static func stacksControls(at size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
 
     var body: some View {
-        HStack(alignment: stacksControls ? .top : .center, spacing: 12) {
-            FoilMark(color: summary.stock > 0 ? summary.foilColor : nil)
-                .tearOff(torn, color: summary.foilColor)
-                .dropIn(dropped, color: summary.foilColor)
+        HStack(alignment: .top, spacing: 10) {
+            FoilMark(color: summary.stock > 0 ? shelf.foil(summary.id) : nil, fade: status.fade)
+                .tearOff(torn, color: shelf.foil(summary.id))
+                .dropIn(dropped, color: shelf.foil(summary.id))
                 .accessibilityElement()
                 .accessibilityLabel(summary.category.title)
-            if stacksControls {
-                VStack(alignment: .leading, spacing: 8) {
-                    texts
+            VStack(alignment: .leading, spacing: 6) {
+                if stacksControls {
+                    names
                     stepControls
+                } else {
+                    HStack(spacing: 4) {
+                        names
+                        Spacer(minLength: 4)
+                        stepControls
+                    }
                 }
-            } else {
-                texts
-                Spacer(minLength: 4)
-                stepControls
+                facts
             }
         }
         .accessibilityElement(children: .contain)
@@ -194,40 +213,59 @@ struct ProductRowView: View {
         }
     }
 
-    private var texts: some View {
-        let status = ExpiryBadge.of(summary.earliestExpiry, today: today)
-        return VStack(alignment: .leading, spacing: 3) {
+    private var status: ExpiryBadge { ExpiryBadge.of(summary.earliestExpiry, today: today) }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 2) {
             Text(summary.name).font(.foil(.headline))
             if let detail = summary.detailLine {
                 Text(detail).font(.foil(.subheadline)).foregroundStyle(Color.muted)
             }
-            if summary.isConflict {
-                Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color.danger).font(.foil(.subheadline))
-            } else {
-                Text("\(Fmt.grams(summary.carbsTotalG)) Carbs").font(.foil(.subheadline))
+        }
+    }
+
+    /// Carbs and best-before across the full width below, so neither breaks into a narrow column.
+    private var facts: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { factItems }
+            VStack(alignment: .leading, spacing: 3) { factItems }
+        }
+    }
+
+    @ViewBuilder private var factItems: some View {
+        if summary.isConflict {
+            Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color.danger).font(.foil(.subheadline))
+        } else {
+            Text("\(Fmt.grams(summary.carbsTotalG)) Carbs").font(.foil(.subheadline))
+        }
+        if summary.hasStock {
+            HStack(spacing: 4) {
+                Image(systemName: status.symbol).accessibilityHidden(true)
+                Text(status.text)
             }
-            if summary.hasStock { StatusLabel(status: status) }
+            .font(.foil(.subheadline))
+            .foregroundStyle(status.color)
         }
     }
 
     private var count: some View {
         VStack(spacing: 0) {
             Text(summary.stock.formatted())
-                .font(.foilDisplay(32, relativeTo: .title))
+                .font(.foilDisplay(28, relativeTo: .title))
                 .monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).fixedSize()
                 .contentTransition(.numericText(value: Double(summary.stock)))
                 .animation(.snappy(duration: 0.19), value: summary.stock)
             Text(summary.baseUnit == .gram ? "g" : "Stk").font(.foil(.caption)).foregroundStyle(Color.muted)
         }
-        .frame(minWidth: 40)
+        .frame(minWidth: 36)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Fmt.quantity(summary.stock, unit: summary.baseUnit))
     }
 
     private var stepControls: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             if !summary.isArchived {
                 Button { onStep(-1) } label: { Text(verbatim: "−") }
                     .accessibilityLabel("Eins abbuchen")
@@ -239,5 +277,7 @@ struct ProductRowView: View {
             }
         }
         .buttonStyle(FoilRoundButtonStyle())
+        // Never squeezed: the number keeps its full width, the name wraps instead.
+        .fixedSize()
     }
 }

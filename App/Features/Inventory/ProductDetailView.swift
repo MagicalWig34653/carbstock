@@ -3,6 +3,9 @@ import SwiftData
 import SwiftUI
 
 struct ProductDetailView: View {
+    @Environment(\.foilShelf) private var shelf
+    @State private var torn = 0
+    @State private var dropped = 0
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     let product: Product
@@ -38,7 +41,7 @@ struct ProductDetailView: View {
                     editingFlavor = true
                 } label: {
                     LabeledContent("Geschmack") {
-                        Text(product.flavor ?? "Keiner").foregroundStyle(product.flavor == nil ? .secondary : .primary)
+                        Text(product.flavor ?? "Keiner").foregroundStyle(product.flavor == nil ? Color.muted : Color.ink)
                     }
                     .contentShape(Rectangle()) // ganze Zeile tippbar, nicht nur der Text
                 }
@@ -46,7 +49,7 @@ struct ProductDetailView: View {
                 .accessibilityHint("Geschmack ändern")
                 Button { editingBarcode = true } label: {
                     LabeledContent("Barcode") {
-                        Text(product.barcode ?? "Keiner").foregroundStyle(product.barcode == nil ? .secondary : .primary)
+                        Text(product.barcode ?? "Keiner").foregroundStyle(product.barcode == nil ? Color.muted : Color.ink)
                     }
                     .contentShape(Rectangle())
                 }
@@ -67,7 +70,7 @@ struct ProductDetailView: View {
                     LabeledContent("Glukose : Fruktose", value: "1 : \(r.formatted())")
                 }
                 if product.isArchived {
-                    Label("Archiviert", systemImage: "archivebox").foregroundStyle(.secondary)
+                    Label("Archiviert", systemImage: "archivebox").foregroundStyle(Color.muted)
                 }
             }
             if product.barcode != nil, let submitter = CatalogAccess.submitter {
@@ -77,7 +80,7 @@ struct ProductDetailView: View {
                 }
             }
             FoilSection("Chargen") {
-                if batches.isEmpty { Text("Noch keine Charge.").foregroundStyle(.secondary) }
+                if batches.isEmpty { Text("Noch keine Charge.").foregroundStyle(Color.muted) }
                 ForEach(batches) { batch in
                     BatchRow(batch: batch, product: product, stock: ledger.quantity(ofBatch: batch.id), today: today,
                              onTap: { bookingBatch = batch },
@@ -106,7 +109,7 @@ struct ProductDetailView: View {
         .navigationTitle(product.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .alert("Geschmack", isPresented: $editingFlavor) {
-            TextField("z. B. Zitrone", text: $flavorText)
+            TextField("z. B. Zitrone", text: $flavorText).seamField()
             Button("Sichern") { run { try service.setFlavor(flavorText, on: product) } }
             Button("Abbrechen", role: .cancel) {}
         } message: { Text("Leer lassen, wenn das Produkt keinen Geschmack hat.") }
@@ -135,9 +138,11 @@ struct ProductDetailView: View {
     private func header(_ summary: ProductSummary) -> some View {
         let unit = product.baseUnit
         return HStack(spacing: 18) {
-            FoilPack(color: summary.stock > 0 ? product.foilColor : nil, name: product.name,
+            FoilPack(color: summary.stock > 0 ? shelf.foil(product.id) : nil, name: product.name,
                      number: product.carbsPerPortionG.formatted(.number.precision(.fractionLength(0))),
                      caption: unit == .gram ? "g je Portion" : "g Carbs")
+                .tearOff(torn, color: shelf.foil(product.id), width: 138)
+                .dropIn(dropped, color: shelf.foil(product.id), width: 138)
             VStack(alignment: .leading, spacing: 4) {
                 Text(summary.stock.formatted())
                     .font(.foilDisplay(62, relativeTo: .largeTitle))
@@ -154,8 +159,12 @@ struct ProductDetailView: View {
             }
             Spacer(minLength: 0)
         }
+        .sensoryFeedback(.selection, trigger: summary.stock)
+        .onChange(of: summary.stock) { old, new in
+            if new < old { torn += 1 } else { dropped += 1 }
+        }
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+        .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 16, trailing: 8))
     }
 
     /// Active batches in Core FEFO order, then archived ones.
@@ -188,16 +197,16 @@ private struct BatchRow: View {
                     HStack {
                         Text(Fmt.quantity(stock, unit: product.baseUnit)).font(.foil(.headline))
                         Text("von \(Fmt.quantity(batch.quantityPurchased, unit: product.baseUnit))")
-                            .font(.foil(.subheadline)).foregroundStyle(.secondary)
+                            .font(.foil(.subheadline)).foregroundStyle(Color.muted)
                     }
                     StatusLabel(status: status)
                     if let expiry = batch.expiryDay.flatMap(CalendarDay.init(isoString:)) {
-                        Text("MHD \(Fmt.date(expiry))").font(.foil(.footnote)).foregroundStyle(.secondary)
+                        Text("MHD \(Fmt.date(expiry))").font(.foil(.footnote)).foregroundStyle(Color.muted)
                     }
                     if let per100 {
-                        Text("\(Fmt.euro(per100)) je 100 g Carbs").font(.foil(.footnote)).foregroundStyle(.secondary)
+                        Text("\(Fmt.euro(per100)) je 100 g Carbs").font(.foil(.footnote)).foregroundStyle(Color.muted)
                     }
-                    if batch.isArchived { Label("Archiviert", systemImage: "archivebox").font(.foil(.footnote)).foregroundStyle(.secondary) }
+                    if batch.isArchived { Label("Archiviert", systemImage: "archivebox").font(.foil(.footnote)).foregroundStyle(Color.muted) }
                 }
                 // The whole row books, not only the text.
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -286,7 +295,7 @@ struct BookingSheet: View {
                 }
                 Stepper(value: $quantity, in: 1...100_000) {
                     Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
-                }
+                }.foilControl()
                 if tooMuch {
                     HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
                               systemImage: "exclamationmark.circle")

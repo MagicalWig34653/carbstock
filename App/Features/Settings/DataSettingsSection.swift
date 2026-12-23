@@ -45,9 +45,9 @@ struct DataSettingsSection: View {
         let sync = monitor.presentation
         FoilSection {
             Label(sync.title, systemImage: sync.symbol).foregroundStyle(sync.isProblem ? Color.warning : Color.ink)
-            if let detail = sync.detail { Text(detail).font(.foil(.footnote)).foregroundStyle(.secondary) }
+            if let detail = sync.detail { Text(detail).font(.foil(.footnote)).foregroundStyle(Color.muted) }
             Text("Trainingsdaten (Sessions, Wochenvorlage, Packlisten) bleiben auf diesem Gerät.")
-                .font(.foil(.footnote)).foregroundStyle(.secondary)
+                .font(.foil(.footnote)).foregroundStyle(Color.muted)
         } header: { SectionTitle("iCloud") }
             .task { await monitor.start() }
 
@@ -104,7 +104,7 @@ struct DuplicateProductsView: View {
         let groups = products.isEmpty ? [] : service.duplicateGroups()
         List {
             if groups.isEmpty {
-                ContentUnavailableView { FoilEmptyLabel("Keine Doppelten") } description: { Text("Produkte mit gleichem Namen und gleicher Marke erscheinen hier.") }
+                ContentUnavailableView { FoilEmptyLabel("Keine Doppelten") } description: { Text("Produkte mit gleichem Namen und gleicher Marke erscheinen hier.").font(.foil(.subheadline)) }
             }
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                 FoilSection(group.first?.name ?? "") {

@@ -26,7 +26,7 @@ struct BarcodeScanView: View {
             Form {
                 FoilSection { camera }
                 FoilSection("Nummer von Hand") {
-                    TextField("EAN, UPC oder GTIN", text: $typed)
+                    TextField("EAN, UPC oder GTIN", text: $typed).seamField()
                         .keyboardType(.numberPad)
                         .accessibilityIdentifier("barcodeInput")
                         .onChange(of: typed) { problem = nil }
@@ -67,7 +67,7 @@ struct BarcodeScanView: View {
                 .frame(height: 280)
                 .listRowInsets(EdgeInsets())
                 .accessibilityLabel("Kamerabild zum Scannen")
-            Text("Halte den Barcode ins Bild.").font(.foil(.footnote)).foregroundStyle(.secondary)
+            Text("Halte den Barcode ins Bild.").font(.foil(.footnote)).foregroundStyle(Color.muted)
         case .ready:
             Label("Die Kamera lässt sich gerade nicht starten. Gib die Nummer von Hand ein.", systemImage: "camera.fill")
         case .ask:
@@ -190,7 +190,7 @@ struct BarcodeFlowView: View {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(product.displayName).font(.foil(.headline))
                                     if let brand = product.brand {
-                                        Text(brand).font(.foil(.subheadline)).foregroundStyle(.secondary)
+                                        Text(brand).font(.foil(.subheadline)).foregroundStyle(Color.muted)
                                     }
                                 }
                                 .contentShape(Rectangle())

@@ -25,6 +25,8 @@ struct ShoppingView: View {
                         ForEach(ShoppingSection.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())

@@ -38,6 +38,7 @@ struct CatalogContributionSection: View {
                 progress("Wird gesendet …")
             case .sent:
                 Label(CatalogContributionModel.sentText(withdrawn: model.withdrawnBarcode), systemImage: "checkmark.circle")
+                    .transition(.scale.combined(with: .opacity))
                 if model.notRemembered {
                     HintLabel("Gesendet, aber am Produkt nicht vermerkt. Das Detail bietet das Beitragen deshalb später noch einmal an.",
                               systemImage: "exclamationmark.triangle")

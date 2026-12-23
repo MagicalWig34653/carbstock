@@ -21,7 +21,7 @@ struct ProductBarcodeSection: View {
 
     var body: some View {
         FoilSection {
-            TextField("Barcode (optional)", text: $barcode)
+            TextField("Barcode (optional)", text: $barcode).seamField()
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("productBarcode")
                 .onChange(of: barcode) {
@@ -33,7 +33,7 @@ struct ProductBarcodeSection: View {
                 HintLabel("Dieser Barcode steht schon an \(Self.list(owners)). Du kannst trotzdem sichern.",
                           systemImage: "square.on.square")
             } else if unknownBarcode, code != nil {
-                Text("Noch kein Produkt mit diesem Barcode.").foregroundStyle(.secondary)
+                Text("Noch kein Produkt mit diesem Barcode.").foregroundStyle(Color.muted)
             }
             Button("Im Katalog und bei Open Food Facts nachschlagen", systemImage: "magnifyingglass") {
                 guard let code else { return }
@@ -44,7 +44,7 @@ struct ProductBarcodeSection: View {
             .disabled(!canLookUp)
             // Deaktiviert (ohne gültigen Barcode, beim Laden): Text und Symbol grau. Sonst blieb der Text in
             // Schriftfarbe und das Symbol orange, der Knopf wirkte antippbar.
-            .foregroundStyle(canLookUp ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(.tertiaryLabel)))
+            .foregroundStyle(canLookUp ? AnyShapeStyle(Color("AccentColor")) : AnyShapeStyle(Color(.tertiaryLabel)))
             status
         } header: {
             SectionTitle("Barcode")
@@ -93,7 +93,7 @@ struct ProductBarcodeSection: View {
             // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
             if fromCatalog, suggestion.confirmations != nil {
                 Label(Self.confirmationsText(suggestion), systemImage: "person.2")
-                    .font(.foil(.footnote)).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
             Button("Vorschlag übernehmen", systemImage: "checkmark.circle.fill") {
                 apply(fill)
@@ -116,7 +116,7 @@ struct ProductBarcodeSection: View {
     /// Titel über dem Wert: bleibt auch bei großer Schrift lesbar.
     private func row(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.foil(.footnote)).foregroundStyle(.secondary)
+            Text(title).font(.foil(.footnote)).foregroundStyle(Color.muted)
             Text(value)
         }
         .accessibilityElement(children: .contain)

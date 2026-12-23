@@ -72,11 +72,11 @@ private struct IntakeView: View {
             if let product {
                 FoilSection("Charge") {
                     LabeledContent(product.baseUnit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                        TextField("Pflicht", value: $quantity, format: .number)
+                        TextField("Pflicht", value: $quantity, format: .number).seamField()
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
                     Toggle("Mit MHD", isOn: $hasExpiry)
-                    if hasExpiry { DatePicker("MHD", selection: $expiry, displayedComponents: .date) }
+                    if hasExpiry { DatePicker("MHD", selection: $expiry, displayedComponents: .date).foilControl() }
                     Button("Charge erfassen", systemImage: "checkmark") { record(product) }
                         .disabled((quantity ?? 0) <= 0)
                     if let errorText { Text(errorText).foregroundStyle(Color.danger).font(.foil(.footnote)) }
@@ -141,7 +141,7 @@ private struct CountView: View {
                 FoilSection {
                     if rows.isEmpty {
                         Text("Noch kein Vorrat zum Zählen. Neuen Vorrat legst du mit der Erstaufnahme an.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.muted)
                     }
                     ForEach(rows, id: \.0.id) { product, stock in
                         CountRow(product: product, stock: stock, counted: binding(product.id))
@@ -177,7 +177,7 @@ private struct CountView: View {
                 LabeledContent(a.name) { Text((a.delta > 0 ? "+" : "−") + Fmt.quantity(abs(a.delta), unit: a.unit)) }
             }
             if s.unchanged > 0 { Text("\(s.unchanged) ohne Abweichung") }
-            if s.notCounted > 0 { Text("\(s.notCounted) nicht gezählt").foregroundStyle(.secondary) }
+            if s.notCounted > 0 { Text("\(s.notCounted) nicht gezählt").foregroundStyle(Color.muted) }
         }
         FoilSection {
             Button("Weiter zählen", systemImage: "arrow.counterclockwise") { summary = nil }
@@ -205,6 +205,7 @@ private struct CountView: View {
 }
 
 private struct CountRow: View {
+    @Environment(\.foilShelf) private var shelf
     let product: Product
     let stock: Int
     @Binding var counted: Int?
@@ -212,12 +213,12 @@ private struct CountRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                FoilMark(color: product.foilColor, width: 22)
+                FoilMark(color: shelf.foil(product.id), width: 22)
                 Text(product.displayName).font(.foil(.headline))
             }
-            Text("Erwartet: \(Fmt.quantity(stock, unit: product.baseUnit))").font(.foil(.subheadline)).foregroundStyle(.secondary)
+            Text("Erwartet: \(Fmt.quantity(stock, unit: product.baseUnit))").font(.foil(.subheadline)).foregroundStyle(Color.muted)
             HStack {
-                TextField("Gezählt", value: $counted, format: .number)
+                TextField("Gezählt", value: $counted, format: .number).seamField()
                     .keyboardType(.numberPad)
                     .accessibilityLabel("Gezählt, \(product.displayName)")
                 if let counted {

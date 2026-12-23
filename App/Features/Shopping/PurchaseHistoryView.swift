@@ -12,7 +12,7 @@ struct PurchaseHistoryView: View {
         Group {
             if evaluations.isEmpty {
                 FoilSection {
-                    ContentUnavailableView { FoilEmptyLabel("Noch kein Verlauf") } description: { Text("Bewertete Angebote erscheinen hier, sobald du sie sicherst, kaufst oder verwirfst.") }
+                    ContentUnavailableView { FoilEmptyLabel("Noch kein Verlauf") } description: { Text("Bewertete Angebote erscheinen hier, sobald du sie sicherst, kaufst oder verwirfst.").font(.foil(.subheadline)) }
                 }
             } else {
                 FoilSection {
@@ -49,14 +49,14 @@ private struct HistoryRow: View {
             HStack {
                 Text(offer?.productName ?? "Angebot").font(.foil(.headline))
                 Spacer()
-                Text(evaluation.createdAt.formatted(date: .abbreviated, time: .omitted)).font(.foil(.footnote)).foregroundStyle(.secondary)
+                Text(evaluation.createdAt.formatted(date: .abbreviated, time: .omitted)).font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
             Label(outcome.title, systemImage: outcome.symbol).font(.foil(.subheadline)).foregroundStyle(outcome.tone.color)
             HStack(spacing: 8) {
                 if let offer { Text(Fmt.quantity(offer.quantity, unit: unit)) }
                 if let p = evaluation.assessment.pricePer100gCarbs { Text("\(Fmt.euro(p)) je 100 g Carbs") }
             }
-            .font(.foil(.footnote)).foregroundStyle(.secondary)
+            .font(.foil(.footnote)).foregroundStyle(Color.muted)
             Label(decision.title, systemImage: decision.symbol).font(.foil(.footnote)).foregroundStyle(decision.color)
         }
         .padding(.vertical, 2)
@@ -98,7 +98,7 @@ struct PurchaseEvaluationDetailView: View {
             }
             FoilSection {
                 Text("Stand vom \(evaluation.createdAt.formatted(date: .abbreviated, time: .shortened)). Spätere Änderungen an Bestand oder Training ändern diesen Verlaufseintrag nicht.")
-                    .font(.foil(.footnote)).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
         }
         .foilScreen()

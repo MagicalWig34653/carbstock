@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Einkaufsliste (Spec 4.4): geplante Käufe. „Gekauft“ legt nach Bestätigung Charge + Kaufbuchung an.
 struct ShoppingListView: View {
+    @Environment(\.foilShelf) private var shelf
     @Environment(\.modelContext) private var context
     @Query(sort: \ShoppingListItem.createdAt) private var items: [ShoppingListItem]
     @Query private var products: [Product]
@@ -11,6 +12,8 @@ struct ShoppingListView: View {
     @Binding var adding: Bool
     @State private var buying: ShoppingListItem?
     @State private var errorText: String?
+    @State private var fallen = 0
+    @State private var lastBought: UUID?
 
     private var service: PurchaseService { PurchaseService(context: context) }
     private var selectable: [Product] { products.filter { !$0.isArchived }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending } }
@@ -24,7 +27,7 @@ struct ShoppingListView: View {
                     ContentUnavailableView {
                         FoilEmptyLabel("Die Einkaufsliste ist leer")
                     } description: {
-                        Text("Setz ein Angebot nach einem Urteil „kaufen“ auf die Liste oder trag etwas von Hand ein.")
+                        Text("Setz ein Angebot nach einem Urteil „kaufen“ auf die Liste oder trag etwas von Hand ein.").font(.foil(.subheadline))
                     } actions: {
                         Button("Eintrag hinzufügen") { adding = true }.buttonStyle(.foilPrimary)
                     }
@@ -37,9 +40,14 @@ struct ShoppingListView: View {
                 FoilSection("Erledigt") { ForEach(closed) { row($0) } }
             }
         }
+        .onChange(of: items.filter { $0.state == .bought }.count) { old, new in
+            if new > old { fallen += 1 }
+        }
+        .overlay { FallingPack(trigger: fallen, color: shelf.foil(lastBought)) }
         .sheet(item: $buying) { item in
             BoughtSheet(title: "Gekauft", initial: BoughtDraft(item: item), products: selectable) { draft in
                 try service.markBought(item, with: draft)
+                lastBought = item.productID
             }
         }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
@@ -71,7 +79,7 @@ struct ShoppingListView: View {
                 if let e = item.expiry { Text("MHD \(Fmt.date(e))") }
                 if item.savedOffer != nil { Label("aus Urteil", systemImage: "scalemass") }
             }
-            .font(.foil(.footnote)).foregroundStyle(.secondary)
+            .font(.foil(.footnote)).foregroundStyle(Color.muted)
             if !isOpen {
                 Label(item.state == .bought ? "Gekauft" : "Verworfen",
                       systemImage: item.state == .bought ? "checkmark.circle.fill" : "xmark.circle.fill")
@@ -123,13 +131,13 @@ struct ShoppingEntryFormView: View {
                         Text("Freitext").tag(UUID?.none)
                         ForEach(selectable) { Text($0.displayName).tag(UUID?.some($0.id)) }
                     }
-                    if draft.productID == nil { TextField("Text (z. B. Gel Sorte X)", text: $draft.freeText) }
+                    if draft.productID == nil { TextField("Text (z. B. Gel Sorte X)", text: $draft.freeText).seamField() }
                     LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                        TextField("Pflicht", value: $draft.quantity, format: .number)
+                        TextField("Pflicht", value: $draft.quantity, format: .number).seamField()
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
                     LabeledContent("Geschätzter Preis (€)") {
-                        TextField("optional", value: $draft.estimatedPriceEuro, format: .number.precision(.fractionLength(0...2)))
+                        TextField("optional", value: $draft.estimatedPriceEuro, format: .number.precision(.fractionLength(0...2))).seamField()
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     }
                 }

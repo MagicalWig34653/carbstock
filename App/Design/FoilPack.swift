@@ -46,12 +46,13 @@ struct FoilSurface: View {
 /// Small pack as a row mark.
 struct FoilMark: View {
     var color: FoilColor?
-    var faded = false
+    /// 1 = full colour, lower as the best-before date nears.
+    var fade = 1.0
     var width: CGFloat = 36
 
     var body: some View {
         FoilSurface(color: color)
-            .saturation(faded ? 0.45 : 1)
+            .saturation(fade)
             .clipShape(Serrated())
             .frame(width: width, height: width * 1.45)
             .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
@@ -108,7 +109,7 @@ struct FoilEmptyLabel: View {
     var body: some View {
         VStack(spacing: 14) {
             FoilMark(color: nil, width: 54)
-            Text(title).font(.foil(.title2)).multilineTextAlignment(.center)
+            Text(title).font(.foil(.title2)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

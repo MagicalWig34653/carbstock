@@ -20,7 +20,7 @@ extension VerdictTone {
         case .buy: Color.positive
         case .partial: Color.warning
         case .dontBuy: Color.danger
-        case .unknown: .secondary
+        case .unknown: Color.muted
         }
     }
 }
@@ -28,7 +28,7 @@ extension VerdictTone {
 extension UserDecision {
     var color: Color {
         switch self {
-        case .none: .secondary
+        case .none: Color.muted
         case .bought: Color.positive
         case .skipped: Color.warning
         }
@@ -40,11 +40,11 @@ struct NewProductFields: View {
     @Binding var draft: ProductDraft
 
     var body: some View {
-        TextField("Name (Pflicht)", text: $draft.name).seamField()
+        TextField("Name (Pflicht)", text: $draft.name).seamField(missing: draft.name.isEmpty)
         TextField("Marke (optional)", text: $draft.brand).seamField()
         TextField("Geschmack (optional)", text: $draft.flavor).seamField()
         Picker("Kategorie", selection: $draft.category) {
-            ForEach(ProductCategory.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
+            ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag($0) }
         }
         if draft.category == .gel {
             Toggle("Mit Koffein", isOn: $draft.hasCaffeine)
@@ -55,16 +55,16 @@ struct NewProductFields: View {
         }
         if draft.baseUnit == .gram {
             LabeledContent("Portionsgröße (g)") {
-                TextField("z. B. 40", value: positive($draft.portionAmount), format: .number)
+                TextField("z. B. 40", value: positive($draft.portionAmount), format: .number).seamField()
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
         }
         LabeledContent(draft.baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)") {
-            TextField("z. B. 25", value: positive($draft.carbsPerPortionG), format: .number)
+            TextField("z. B. 25", value: positive($draft.carbsPerPortionG), format: .number).seamField()
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
         LabeledContent("Fruktose je 1 Glukose") {
-            TextField("optional, z. B. 0,8", value: $draft.glucoseFructoseRatio, format: .number)
+            TextField("optional, z. B. 0,8", value: $draft.glucoseFructoseRatio, format: .number).seamField()
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
     }
@@ -87,7 +87,7 @@ struct ExpiryFields: View {
         if let current = expiry {
             DatePicker("MHD", selection: Binding(
                 get: { Fmt.date(from: current) },
-                set: { expiry = CalendarDay($0, in: .current) }), displayedComponents: .date)
+                set: { expiry = CalendarDay($0, in: .current) }), displayedComponents: .date).foilControl()
         }
     }
 }
@@ -108,7 +108,7 @@ struct OutcomeSections: View {
                     .clipShape(Serrated(teeth: 15, depth: 5))
                     .stamp(outcome.title)
                     .padding(.vertical, 6)
-                if let detail = outcome.detail { Text(detail).font(.foil(.subheadline)).foregroundStyle(.secondary) }
+                if let detail = outcome.detail { Text(detail).font(.foil(.subheadline)).foregroundStyle(Color.muted) }
                 if let pricePer100g {
                     Text("\(Fmt.euro(pricePer100g)) je 100 g Carbs").font(.foil(.headline)).monospacedDigit()
                 }
@@ -133,7 +133,7 @@ struct ReasonRow: View {
                     .background(Color.fill, in: .capsule)
                 Text(line.title).font(.foil(.subheadline))
             }
-            Text(line.text).font(.foil(.subheadline)).foregroundStyle(.secondary)
+            Text(line.text).font(.foil(.subheadline)).foregroundStyle(Color.muted)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

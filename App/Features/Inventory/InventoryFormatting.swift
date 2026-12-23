@@ -44,18 +44,6 @@ extension ProductCategory {
     }
 }
 
-extension Product {
-    var foilColor: FoilColor { .product(name: name, brand: brand, flavor: flavor) }
-}
-
-extension ProductInfo {
-    var foilColor: FoilColor { .product(name: name, brand: brand, flavor: flavor) }
-}
-
-extension ProductSummary {
-    var foilColor: FoilColor { .product(name: name, brand: brand, flavor: flavor) }
-}
-
 extension BaseUnit {
     var title: String { self == .gram ? "Gramm (Pulver)" : "Stück" }
 }
@@ -67,7 +55,19 @@ extension ExpiryBadge {
         case .expired, .red: Color.danger
         case .yellow: Color.warning
         case .green: Color.positive
-        case .noExpiry: .secondary
+        case .noExpiry: Color.muted
+        }
+    }
+}
+
+extension ExpiryBadge {
+    /// The foil loses colour as the date comes closer.
+    var fade: Double {
+        switch status {
+        case .expired: 0.35
+        case .red: 0.55
+        case .yellow: 0.75
+        case .green, .noExpiry: 1
         }
     }
 }
@@ -101,19 +101,19 @@ struct BatchFieldsSection: View {
     var quantityRequired = true
 
     var body: some View {
-        Section(quantityRequired ? "Menge und Kauf" : "Erste Charge (optional)") {
+        FoilSection(quantityRequired ? "Menge und Kauf" : "Erste Charge (optional)") {
             LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                TextField(quantityRequired ? "Pflicht" : "optional", value: $input.quantity, format: .number)
+                TextField(quantityRequired ? "Pflicht" : "optional", value: $input.quantity, format: .number).seamField()
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             }
             LabeledContent("Gesamtpreis (€)") {
-                TextField("optional", value: $input.priceEuro, format: .number.precision(.fractionLength(0...2)))
+                TextField("optional", value: $input.priceEuro, format: .number.precision(.fractionLength(0...2))).seamField()
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             Toggle("Mit MHD", isOn: $input.hasExpiry)
-            if input.hasExpiry { DatePicker("MHD", selection: $input.expiry, displayedComponents: .date) }
-            DatePicker("Kaufdatum", selection: $input.purchase, displayedComponents: .date)
-            TextField("Quelle (z. B. Shop, Aktion)", text: $input.source)
+            if input.hasExpiry { DatePicker("MHD", selection: $input.expiry, displayedComponents: .date).foilControl() }
+            DatePicker("Kaufdatum", selection: $input.purchase, displayedComponents: .date).foilControl()
+            TextField("Quelle (z. B. Shop, Aktion)", text: $input.source).seamField()
         }
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The five main tabs; settings sit behind the gear button of the inventory.
 struct RootView: View {
+    @Query(sort: [SortDescriptor(\Product.createdAt), SortDescriptor(\Product.name)]) private var products: [Product]
     let syncMode: Stores.SyncMode
     @Environment(\.modelContext) private var context
     // Observed so the badge follows every booking.
@@ -24,6 +25,10 @@ struct RootView: View {
             Tab("Einkauf", systemImage: "cart.fill", value: AppTab.shopping) { ShoppingView() }
             Tab("Training", systemImage: "bolt.fill", value: AppTab.training) { TrainingView() }
         }
+        // Chrome in ink, as in the template; switches keep the green.
+        .tint(Color.ink)
+        .toggleStyle(SwitchToggleStyle(tint: Color(hex: 0x1fb866)))
+        .environment(\.foilShelf, FoilShelf.assign(products.map(\.id)))
         .sheet(isPresented: Binding(get: { !rateSetupDone && !Self.suppressSetup }, set: { _ in })) {
             RateSetupView { rateSetupDone = true }
         }

@@ -44,11 +44,11 @@ struct BoughtSheet: View {
                 FoilSection("Kauf") {
                     LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
                         TextField("Pflicht", value: Binding(get: { draft.quantity > 0 ? draft.quantity : nil },
-                                                            set: { draft.quantity = $0 ?? 0 }), format: .number)
+                                                            set: { draft.quantity = $0 ?? 0 }), format: .number).seamField()
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
                     LabeledContent("Gesamtpreis (€)") {
-                        TextField("optional", value: $priceEuro, format: .number.precision(.fractionLength(0...2)))
+                        TextField("optional", value: $priceEuro, format: .number.precision(.fractionLength(0...2))).seamField()
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     }
                     ExpiryFields(expiry: $draft.expiry)
@@ -61,7 +61,7 @@ struct BoughtSheet: View {
                 }
                 FoilSection {
                     Text("Beim Bestätigen entsteht eine Charge mit Zugangsbuchung. Buchungen lassen sich nicht ändern, nur per Storno oder Korrektur ausgleichen.")
-                        .font(.foil(.footnote)).foregroundStyle(.secondary)
+                        .font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
                 if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }

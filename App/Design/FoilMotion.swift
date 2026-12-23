@@ -179,6 +179,30 @@ struct CrushedPack: View {
     }
 }
 
+/// Bought: the pack falls into the stock.
+struct FallingPack: View {
+    let trigger: Int
+    let color: FoilColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Pose {
+        var y: CGFloat = 0
+        var visible = 0.0
+    }
+
+    var body: some View {
+        KeyframeAnimator(initialValue: Pose(), trigger: trigger) { pose in
+            FoilMark(color: color, width: 90).offset(y: pose.y).opacity(reduceMotion ? 0 : pose.visible)
+        } keyframes: { _ in
+            KeyframeTrack(\.y) { CubicKeyframe(-16, duration: 0.12); CubicKeyframe(420, duration: 0.28) }
+            KeyframeTrack(\.visible) { MoveKeyframe(1); LinearKeyframe(1, duration: 0.34); LinearKeyframe(0, duration: 0.06) }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .sensoryFeedback(.impact(weight: .medium), trigger: trigger)
+    }
+}
+
 /// The verdict stamp comes down once, when it appears or changes.
 private struct Stamp: ViewModifier {
     let value: String
@@ -221,7 +245,10 @@ struct SeamProgress: View {
 
 /// A field in use gets a welded seam that runs in from the left.
 private struct SeamField: ViewModifier {
+    /// A required value is not there: once the field was left, the seam turns red and stretches.
+    var missing = false
     @FocusState private var focused: Bool
+    @State private var left = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -230,12 +257,13 @@ private struct SeamField: ViewModifier {
             .padding(.bottom, 4)
             .overlay(alignment: .bottomLeading) {
                 Line()
-                    .stroke(Color.ink, style: StrokeStyle(lineWidth: 3, dash: [2, 3]))
+                    .stroke(missing && left ? Color.danger : Color.ink, style: StrokeStyle(lineWidth: 3, dash: [2, 3]))
                     .frame(height: 3)
-                    .scaleEffect(x: focused ? 1 : 0, anchor: .leading)
+                    .scaleEffect(x: focused || (missing && left) ? 1 : 0, anchor: .leading)
                     .animation(reduceMotion ? nil : .spring(duration: 0.26), value: focused)
                     .accessibilityHidden(true)
             }
+            .onChange(of: focused) { was, now in if was && !now { left = true } }
     }
 
     private struct Line: Shape {
@@ -253,5 +281,5 @@ extension View {
         modifier(DropIn(trigger: trigger, color: color, width: width))
     }
     func stamp(_ value: String) -> some View { modifier(Stamp(value: value)) }
-    func seamField() -> some View { modifier(SeamField()) }
+    func seamField(missing: Bool = false) -> some View { modifier(SeamField(missing: missing)) }
 }

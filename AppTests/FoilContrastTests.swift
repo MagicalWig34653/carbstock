@@ -1,3 +1,4 @@
+import SwiftUI
 import Testing
 import UIKit
 @testable import CarbStock
@@ -35,9 +36,26 @@ import UIKit
         #expect(FoilColor.green.inkHex == 0xffffff)
     }
 
-    /// The same product keeps its colour, on every launch and device.
-    @Test func foilColourIsStable() {
-        #expect(FoilColor.of("Energy Gel 100|Maurten|") == FoilColor.of("Energy Gel 100|Maurten|"))
-        #expect(Set((0..<60).map { FoilColor.of("product \($0)") }).count == FoilColor.allCases.count)
+    /// Sorts must be told apart: the first six products wear six different foils, and a new one repaints nothing.
+    @Test func shelfGivesTheFirstSixProductsDifferentFoils() {
+        let ids = (0..<9).map { _ in UUID() }
+        let six = FoilShelf.assign(Array(ids.prefix(6)))
+        #expect(Set(six.values).count == 6)
+        let nine = FoilShelf.assign(ids)
+        for id in ids.prefix(6) { #expect(nine[id] == six[id]) }
+    }
+
+    /// Secondary text (brand, dates, hints) on ground and panel, both appearances.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func mutedTextMeetsAA(style: UIUserInterfaceStyle) {
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        func components(_ color: Color) -> (Double, Double, Double) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(color).resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (Double(r), Double(g), Double(b))
+        }
+        for background in [Color.ground, .panel] {
+            #expect(ratio(components(.muted), components(background)) >= 4.5)
+        }
     }
 }

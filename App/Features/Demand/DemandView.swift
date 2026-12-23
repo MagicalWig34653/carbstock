@@ -56,6 +56,7 @@ enum RunwayText {
 }
 
 struct DemandView: View {
+    @Environment(\.foilShelf) private var shelf
     @Environment(\.modelContext) private var context
     // Observed so the forecast refreshes after every booking, session or rate change.
     @Query private var products: [Product]
@@ -78,7 +79,7 @@ struct DemandView: View {
                         ContentUnavailableView {
                             FoilEmptyLabel("Bedarf unbekannt")
                         } description: {
-                            Text("Bitte trag Sessions oder eine Wochenvorlage ein. Ohne Bedarf nennt die App keine Reichweite.")
+                            Text("Bitte trag Sessions oder eine Wochenvorlage ein. Ohne Bedarf nennt die App keine Reichweite.").font(.foil(.subheadline))
                         } actions: {
                             Button("Zum Training") { router.selectedTab = .training }.buttonStyle(.foilPrimary)
                         }
@@ -92,7 +93,7 @@ struct DemandView: View {
                 categorySection()
                 FoilSection {
                     Text("Der Bedarf wird aus Sessions und Wochenvorlage berechnet. Nur Gesamt-Carbs, keine Aussage über Verträglichkeit oder Ernährung.")
-                        .font(.foil(.footnote)).foregroundStyle(.secondary)
+                        .font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
             }
             .foilScreen()
@@ -106,15 +107,15 @@ struct DemandView: View {
         FoilSection {
             VStack(alignment: .leading, spacing: 6) {
                 Text(RunwayText.headline(s)).font(.foil(.largeTitle))
-                Text(RunwayText.detail(s, today: today)).font(.foil(.subheadline)).foregroundStyle(.secondary)
+                Text(RunwayText.detail(s, today: today)).font(.foil(.subheadline)).foregroundStyle(Color.muted)
                 if case .atLeast = s, report.series.reachedCap {
-                    Text("Berechnet über maximal \(CountText.days(report.series.knownDays)).").font(.foil(.footnote)).foregroundStyle(.secondary)
+                    Text("Berechnet über maximal \(CountText.days(report.series.knownDays)).").font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
             // The statement stands on the ground itself, not in a card.
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
             .listRowBackground(Color.ground)
         }
     }
@@ -182,7 +183,7 @@ struct DemandView: View {
         let all = products.filter { !$0.isArchived && $0.category == category }.sorted { $0.name < $1.name }.flatMap { p in
             let stock = max(0, service.stock(of: p, ledger: ledger))
             let portions = p.baseUnit == .gram ? Int(Double(stock) / max(1, p.portionAmount)) : stock
-            return Array(repeating: p.foilColor, count: min(portions, 60))
+            return Array(repeating: shelf.foil(p.id), count: min(portions, 60))
         }
         return Array(all.prefix(60))
     }
@@ -213,7 +214,7 @@ struct WindowRow: View {
                 if let ampel = window.ampel {
                     Label(ampel.title, systemImage: ampel.symbol).font(.foil(.subheadline)).foregroundStyle(ampel.color)
                 } else {
-                    Label("Bedarf unvollständig", systemImage: "questionmark.circle").font(.foil(.subheadline)).foregroundStyle(.secondary)
+                    Label("Bedarf unvollständig", systemImage: "questionmark.circle").font(.foil(.subheadline)).foregroundStyle(Color.muted)
                 }
             }
             LabeledContent("Bedarf", value: Fmt.grams(window.demandG) + (window.isDemandComplete ? "" : " (bisher bekannt)"))

@@ -21,7 +21,9 @@
 - Entscheidung: Alle Ansichten bekommen Grund, Karten, Schrift Kanit, Folienpackungen und die Bewegungen der Vorlage. `List`, `Form`, `NavigationStack`, segmentierte Auswahl, Stepper und Tableiste bleiben vom System.
 - Grund: Funktionen, Bedienungshilfen und Apple-Richtlinien bleiben ohne Nachbau erhalten.
 - Schrift: Kanit 500 und 800 Italic liegen der App bei (`App/Resources/Fonts`, SIL Open Font License).
-- Produktfarbe: aus Name, Marke und Geschmack berechnet; kein neues Datenfeld, kein Schema-Eingriff.
+- Produktfarbe: nach der Reihenfolge, in der die Produkte angelegt wurden (`FoilShelf`), damit sich die ersten sechs sicher unterscheiden; kein neues Datenfeld, kein Schema-Eingriff. Wird ein nie gebuchtes Produkt gelöscht, rücken jüngere eine Farbe weiter.
 - Grün, Rot und Blau sind dunkler als in der Vorlage, damit weiße Schrift mindestens 4,5:1 erreicht (`FoilContrastTests`).
 - Der Kategoriefilter steht nur noch als Chips über der Bestandsliste, nicht zusätzlich im Filtermenü.
 - In der Produktansicht keine zweiten Knöpfe „Buchen“ oder „Neue Charge“: Beides gibt es dort schon.
+- Bedienelemente, Tableiste und Symbole sind wie in der Vorlage in Schriftfarbe statt in einer Akzentfarbe.
+- Bewusst nicht nachgebaut: Werte in Systemauswahlfeldern und im Datumsfeld behalten die Systemschrift; Bewegungen beim Überfahren mit der Maus (iPhone ohne Zeiger), das Schwingen des Regals beim Tabwechsel (System-Tableiste), das Zuklappen des Trikots und das Spannen der Zahl am Skalenende (System-Stepper).

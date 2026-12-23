@@ -46,7 +46,7 @@ struct OfferDeciderView: View {
                 OutcomeSections(outcome: assessed.outcome, pricePer100g: assessed.assessment.offerPricePer100gCarbs)
                 actionsSection(assessed)
             } else if problems.isEmpty {
-                FoilSection { Text("Für dieses Angebot konnte kein Urteil berechnet werden.").foregroundStyle(.secondary) }
+                FoilSection { Text("Für dieses Angebot konnte kein Urteil berechnet werden.").foregroundStyle(Color.muted) }
             }
         }
         .onChange(of: draft) { _, _ in
@@ -93,7 +93,7 @@ struct OfferDeciderView: View {
     private var offerSection: some View {
         FoilSection("Angebot") {
             LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                TextField("Pflicht", value: $draft.quantity, format: .number)
+                TextField("Pflicht", value: $draft.quantity, format: .number).seamField()
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             }
             Picker("Preis als", selection: $draft.priceMode) {
@@ -102,16 +102,16 @@ struct OfferDeciderView: View {
             }
             .pickerStyle(.segmented)
             LabeledContent(draft.priceMode == .total ? "Preis (€)" : (unit == .gram ? "Preis je kg (€)" : "Preis je Stück (€)")) {
-                TextField("optional", value: $draft.priceEuro, format: .number.precision(.fractionLength(0...3)))
+                TextField("optional", value: $draft.priceEuro, format: .number.precision(.fractionLength(0...3))).seamField()
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             LabeledContent("Versand (€)") {
-                TextField("optional", value: $draft.shippingEuro, format: .number.precision(.fractionLength(0...2)))
+                TextField("optional", value: $draft.shippingEuro, format: .number.precision(.fractionLength(0...2))).seamField()
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             LabeledContent("Rabatt") {
                 HStack {
-                    TextField("optional", value: $draft.discountValue, format: .number.precision(.fractionLength(0...2)))
+                    TextField("optional", value: $draft.discountValue, format: .number.precision(.fractionLength(0...2))).seamField()
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     Picker("Rabattart", selection: $draft.discountKind) {
                         Text("%").tag(OfferDiscountKind.percent)
@@ -128,7 +128,7 @@ struct OfferDeciderView: View {
         FoilSection {
             Stepper(value: $draft.horizonWeeks, in: OfferLimits.horizonWeeks) {
                 Text("Kaufhorizont: \(CountText.weeks(draft.horizonWeeks))")
-            }
+            }.foilControl()
             Toggle("Schnäppchenregel", isOn: $draft.bargainRule)
         } header: { SectionTitle("Bewertung") } footer: {
             Text("Der Bestand soll für den Kaufhorizont reichen. Mit der Schnäppchenregel kann ein Preis weit unter deinem Median auch dann zum Kauf raten, wenn der Bestand reicht. Sie ist standardmäßig aus.")

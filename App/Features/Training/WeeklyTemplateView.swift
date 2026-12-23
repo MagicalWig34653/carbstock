@@ -84,7 +84,7 @@ struct TemplateRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.type.title)
                 Text("\(Fmt.duration(minutes: entry.durationMinutes)) · \(rate) g/h" + (validity.isEmpty ? "" : " · \(validity)"))
-                    .font(.foil(.footnote)).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(Color.muted)
                 if ended { Text("Beendet – zählt nicht mehr").font(.foil(.caption)).foregroundStyle(Color.warning) }
             }
             Spacer()
@@ -119,24 +119,24 @@ struct TemplateFormView: View {
                     }
                     Stepper(value: $draft.durationMinutes, in: TrainingLimits.durationMinutes, step: 15) {
                         LabeledContent("Dauer", value: Fmt.duration(minutes: draft.durationMinutes))
-                    }
+                    }.foilControl()
                 }
                 FoilSection {
                     Toggle("Eigener Wert", isOn: $customRate)
                     if customRate {
                         Stepper(value: rateBinding(userRates), in: TrainingLimits.carbsPerHour) {
                             LabeledContent("Carbs pro Stunde", value: "\(draft.carbsPerHourOverride ?? 0) g/h")
-                        }
+                        }.foilControl()
                     } else {
                         LabeledContent("Carbs pro Stunde", value: "\(DemandCalculator.carbsPerHour(type: draft.type, userRates: userRates)) g/h")
                     }
                     LabeledContent("Bedarf je Termin", value: Fmt.grams(draft.demandG(userRates: userRates))).fontWeight(.semibold)
                 } header: { SectionTitle("Carbs") }
                 FoilSection("Gültigkeit") {
-                    DatePicker("Gilt ab", selection: dateBinding(\.validFrom), displayedComponents: .date)
+                    DatePicker("Gilt ab", selection: dateBinding(\.validFrom), displayedComponents: .date).foilControl()
                     Toggle("Endet am", isOn: $hasEnd)
                     if hasEnd {
-                        DatePicker("Letzter Tag", selection: untilBinding, displayedComponents: .date)
+                        DatePicker("Letzter Tag", selection: untilBinding, displayedComponents: .date).foilControl()
                     }
                 }
                 if draft.problems.contains(.endBeforeStart) {

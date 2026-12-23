@@ -65,7 +65,7 @@ enum FoilAppearance {
         }
         let bar = UINavigationBar.appearance()
         bar.largeTitleTextAttributes = [.font: font(Kanit.display, 36, .largeTitle, max: 44)]
-        bar.titleTextAttributes = [.font: font(Kanit.display, 19, .headline, max: 24)]
+        bar.titleTextAttributes = [.font: font(Kanit.display, 17, .headline, max: 21)]
 
         let segmented = UISegmentedControl.appearance()
         segmented.backgroundColor = UIColor(Color.fill)
@@ -74,13 +74,27 @@ enum FoilAppearance {
         segmented.setTitleTextAttributes([.font: medium, .foregroundColor: UIColor(Color.ink)], for: .normal)
         segmented.setTitleTextAttributes([.font: medium, .foregroundColor: UIColor(Color.inkInverse)], for: .selected)
 
-        UISwitch.appearance().onTintColor = UIColor(Color(hex: 0x1fb866))
         UITabBarItem.appearance().setTitleTextAttributes([.font: UIFont(name: Kanit.medium, size: 11) ?? .systemFont(ofSize: 11)],
                                                          for: .normal)
     }
 }
 
+extension EnvironmentValues {
+    /// Foil colour per product, set once at the root.
+    @Entry var foilShelf: [UUID: FoilColor] = [:]
+}
+
+extension Dictionary where Key == UUID, Value == FoilColor {
+    func foil(_ id: UUID?) -> FoilColor { id.flatMap { self[$0] } ?? .orange }
+}
+
 // MARK: Lists and forms
+
+extension View {
+    /// Steppers and date capsules paint their surface with the second foreground style and their glyphs with the
+    /// first. With muted as second style the glyphs nearly vanished.
+    func foilControl() -> some View { foregroundStyle(Color.ink, Color.fill) }
+}
 
 extension View {
     /// Ground, typeface and colours of a whole screen or sheet.

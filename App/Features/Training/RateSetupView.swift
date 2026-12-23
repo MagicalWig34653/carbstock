@@ -26,7 +26,7 @@ struct RateSetupView: View {
                             RateStepperRow(type: type, value: Binding(get: { current }, set: { values[type] = $0 }))
                             Text(builtIn.range.map { "Vorschlag \(builtIn.defaultPerHour) g/h, üblicher Bereich \($0.lowerBound)–\($0.upperBound)" }
                                  ?? "Vorschlag \(builtIn.defaultPerHour) g/h")
-                                .font(.foil(.footnote)).foregroundStyle(.secondary)
+                                .font(.foil(.footnote)).foregroundStyle(Color.muted)
                         }
                     }
                 } footer: {

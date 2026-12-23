@@ -2,7 +2,7 @@ import Foundation
 
 /// The six foil colours of the design language. Every product keeps one, derived from its name, brand and flavour.
 enum FoilColor: CaseIterable, Sendable {
-    case orange, red, violet, blue, yellow, green
+    case orange, blue, green, red, violet, yellow
 
     var baseHex: UInt32 {
         switch self {
@@ -26,15 +26,13 @@ enum FoilColor: CaseIterable, Sendable {
     var sheen: Double { inkHex == 0xffffff ? 0.12 : 0.44 }
     /// Strength of the darkest fold.
     static let shade = 0.2
+}
 
-    /// FNV-1a: `Hasher` is seeded per launch and would repaint the shelf every time.
-    static func product(name: String, brand: String?, flavor: String?) -> FoilColor {
-        of("\(name)|\(brand ?? "")|\(flavor ?? "")")
-    }
-
-    static func of(_ key: String) -> FoilColor {
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in key.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3 }
-        return allCases[Int((hash >> 32) % UInt64(allCases.count))]
+/// Products wear the foils in the order they came onto the shelf: the first six are all different, and no product
+/// changes its colour when another one is added. Derived, so nothing is stored in the model.
+enum FoilShelf {
+    static func assign(_ idsByAge: [UUID]) -> [UUID: FoilColor] {
+        let foils = FoilColor.allCases
+        return Dictionary(idsByAge.enumerated().map { ($1, foils[$0 % foils.count]) }, uniquingKeysWith: { first, _ in first })
     }
 }
