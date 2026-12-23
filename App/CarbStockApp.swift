@@ -14,6 +14,7 @@ struct CarbStockApp: App {
         if CloudKitSchemaTool.isRequested(ProcessInfo.processInfo.arguments) { inMemory = true }
         #endif
         stores = Stores.make(inMemory: inMemory)
+        FoilAppearance.apply()
         // Delegate only: asking for the permission happens in the settings switch (AC-N1).
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         #if DEBUG

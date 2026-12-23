@@ -20,7 +20,7 @@ struct ProductBarcodeSection: View {
     private var canLookUp: Bool { code != nil && lookup.state != .loading }
 
     var body: some View {
-        Section {
+        FoilSection {
             TextField("Barcode (optional)", text: $barcode)
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("productBarcode")
@@ -47,7 +47,7 @@ struct ProductBarcodeSection: View {
             .foregroundStyle(canLookUp ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(.tertiaryLabel)))
             status
         } header: {
-            Text("Barcode")
+            SectionTitle("Barcode")
         } footer: {
             Text("Nur auf Knopfdruck: Zuerst fragt die App den gemeinsamen Katalog, dann openfoodfacts.org. Es geht allein die Barcode-Nummer hinaus.")
         }
@@ -64,7 +64,7 @@ struct ProductBarcodeSection: View {
         switch lookup.state {
         case .loading:
             HStack(spacing: 8) {
-                ProgressView()
+                SeamProgress()
                 Text("Frage Katalog und Open Food Facts …")
             }
         case .notFound:
@@ -85,7 +85,7 @@ struct ProductBarcodeSection: View {
     private func suggestionSection(_ suggestion: ProductSuggestion) -> some View {
         let fill = SuggestionFill(suggestion, baseUnit: baseUnit)
         let fromCatalog = lookup.origin == .catalog
-        return Section {
+        return FoilSection {
             if let name = suggestion.name { row("Name", name) }
             if let brand = suggestion.brand { row("Marke", brand) }
             if let size = suggestion.sizeText { row("Packung", size) }
@@ -93,7 +93,7 @@ struct ProductBarcodeSection: View {
             // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
             if fromCatalog, suggestion.confirmations != nil {
                 Label(Self.confirmationsText(suggestion), systemImage: "person.2")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(.secondary)
             }
             Button("Vorschlag übernehmen", systemImage: "checkmark.circle.fill") {
                 apply(fill)
@@ -102,7 +102,7 @@ struct ProductBarcodeSection: View {
             }
             Button("Verwerfen", systemImage: "xmark.circle") { lookup.reset() }
         } header: {
-            Text(fromCatalog ? "Vorschlag aus dem gemeinsamen Katalog, noch nicht übernommen"
+            SectionTitle(fromCatalog ? "Vorschlag aus dem gemeinsamen Katalog, noch nicht übernommen"
                              : "Vorschlag von Open Food Facts, noch nicht übernommen")
         } footer: {
             if lookup.origin == .catalog {
@@ -116,7 +116,7 @@ struct ProductBarcodeSection: View {
     /// Titel über dem Wert: bleibt auch bei großer Schrift lesbar.
     private func row(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.footnote).foregroundStyle(.secondary)
+            Text(title).font(.foil(.footnote)).foregroundStyle(.secondary)
             Text(value)
         }
         .accessibilityElement(children: .contain)

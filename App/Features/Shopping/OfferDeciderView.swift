@@ -37,7 +37,7 @@ struct OfferDeciderView: View {
             offerSection
             horizonSection
             if !problems.isEmpty, hasInput {
-                Section("Noch nötig") {
+                FoilSection("Noch nötig") {
                     ForEach(problems, id: \.self) { Label($0.message, systemImage: "exclamationmark.circle") }
                 }
             }
@@ -46,7 +46,7 @@ struct OfferDeciderView: View {
                 OutcomeSections(outcome: assessed.outcome, pricePer100g: assessed.assessment.offerPricePer100gCarbs)
                 actionsSection(assessed)
             } else if problems.isEmpty {
-                Section { Text("Für dieses Angebot konnte kein Urteil berechnet werden.").foregroundStyle(.secondary) }
+                FoilSection { Text("Für dieses Angebot konnte kein Urteil berechnet werden.").foregroundStyle(.secondary) }
             }
         }
         .onChange(of: draft) { _, _ in
@@ -75,7 +75,7 @@ struct OfferDeciderView: View {
     // MARK: Eingabe
 
     private var productSection: some View {
-        Section {
+        FoilSection {
             Picker("Produkt", selection: $draft.existingProductID) {
                 Text("Neues Produkt").tag(UUID?.none)
                 ForEach(selectable) { Text($0.displayName).tag(UUID?.some($0.id)) }
@@ -85,13 +85,13 @@ struct OfferDeciderView: View {
             } else {
                 NewProductFields(draft: $draft.newProduct)
             }
-        } header: { Text("Produkt") } footer: {
+        } header: { SectionTitle("Produkt") } footer: {
             Text("Wähle ein Produkt aus deinem Bestand oder gib ein neues ein. Es wird erst beim Kauf angelegt.")
         }
     }
 
     private var offerSection: some View {
-        Section("Angebot") {
+        FoilSection("Angebot") {
             LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
                 TextField("Pflicht", value: $draft.quantity, format: .number)
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
@@ -125,12 +125,12 @@ struct OfferDeciderView: View {
     }
 
     private var horizonSection: some View {
-        Section {
+        FoilSection {
             Stepper(value: $draft.horizonWeeks, in: OfferLimits.horizonWeeks) {
                 Text("Kaufhorizont: \(CountText.weeks(draft.horizonWeeks))")
             }
             Toggle("Schnäppchenregel", isOn: $draft.bargainRule)
-        } header: { Text("Bewertung") } footer: {
+        } header: { SectionTitle("Bewertung") } footer: {
             Text("Der Bestand soll für den Kaufhorizont reichen. Mit der Schnäppchenregel kann ein Preis weit unter deinem Median auch dann zum Kauf raten, wenn der Bestand reicht. Sie ist standardmäßig aus.")
         }
     }
@@ -140,7 +140,7 @@ struct OfferDeciderView: View {
     private func priceSection(_ a: PurchaseService.Assessed) -> some View {
         Group {
             if let p = a.price {
-                Section("Preisrechnung") {
+                FoilSection("Preisrechnung") {
                     LabeledContent("Ware", value: Fmt.euro(cents: p.goodsCents))
                     if p.discountCents > 0 { LabeledContent("Rabatt", value: "− " + Fmt.euro(cents: p.discountCents)) }
                     if p.shippingCents > 0 { LabeledContent("Versand", value: "+ " + Fmt.euro(cents: p.shippingCents)) }
@@ -153,18 +153,22 @@ struct OfferDeciderView: View {
     }
 
     private func actionsSection(_ a: PurchaseService.Assessed) -> some View {
-        Section {
+        FoilSection {
             if let done {
-                Label(doneText(done), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label(doneText(done), systemImage: "checkmark.circle.fill").foregroundStyle(Color.positive)
             } else {
                 if a.recommendedQuantity != nil {
                     Button("Auf die Einkaufsliste", systemImage: "cart.badge.plus") { perform { _ = try service.addToList(a); return .listed } }
+                        .buttonStyle(FoilButtonStyle(kind: .primary, wide: true))
                     Button("Gekauft …", systemImage: "checkmark.circle") { boughtDraft = a.boughtDraft(existingProductID: draft.existingProductID) }
+                        .buttonStyle(FoilButtonStyle(kind: .secondary, wide: true))
                 }
                 Button("Im Verlauf sichern", systemImage: "clock.arrow.circlepath") { perform { try service.saveEvaluation(a); return .saved } }
+                    .buttonStyle(FoilButtonStyle(kind: .secondary, wide: true))
                 Button("Nicht kaufen (verwerfen)", systemImage: "xmark.circle", role: .destructive) { perform { try service.skip(a); return .skipped } }
+                    .buttonStyle(FoilButtonStyle(kind: .destructive, wide: true))
             }
-        } header: { Text("Und jetzt?") } footer: {
+        } header: { SectionTitle("Und jetzt?") } footer: {
             Text("Das Urteil ändert nichts am Bestand. Im Verlauf landet ein Angebot nur, wenn du es sicherst, kaufst oder verwirfst.")
         }
     }

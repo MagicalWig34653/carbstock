@@ -44,6 +44,18 @@ extension ProductCategory {
     }
 }
 
+extension Product {
+    var foilColor: FoilColor { .product(name: name, brand: brand, flavor: flavor) }
+}
+
+extension ProductInfo {
+    var foilColor: FoilColor { .product(name: name, brand: brand, flavor: flavor) }
+}
+
+extension ProductSummary {
+    var foilColor: FoilColor { .product(name: name, brand: brand, flavor: flavor) }
+}
+
 extension BaseUnit {
     var title: String { self == .gram ? "Gramm (Pulver)" : "Stück" }
 }
@@ -52,9 +64,9 @@ extension ExpiryBadge {
     /// Color is never the only signal: every status also has a symbol and text.
     var color: Color {
         switch status {
-        case .expired, .red: .red
+        case .expired, .red: Color.danger
         case .yellow: Color.warning
-        case .green: .green
+        case .green: Color.positive
         case .noExpiry: .secondary
         }
     }
@@ -65,7 +77,7 @@ struct StatusLabel: View {
     var body: some View {
         Label(status.text, systemImage: status.symbol)
             .foregroundStyle(status.color)
-            .font(.subheadline)
+            .font(.foil(.subheadline))
     }
 }
 

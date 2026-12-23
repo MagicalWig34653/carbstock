@@ -25,15 +25,11 @@ struct ProductDetailView: View {
         let batches = sortedBatches()
         let booked = service.hasBookings(product)
         List {
-            Section("Bestand") {
-                LabeledContent("Summe") {
-                    Text(Fmt.quantity(summary.stock, unit: product.baseUnit))
-                        .accessibilityLabel("Summe \(Fmt.quantity(summary.stock, unit: product.baseUnit))")
-                }
-                LabeledContent("Carbs gesamt", value: Fmt.grams(summary.carbsTotalG))
+            header(summary)
+            FoilSection("Angaben") {
                 if summary.isConflict {
                     Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.danger)
                 }
                 LabeledContent(product.baseUnit == .gram ? "Carbs je Portion (\(Fmt.grams(product.portionAmount)))" : "Carbs je Stück",
                                value: Fmt.grams(product.carbsPerPortionG))
@@ -80,7 +76,7 @@ struct ProductDetailView: View {
                     try service.recordCatalogContribution(sent, on: product)
                 }
             }
-            Section("Chargen") {
+            FoilSection("Chargen") {
                 if batches.isEmpty { Text("Noch keine Charge.").foregroundStyle(.secondary) }
                 ForEach(batches) { batch in
                     BatchRow(batch: batch, product: product, stock: ledger.quantity(ofBatch: batch.id), today: today,
@@ -95,8 +91,8 @@ struct ProductDetailView: View {
                 }
                 Button("Charge hinzufügen", systemImage: "plus.circle") { addingBatch = true }
             }
-            if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
-            Section {
+            if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
+            FoilSection {
                 if product.isArchived {
                     Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { run { try service.restore(product) } }
                 } else if booked {
@@ -106,6 +102,7 @@ struct ProductDetailView: View {
                 }
             }
         }
+        .foilScreen()
         .navigationTitle(product.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .alert("Geschmack", isPresented: $editingFlavor) {
@@ -132,6 +129,33 @@ struct ProductDetailView: View {
             Text(booked ? "Buchungen bleiben erhalten. Im Filter „Archiv“ lässt sich das Produkt wiederherstellen."
                         : "Für dieses Produkt wurde nie etwas gebucht. Es wird gelöscht und lässt sich nicht wiederherstellen.")
         }
+    }
+
+    /// The pack as it looks on the shelf, next to the big count.
+    private func header(_ summary: ProductSummary) -> some View {
+        let unit = product.baseUnit
+        return HStack(spacing: 18) {
+            FoilPack(color: summary.stock > 0 ? product.foilColor : nil, name: product.name,
+                     number: product.carbsPerPortionG.formatted(.number.precision(.fractionLength(0))),
+                     caption: unit == .gram ? "g je Portion" : "g Carbs")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(summary.stock.formatted())
+                    .font(.foilDisplay(62, relativeTo: .largeTitle))
+                    .lineLimit(1).minimumScaleFactor(0.4)
+                    .contentTransition(.numericText(value: Double(summary.stock)))
+                    .animation(.snappy(duration: 0.19), value: summary.stock)
+                    .accessibilityLabel("Bestand \(Fmt.quantity(summary.stock, unit: unit))")
+                Group {
+                    Text(unit == .gram ? "Gramm da" : "Stück da")
+                    Text("\(Fmt.grams(summary.carbsTotalG)) Carbs gesamt")
+                    if let brand = product.brand { Text(brand) }
+                }
+                .foregroundStyle(Color.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
     }
 
     /// Active batches in Core FEFO order, then archived ones.
@@ -162,18 +186,18 @@ private struct BatchRow: View {
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(Fmt.quantity(stock, unit: product.baseUnit)).font(.headline)
+                        Text(Fmt.quantity(stock, unit: product.baseUnit)).font(.foil(.headline))
                         Text("von \(Fmt.quantity(batch.quantityPurchased, unit: product.baseUnit))")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.foil(.subheadline)).foregroundStyle(.secondary)
                     }
                     StatusLabel(status: status)
                     if let expiry = batch.expiryDay.flatMap(CalendarDay.init(isoString:)) {
-                        Text("MHD \(Fmt.date(expiry))").font(.footnote).foregroundStyle(.secondary)
+                        Text("MHD \(Fmt.date(expiry))").font(.foil(.footnote)).foregroundStyle(.secondary)
                     }
                     if let per100 {
-                        Text("\(Fmt.euro(per100)) je 100 g Carbs").font(.footnote).foregroundStyle(.secondary)
+                        Text("\(Fmt.euro(per100)) je 100 g Carbs").font(.foil(.footnote)).foregroundStyle(.secondary)
                     }
-                    if batch.isArchived { Label("Archiviert", systemImage: "archivebox").font(.footnote).foregroundStyle(.secondary) }
+                    if batch.isArchived { Label("Archiviert", systemImage: "archivebox").font(.foil(.footnote)).foregroundStyle(.secondary) }
                 }
                 // The whole row books, not only the text.
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,8 +207,8 @@ private struct BatchRow: View {
             .accessibilityHint("Öffnet die Buchung für diese Charge")
             if stock < 0 {
                 Label("Bestand \(stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red).font(.subheadline)
-                Button("Korrektur buchen", action: onCorrect).buttonStyle(.bordered)
+                    .foregroundStyle(Color.danger).font(.foil(.subheadline))
+                Button("Korrektur buchen", action: onCorrect).buttonStyle(.foilSecondary)
             }
         }
         .accessibilityElement(children: .contain)
@@ -202,9 +226,10 @@ struct AddBatchView: View {
         NavigationStack {
             Form {
                 BatchFieldsSection(input: $input, unit: product.baseUnit)
-                if failed { Text("Die Charge konnte nicht gesichert werden.").foregroundStyle(.red) }
+                if failed { Text("Die Charge konnte nicht gesichert werden.").foregroundStyle(Color.danger) }
             }
             .keyboardDoneToolbar()
+            .foilScreen()
             .navigationTitle("Charge hinzufügen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -266,8 +291,9 @@ struct BookingSheet: View {
                     HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
                               systemImage: "exclamationmark.circle")
                 }
-                if failed { Text("Das Buchen hat nicht geklappt. Bitte versuche es noch einmal.").foregroundStyle(.red) }
+                if failed { Text("Das Buchen hat nicht geklappt. Bitte versuche es noch einmal.").foregroundStyle(Color.danger) }
             }
+            .foilScreen()
             .navigationTitle("Buchen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -20,7 +20,7 @@ struct ShoppingView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                FoilSection {
                     Picker("Bereich", selection: $section) {
                         ForEach(ShoppingSection.allCases) { Text($0.title).tag($0) }
                     }
@@ -35,6 +35,7 @@ struct ShoppingView: View {
                 }
             }
             .keyboardDoneToolbar()
+            .foilScreen()
             .navigationTitle("Einkauf")
             .toolbar {
                 if section == .list {

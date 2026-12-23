@@ -1,11 +1,12 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 22.12.2026
+**Stand:** 23.12.2026
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
 ## Was steht (main)
 | Bereich | Stand | Nachweis |
 |---|---|---|
+| Designsprache „Folie“ (23.12.) | Alle Ansichten in neuem Aussehen: Grund und Karten hell/dunkel, Schrift Kanit, Folienpackungen je Produkt, Kategorie-Chips, Urteil als Stempel, Trikottaschen in der Packliste, Bewegungen beim Buchen und Entsorgen. Funktionen unverändert. Weiße Schrift auf der grünen Folie ≥ 4,5:1. Haptik und Bewegungen auf dem Gerät noch nicht geprüft | `FoilContrastTests`, `ContrastTests`, UI-Tests |
 | Grundgerüst | XcodeGen-Projekt, iOS 26+, nur iPhone, Bundle `de.linolaske.carbstock`, Entitlements iCloud/CloudKit + Push + KVS, PrivacyInfo | `scripts/test.sh` grün |
 | Speicher | SwiftData, zwei Konfigurationen: „Inventory“ → privates CloudKit, „Training“ → lokal (O-01 B). Ohne Berechtigung (`CARBSTOCK_CLOUDKIT=NO`) rein lokal | `StoresTests`, `SchemaRulesTests` |
 | M1 Rechenkern | Ledger (Σ delta, Idempotenz, Storno, Konflikte), FEFO, Expiry, Verbrauch-zuerst, Bedarf/Prognose/Reichweite/Verfall/Versorgungslücke, Kauf-Urteil R1–R6, Packlisten-Planer, ReminderPlanner | 69 Core-Tests (TV-1…TV-8, AC-G4) |

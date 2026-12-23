@@ -59,12 +59,13 @@ struct ProductFormView: View {
     /// Angebot nach dem Sichern (nur mit Barcode und nutzbarem iCloud-Konto): freiwillig, „Fertig“ schließt ohne Senden.
     private func savedOffer(_ product: Product, _ submitter: any CatalogSubmitting) -> some View {
         Form {
-            Section { Label("„\(product.name)“ ist gesichert.", systemImage: "checkmark.circle.fill") }
+            FoilSection { Label("„\(product.name)“ ist gesichert.", systemImage: "checkmark.circle.fill") }
             CatalogContributionSection(
                 product: product.info, submitter: submitter,
                 intro: "Magst du die Produktdaten mit anderen teilen? Dann finden sie das Produkt beim Scannen schneller.",
                 record: { sent in try InventoryService(context: context).recordCatalogContribution(sent, on: product) })
         }
+        .foilScreen()
         .navigationTitle("Gesichert")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -78,10 +79,10 @@ struct ProductFormView: View {
                 barcode: $barcode, unknownBarcode: unknownBarcode,
                 owners: InventoryService(context: context).barcodeOwners(barcode, except: nil).map(\.displayName),
                 baseUnit: baseUnit, apply: apply)
-            Section("Produkt") {
-                TextField("Name (Pflicht)", text: $name)
-                TextField("Marke (optional)", text: $brand)
-                TextField("Geschmack (optional)", text: $flavor)
+            FoilSection("Produkt") {
+                TextField("Name (Pflicht)", text: $name).seamField()
+                TextField("Marke (optional)", text: $brand).seamField()
+                TextField("Geschmack (optional)", text: $flavor).seamField()
                 Picker("Kategorie", selection: $category) {
                     ForEach(ProductCategory.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
                 }
@@ -110,13 +111,14 @@ struct ProductFormView: View {
             BatchFieldsSection(input: $batch, unit: baseUnit, quantityRequired: false)
             let problems = draft.problems
             if !problems.isEmpty, hasInput {
-                Section("Noch nötig") {
+                FoilSection("Noch nötig") {
                     ForEach(problems, id: \.self) { Label($0.message, systemImage: "exclamationmark.circle") }
                 }
             }
-            if let saveError { Section { Text(saveError).foregroundStyle(.red) } }
+            if let saveError { FoilSection { Text(saveError).foregroundStyle(Color.danger) } }
         }
         .keyboardDoneToolbar()
+        .foilScreen()
         .navigationTitle("Produkt anlegen")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

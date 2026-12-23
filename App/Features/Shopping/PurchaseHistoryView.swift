@@ -11,12 +11,11 @@ struct PurchaseHistoryView: View {
     var body: some View {
         Group {
             if evaluations.isEmpty {
-                Section {
-                    ContentUnavailableView("Noch kein Verlauf", systemImage: "clock.arrow.circlepath",
-                        description: Text("Bewertete Angebote erscheinen hier, sobald du sie sicherst, kaufst oder verwirfst."))
+                FoilSection {
+                    ContentUnavailableView { FoilEmptyLabel("Noch kein Verlauf") } description: { Text("Bewertete Angebote erscheinen hier, sobald du sie sicherst, kaufst oder verwirfst.") }
                 }
             } else {
-                Section {
+                FoilSection {
                     ForEach(evaluations) { e in
                         NavigationLink { PurchaseEvaluationDetailView(evaluation: e) } label: { HistoryRow(evaluation: e) }
                             .swipeActions {
@@ -48,17 +47,17 @@ private struct HistoryRow: View {
         let decision = evaluation.userDecision
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(offer?.productName ?? "Angebot").font(.headline)
+                Text(offer?.productName ?? "Angebot").font(.foil(.headline))
                 Spacer()
-                Text(evaluation.createdAt.formatted(date: .abbreviated, time: .omitted)).font(.footnote).foregroundStyle(.secondary)
+                Text(evaluation.createdAt.formatted(date: .abbreviated, time: .omitted)).font(.foil(.footnote)).foregroundStyle(.secondary)
             }
-            Label(outcome.title, systemImage: outcome.symbol).font(.subheadline).foregroundStyle(outcome.tone.color)
+            Label(outcome.title, systemImage: outcome.symbol).font(.foil(.subheadline)).foregroundStyle(outcome.tone.color)
             HStack(spacing: 8) {
                 if let offer { Text(Fmt.quantity(offer.quantity, unit: unit)) }
                 if let p = evaluation.assessment.pricePer100gCarbs { Text("\(Fmt.euro(p)) je 100 g Carbs") }
             }
-            .font(.footnote).foregroundStyle(.secondary)
-            Label(decision.title, systemImage: decision.symbol).font(.footnote).foregroundStyle(decision.color)
+            .font(.foil(.footnote)).foregroundStyle(.secondary)
+            Label(decision.title, systemImage: decision.symbol).font(.foil(.footnote)).foregroundStyle(decision.color)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
@@ -76,7 +75,7 @@ struct PurchaseEvaluationDetailView: View {
         let outcome = PurchaseOutcome(evaluation.assessment, unit: unit, offeredQuantity: offer?.quantity)
         List {
             if let offer {
-                Section("Angebot") {
+                FoilSection("Angebot") {
                     LabeledContent("Produkt", value: offer.productName + (offer.isNewProduct ? " (neu)" : ""))
                     LabeledContent("Menge", value: Fmt.quantity(offer.quantity, unit: unit))
                     if let cents = offer.totalPriceCents { LabeledContent("Preis", value: Fmt.euro(cents: cents)) }
@@ -88,20 +87,21 @@ struct PurchaseEvaluationDetailView: View {
                 }
             }
             OutcomeSections(outcome: outcome, pricePer100g: evaluation.assessment.pricePer100gCarbs)
-            Section {
+            FoilSection {
                 Label(evaluation.userDecision.title, systemImage: evaluation.userDecision.symbol)
                     .foregroundStyle(evaluation.userDecision.color)
                 if evaluation.userDecision == .none {
                     Button("Als nicht gekauft merken", systemImage: "xmark.circle") { skip() }
                 }
-            } header: { Text("Deine Entscheidung") } footer: {
+            } header: { SectionTitle("Deine Entscheidung") } footer: {
                 Text("Die Entscheidung setzt nur du. „Gekauft“ entsteht über die Einkaufsliste oder den Entscheider und bucht den Bestand.")
             }
-            Section {
+            FoilSection {
                 Text("Stand vom \(evaluation.createdAt.formatted(date: .abbreviated, time: .shortened)). Spätere Änderungen an Bestand oder Training ändern diesen Verlaufseintrag nicht.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(.secondary)
             }
         }
+        .foilScreen()
         .navigationTitle(offer?.productName ?? "Angebot")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {

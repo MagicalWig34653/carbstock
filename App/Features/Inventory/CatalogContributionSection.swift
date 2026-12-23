@@ -18,7 +18,7 @@ struct CatalogContributionSection: View {
     @State private var confirming = false
 
     var body: some View {
-        Section {
+        FoilSection {
             if let intro, !model.isAnswered { Text(intro) }
             switch model.state {
             case .checking:
@@ -56,7 +56,7 @@ struct CatalogContributionSection: View {
                 HintLabel(CatalogContributionModel.hint(for: missing), systemImage: "exclamationmark.circle")
             }
         } header: {
-            Text("Gemeinsamer Katalog")
+            SectionTitle("Gemeinsamer Katalog")
         } footer: {
             if model.offersContribution {
                 Text("Freiwillig und nur auf Knopfdruck. Dein Beitrag hilft anderen beim Scannen.")
@@ -77,7 +77,7 @@ struct CatalogContributionSection: View {
 
     private func progress(_ text: String) -> some View {
         HStack(spacing: 8) {
-            ProgressView()
+            SeamProgress()
             Text(text)
         }
     }

@@ -20,21 +20,21 @@ struct ShoppingListView: View {
         let closed = items.filter { $0.state != .open }.sorted { $0.createdAt > $1.createdAt }
         Group {
             if items.isEmpty {
-                Section {
+                FoilSection {
                     ContentUnavailableView {
-                        Label("Die Einkaufsliste ist leer", systemImage: "cart")
+                        FoilEmptyLabel("Die Einkaufsliste ist leer")
                     } description: {
                         Text("Setz ein Angebot nach einem Urteil „kaufen“ auf die Liste oder trag etwas von Hand ein.")
                     } actions: {
-                        Button("Eintrag hinzufügen") { adding = true }.buttonStyle(.borderedProminent).tint(Color.actionFill)
+                        Button("Eintrag hinzufügen") { adding = true }.buttonStyle(.foilPrimary)
                     }
                 }
             }
             if !open.isEmpty {
-                Section("Offen") { ForEach(open) { row($0) } }
+                FoilSection("Offen") { ForEach(open) { row($0) } }
             }
             if !closed.isEmpty {
-                Section("Erledigt") { ForEach(closed) { row($0) } }
+                FoilSection("Erledigt") { ForEach(closed) { row($0) } }
             }
         }
         .sheet(item: $buying) { item in
@@ -62,7 +62,7 @@ struct ShoppingListView: View {
         let isOpen = item.state == .open
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(name(item)).font(.headline)
+                Text(name(item)).font(.foil(.headline))
                 Spacer()
                 Text(Fmt.quantity(item.plannedQuantity, unit: unit(item))).monospacedDigit()
             }
@@ -71,14 +71,14 @@ struct ShoppingListView: View {
                 if let e = item.expiry { Text("MHD \(Fmt.date(e))") }
                 if item.savedOffer != nil { Label("aus Urteil", systemImage: "scalemass") }
             }
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(.foil(.footnote)).foregroundStyle(.secondary)
             if !isOpen {
                 Label(item.state == .bought ? "Gekauft" : "Verworfen",
                       systemImage: item.state == .bought ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.footnote).foregroundStyle(item.state == .bought ? .green : Color.warning)
+                    .font(.foil(.footnote)).foregroundStyle(item.state == .bought ? Color.positive : Color.warning)
             } else {
                 Button("Gekauft …", systemImage: "checkmark.circle") { buying = item }
-                    .buttonStyle(.bordered).controlSize(.small)
+                    .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
             }
         }
         .padding(.vertical, 2)
@@ -91,7 +91,7 @@ struct ShoppingListView: View {
             }
         }
         .swipeActions(edge: .leading) {
-            if isOpen { Button("Gekauft", systemImage: "checkmark") { buying = item }.tint(.green) }
+            if isOpen { Button("Gekauft", systemImage: "checkmark") { buying = item }.tint(Color.positiveFill) }
         }
     }
 
@@ -118,7 +118,7 @@ struct ShoppingEntryFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Was?") {
+                FoilSection("Was?") {
                     Picker("Produkt", selection: $draft.productID) {
                         Text("Freitext").tag(UUID?.none)
                         ForEach(selectable) { Text($0.displayName).tag(UUID?.some($0.id)) }
@@ -135,13 +135,14 @@ struct ShoppingEntryFormView: View {
                 }
                 let problems = draft.problems
                 if !problems.isEmpty, draft.quantity != nil || !draft.trimmedText.isEmpty {
-                    Section("Noch nötig") {
+                    FoilSection("Noch nötig") {
                         ForEach(problems, id: \.self) { Label($0.message, systemImage: "exclamationmark.circle") }
                     }
                 }
-                if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
             .keyboardDoneToolbar()
+            .foilScreen()
             .navigationTitle("Zur Einkaufsliste")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

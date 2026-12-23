@@ -54,6 +54,8 @@ targets:
       properties:
         # CloudKit delivers silent change notifications (spec 9.1).
         UIBackgroundModes: [remote-notification]
+        # Kanit (SIL OFL, App/Resources/Fonts/OFL.txt), the typeface of the design language.
+        UIAppFonts: [Kanit-Medium.ttf, Kanit-ExtraBoldItalic.ttf]
         # NO for unsigned builds (no iCloud entitlement): CloudKit would trap at start.
         CarbStockCloudKitEnabled: $(CARBSTOCK_CLOUDKIT)
   CarbStockTests:

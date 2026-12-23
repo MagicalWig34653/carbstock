@@ -26,26 +26,24 @@ import UIKit
 
     private func rgb(_ r: Int, _ g: Int, _ b: Int) -> UIColor { UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: 1) }
 
-    // Hintergründe der Systemlisten: Zelle weiß bzw. Gruppenfläche F2F2F7 (hell); schwarz, Zelle 1C1C1E, erhöht 2C2C2E (dunkel).
-    private let lightBackgrounds = [("weiß", UIColor.white), ("Gruppenfläche", UIColor(red: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1))]
-    private var darkBackgrounds: [(String, UIColor)] {
-        [("schwarz", .black), ("Zelle", rgb(28, 28, 30)), ("erhöht", rgb(44, 44, 46))]
-    }
+    // Surfaces the app puts text on: ground and panel of the design language, per appearance.
+    private var lightBackgrounds: [(String, UIColor)] { [("panel", .white), ("ground", rgb(0xec, 0xee, 0xf3))] }
+    private var darkBackgrounds: [(String, UIColor)] { [("ground", rgb(0x15, 0x15, 0x1a)), ("panel", rgb(0x25, 0x25, 0x2d))] }
 
     @Test(arguments: ["AccentColor", "Warning"])
-    func orangeTextMeetsAAOnLightBackgrounds(name: String) throws {
+    func tintedTextMeetsAAOnLightBackgrounds(name: String) throws {
         let c = try color(name, .light)
         for (n, bg) in lightBackgrounds { #expect(ratio(c, bg) >= Self.aa, "\(name) hell auf \(n): \(ratio(c, bg))") }
     }
 
     @Test(arguments: ["AccentColor", "Warning"])
-    func orangeTextMeetsAAOnDarkBackgrounds(name: String) throws {
+    func tintedTextMeetsAAOnDarkBackgrounds(name: String) throws {
         let c = try color(name, .dark)
         for (n, bg) in darkBackgrounds { #expect(ratio(c, bg) >= Self.aa, "\(name) dunkel auf \(n): \(ratio(c, bg))") }
     }
 
-    /// Weiße Schrift auf orangener Fläche (hervorgehobene Knöpfe, Wischaktionen) in beiden Darstellungen.
-    @Test func whiteLabelOnOrangeFillMeetsAA() throws {
+    /// Weiße Schrift auf gefüllter Aktionsfläche (hervorgehobene Knöpfe, Wischaktionen) in beiden Darstellungen.
+    @Test func whiteLabelOnActionFillMeetsAA() throws {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let c = try color("ActionFill", style)
             #expect(ratio(.white, c) >= Self.aa, "ActionFill \(style.rawValue): \(ratio(.white, c))")

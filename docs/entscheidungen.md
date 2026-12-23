@@ -16,3 +16,12 @@
 ## 2026-12-22: Angaben zur ersten Charge ohne Menge halten das Speichern an
 - Entscheidung: Preis, MHD oder Quelle ohne Menge zeigt „Noch nötig“ statt die Angaben zu verwerfen.
 - Grund: Die Eingaben gingen ohne Hinweis verloren.
+
+## 2026-12-23: Designsprache „Folie“, nur das Aussehen
+- Entscheidung: Alle Ansichten bekommen Grund, Karten, Schrift Kanit, Folienpackungen und die Bewegungen der Vorlage. `List`, `Form`, `NavigationStack`, segmentierte Auswahl, Stepper und Tableiste bleiben vom System.
+- Grund: Funktionen, Bedienungshilfen und Apple-Richtlinien bleiben ohne Nachbau erhalten.
+- Schrift: Kanit 500 und 800 Italic liegen der App bei (`App/Resources/Fonts`, SIL Open Font License).
+- Produktfarbe: aus Name, Marke und Geschmack berechnet; kein neues Datenfeld, kein Schema-Eingriff.
+- Grün, Rot und Blau sind dunkler als in der Vorlage, damit weiße Schrift mindestens 4,5:1 erreicht (`FoilContrastTests`).
+- Der Kategoriefilter steht nur noch als Chips über der Bestandsliste, nicht zusätzlich im Filtermenü.
+- In der Produktansicht keine zweiten Knöpfe „Buchen“ oder „Neue Charge“: Beides gibt es dort schon.
