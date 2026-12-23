@@ -16,3 +16,7 @@
 ## 2026-12-22: Angaben zur ersten Charge ohne Menge halten das Speichern an
 - Entscheidung: Preis, MHD oder Quelle ohne Menge zeigt „Noch nötig“ statt die Angaben zu verwerfen.
 - Grund: Die Eingaben gingen ohne Hinweis verloren.
+
+## 2026-12-23: Volle Suite auf GitHubs Macs
+- Entscheidung: Volle Tests und Builds laufen auf GitHubs Macs bei jedem Branch-Push (pull_request nur für Forks), ohne Signierung und ohne Geheimnisse; je Branch bricht ein neuerer Push den alten Lauf ab. GitHub lässt je Konto höchstens 5 Mac-Jobs zugleich laufen. Am Mac nur noch die betroffenen Tests. `ci.yml` fährt Kerntests, App- und UI-Tests (ohne CloudKit, `CARBSTOCK_CLOUDKIT=NO`) und die Icon-Prüfung.
+- Grund: Lino 23.12., Karte 0395B3C8.
