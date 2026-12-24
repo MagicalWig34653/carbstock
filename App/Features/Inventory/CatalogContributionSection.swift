@@ -29,7 +29,8 @@ struct CatalogContributionSection: View {
                               systemImage: "clock.arrow.circlepath")
                 }
                 Button(model.changedSince == nil ? "Zum Katalog beitragen" : "Geänderte Werte beitragen",
-                       systemImage: "square.and.arrow.up") { confirming = true }
+                       systemImage: model.state == .failed ? "xmark" : "square.and.arrow.up") { confirming = true }
+                    .contentTransition(.symbolEffect(.replace))
                     .accessibilityIdentifier("contributeToCatalog")
                 if model.state == .failed {
                     HintLabel("Das hat gerade nicht geklappt. Versuch es später noch einmal.", systemImage: "wifi.exclamationmark")

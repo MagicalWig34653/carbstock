@@ -89,7 +89,7 @@ struct InventoryListView: View {
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(RoundedRectangle(cornerRadius: 18).fill(Color.panel)
                                     .padding(.horizontal, 12).padding(.vertical, 4))
-                                .listRowInsets(EdgeInsets(top: 14, leading: 24, bottom: 14, trailing: 20))
+                                .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 20))
                                 .navigationLinkIndicatorVisibility(.hidden)
                                 .swipeActions(edge: .trailing) {
                                     Button("−1", systemImage: "minus.circle") { step(-1, product, service) }.tint(Color.actionFill)
@@ -200,7 +200,7 @@ struct ProductRowView: View {
                 .dropIn(dropped, color: shelf.foil(summary.id))
                 .accessibilityElement()
                 .accessibilityLabel(summary.category.title)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
                 if stacksControls {
                     names
                     stepControls
@@ -257,7 +257,7 @@ struct ProductRowView: View {
     }
 
     private var count: some View {
-        VStack(spacing: 0) {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
             Text(summary.stock.formatted())
                 .font(.foilDisplay(28, relativeTo: .title))
                 .monospacedDigit()

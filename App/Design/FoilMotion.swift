@@ -252,6 +252,7 @@ private struct SeamField: ViewModifier {
     var missing = false
     @FocusState private var focused: Bool
     @State private var left = false
+    @State private var stretch: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -262,11 +263,17 @@ private struct SeamField: ViewModifier {
                 Line()
                     .stroke(missing && left ? Color.danger : Color.ink, style: StrokeStyle(lineWidth: 3, dash: [2, 3]))
                     .frame(height: 3)
-                    .scaleEffect(x: focused || (missing && left) ? 1 : 0, anchor: .leading)
+                    .scaleEffect(x: focused || (missing && left) ? stretch : 0, anchor: .leading)
                     .animation(reduceMotion ? nil : .spring(duration: 0.26), value: focused)
                     .accessibilityHidden(true)
             }
-            .onChange(of: focused) { was, now in if was && !now { left = true } }
+            .onChange(of: focused) { was, now in
+                guard was && !now else { return }
+                left = true
+                guard missing, !reduceMotion else { return }
+                stretch = 0.2
+                withAnimation(.easeOut(duration: 0.26)) { stretch = 1 }
+            }
     }
 
     private struct Line: Shape {

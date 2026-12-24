@@ -17,6 +17,11 @@
 - Entscheidung: Preis, MHD oder Quelle ohne Menge zeigt „Noch nötig“ statt die Angaben zu verwerfen.
 - Grund: Die Eingaben gingen ohne Hinweis verloren.
 
+## 23.12.2026 – App-Symbol: offene Schublade mit Riegeln
+
+- Entscheidung: `App/Resources/AppIcon.icon` ist die weiße Schublade (Vorlage carbstock-3), als flaches `.icon` (hell, dunkel, getönt; ohne Glas, Glanz, Schatten); löst „C v2 Trikottasche“ ab, die Entwürfe bleiben in `design/icon/`.
+- Grund: Linos Wahl (HITL 23.12., zur weißen Schublade „Ja“).
+
 ## 2026-12-23: Designsprache „Folie“, nur das Aussehen
 - Entscheidung: Alle Ansichten bekommen Grund, Karten, Schrift Kanit, Folienpackungen und die Bewegungen der Vorlage. `List`, `Form`, `NavigationStack`, segmentierte Auswahl, Stepper und Tableiste bleiben vom System.
 - Grund: Funktionen, Bedienungshilfen und Apple-Richtlinien bleiben ohne Nachbau erhalten.
@@ -30,3 +35,4 @@
 - Die Kategorie steht in der Bestandszeile als Text hinter der Marke, weil die Folienfarbe Produkte unterscheidet, nicht Kategorien.
 - Die Balken „Bestand nach Kategorie“ sind so lang wie die Gramm Carbs (größte Kategorie = volle Länge), eingefärbt nach den Produkten.
 - Formulare nutzen kompakte Abschnittsabstände: Kanit läuft hoch, sonst rutschen Felder unnötig weit nach unten.
+- Abweichung von der Vorlage in der Bestandszeile: Unter Name und Marke steht zusätzlich Carbs und Haltbarkeit. Beides zeigte die Zeile schon vorher, und keine Angabe soll wegfallen.

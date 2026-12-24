@@ -16,7 +16,19 @@ struct ProductBarcodeSection: View {
     @State private var scanning = false
     @State private var applied: String?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var code: Barcode? { try? Barcode(barcode) }
+
+    /// Searching, then a check or a cross; the running seam sits in the status row below.
+    private var lookupSymbol: String {
+        switch lookup.state {
+        case .idle: applied == nil ? "magnifyingglass" : "checkmark"
+        case .loading: "ellipsis"
+        case .found: "checkmark"
+        case .notFound, .unavailable, .openFoodFactsUnavailable: "xmark"
+        }
+    }
     private var canLookUp: Bool { code != nil && lookup.state != .loading }
 
     var body: some View {
@@ -35,11 +47,19 @@ struct ProductBarcodeSection: View {
             } else if unknownBarcode, code != nil {
                 Text("Noch kein Produkt mit diesem Barcode.").foregroundStyle(Color.muted)
             }
-            Button("Im Katalog und bei Open Food Facts nachschlagen", systemImage: "magnifyingglass") {
+            Button {
                 guard let code else { return }
                 KeyboardDismiss.now()
                 applied = nil
                 Task { await lookup.lookUp(code) }
+            } label: {
+                Label {
+                    Text("Im Katalog und bei Open Food Facts nachschlagen")
+                } icon: {
+                    Image(systemName: lookupSymbol)
+                        .contentTransition(.symbolEffect(.replace))
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: lookupSymbol)
+                }
             }
             .disabled(!canLookUp)
             // Deaktiviert (ohne gültigen Barcode, beim Laden): Text und Symbol grau. Sonst blieb der Text in

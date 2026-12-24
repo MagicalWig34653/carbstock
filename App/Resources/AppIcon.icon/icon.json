@@ -2,39 +2,19 @@
   "fill-specializations": [
     {
       "value": {
-        "linear-gradient": [
-          "srgb:0.17255,0.22745,0.36863,1.00000",
-          "srgb:0.07059,0.10196,0.18824,1.00000"
-        ],
-        "orientation": {
-          "start": {
-            "x": 0.5,
-            "y": 0
-          },
-          "stop": {
-            "x": 0.5,
-            "y": 1
-          }
-        }
+        "solid": "srgb:0.08235,0.08235,0.10196,1.00000"
       }
     },
     {
       "appearance": "dark",
       "value": {
-        "linear-gradient": [
-          "srgb:0.09020,0.11373,0.18039,1.00000",
-          "srgb:0.01961,0.02745,0.05490,1.00000"
-        ],
-        "orientation": {
-          "start": {
-            "x": 0.5,
-            "y": 0
-          },
-          "stop": {
-            "x": 0.5,
-            "y": 1
-          }
-        }
+        "solid": "srgb:0.01961,0.01961,0.02745,1.00000"
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "solid": "srgb:0.08627,0.08627,0.08627,1.00000"
       }
     }
   ],
@@ -42,73 +22,62 @@
     {
       "layers": [
         {
+          "name": "handle",
+          "glass": false,
           "image-name-specializations": [
             {
-              "value": "naehte.svg"
+              "value": "handle.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "handle-dark.svg"
             },
             {
               "appearance": "tinted",
-              "value": "naehte-getoent.svg"
+              "value": "handle-tinted.svg"
             }
-          ],
-          "name": "naehte",
-          "glass": true
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      }
-    },
-    {
-      "layers": [
+          ]
+        },
         {
+          "name": "drawer",
+          "glass": false,
           "image-name-specializations": [
             {
-              "value": "taschen.svg"
+              "value": "drawer.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "drawer-dark.svg"
             },
             {
               "appearance": "tinted",
-              "value": "taschen-getoent.svg"
+              "value": "drawer-tinted.svg"
             }
-          ],
-          "name": "taschen",
-          "glass": true
-        }
-      ],
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
-      },
-      "translucency": {
-        "enabled": false,
-        "value": 0.5
-      }
-    },
-    {
-      "layers": [
+          ]
+        },
         {
+          "name": "gels",
+          "glass": false,
           "image-name-specializations": [
             {
-              "value": "gele.svg"
+              "value": "gels.svg"
+            },
+            {
+              "appearance": "dark",
+              "value": "gels-dark.svg"
             },
             {
               "appearance": "tinted",
-              "value": "gele-getoent.svg"
+              "value": "gels-tinted.svg"
             }
-          ],
-          "name": "gele",
-          "glass": true
+          ]
         }
       ],
       "shadow": {
-        "kind": "neutral",
+        "kind": "none",
         "opacity": 0.5
       },
+      "specular": false,
       "translucency": {
         "enabled": false,
         "value": 0.5
