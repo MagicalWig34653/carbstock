@@ -18,28 +18,28 @@ LAYERS = ["gels", "drawer", "handle"]
 
 
 def main(app):
-    befunde = []
+    findings = []
     spec = json.loads((SOURCE / "icon.json").read_text()) if SOURCE.is_dir() else {"groups": []}
     if not spec["groups"] or any(g.get("specular") or g["shadow"]["kind"] != "none" or any(l["glass"] for l in g["layers"])
                                  for g in spec["groups"]):
-        befunde.append("App/Resources/AppIcon.icon fehlt oder ist nicht flach")
+        findings.append("App/Resources/AppIcon.icon is missing or not flat")
     if PLACEHOLDER.exists():
-        befunde.append("Platzhalter AppIcon.appiconset ist noch da")
+        findings.append("placeholder AppIcon.appiconset is still there")
     info = plistlib.loads((app / "Info.plist").read_bytes())
     name = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {}).get("CFBundleIconName")
     if name != "AppIcon":
-        befunde.append(f"Info.plist: CFBundleIconName ist {name!r}")
-    katalog = json.loads(subprocess.run(["xcrun", "assetutil", "--info", str(app / "Assets.car")],
+        findings.append(f"Info.plist: CFBundleIconName is {name!r}")
+    catalog = json.loads(subprocess.run(["xcrun", "assetutil", "--info", str(app / "Assets.car")],
                                         check=True, capture_output=True, text=True).stdout)
-    namen = [str(e.get(key, "")) for e in katalog for key in ("Name", "RenditionName")]
-    for ebene in LAYERS:
-        for variante in (ebene, f"{ebene}-dark", f"{ebene}-tinted"):
-            if not any(variante in n for n in namen):
-                befunde.append(f"Katalog enthält die Ebene {variante} nicht")
-    for befund in befunde:
-        print("FEHLT:", befund)
-    print(f"{len(befunde)} Befund(e).")
-    return 1 if befunde else 0
+    names = [str(e.get(key, "")) for e in catalog for key in ("Name", "RenditionName")]
+    for layer in LAYERS:
+        for variant in (layer, f"{layer}-dark", f"{layer}-tinted"):
+            if not any(variant in n for n in names):
+                findings.append(f"catalog lacks the layer {variant}")
+    for finding in findings:
+        print("MISSING:", finding)
+    print(f"{len(findings)} finding(s).")
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":
