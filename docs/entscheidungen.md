@@ -16,3 +16,8 @@
 ## 2026-12-22: Angaben zur ersten Charge ohne Menge halten das Speichern an
 - Entscheidung: Preis, MHD oder Quelle ohne Menge zeigt „Noch nötig“ statt die Angaben zu verwerfen.
 - Grund: Die Eingaben gingen ohne Hinweis verloren.
+
+## 23.12.2026 – App-Symbol: offene Schublade mit Riegeln
+
+- Entscheidung: `App/Resources/AppIcon.icon` ist die weiße Schublade (Vorlage carbstock-3), als flaches `.icon` (hell, dunkel, getönt; ohne Glas, Glanz, Schatten); löst „C v2 Trikottasche“ ab, die Entwürfe bleiben in `design/icon/`.
+- Grund: Linos Wahl (HITL 23.12., zur weißen Schublade „Ja“).

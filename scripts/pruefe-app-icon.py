@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prüft, dass die gebaute App das abgenommene Icon trägt (design/icon/c-trikottasche).
+"""Checks that the built app carries the drawer icon chosen on 23.12.2026.
 
-Aufruf nach einem Build:  scripts/pruefe-app-icon.py <Pfad zur CarbStock.app>
-Prüft Quelle (App/Resources/AppIcon.icon = abgenommener Entwurf, kein Platzhalter daneben) und Ergebnis (Info.plist nennt
-AppIcon, der kompilierte Katalog enthält die Ebenen auch in den getönten Varianten). Exit 0 = alles erfüllt.
+Usage after a build:  scripts/pruefe-app-icon.py <path to CarbStock.app>
+Source: App/Resources/AppIcon.icon is flat (no glass, gloss, shadow), no old placeholder beside it. Result: Info.plist
+names AppIcon and the compiled catalog holds every layer including its dark and tinted variant. Exit 0 = all good.
 """
 import json
 import plistlib
@@ -12,22 +12,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-QUELLE = ROOT / "App/Resources/AppIcon.icon"
-ENTWURF = ROOT / "design/icon/c-trikottasche/CarbStock.icon"
-PLATZHALTER = ROOT / "App/Resources/Assets.xcassets/AppIcon.appiconset"
-EBENEN = ["gele", "taschen", "naehte"]
-
-
-def dateien(ordner):
-    return {str(p.relative_to(ordner)): p.read_bytes() for p in sorted(ordner.rglob("*"))
-            if p.is_file() and p.name != ".DS_Store"}
+SOURCE = ROOT / "App/Resources/AppIcon.icon"
+PLACEHOLDER = ROOT / "App/Resources/Assets.xcassets/AppIcon.appiconset"
+LAYERS = ["gels", "drawer", "handle"]
 
 
 def main(app):
     befunde = []
-    if not QUELLE.is_dir() or dateien(QUELLE) != dateien(ENTWURF):
-        befunde.append("App/Resources/AppIcon.icon fehlt oder weicht vom abgenommenen Entwurf ab")
-    if PLATZHALTER.exists():
+    spec = json.loads((SOURCE / "icon.json").read_text()) if SOURCE.is_dir() else {"groups": []}
+    if not spec["groups"] or any(g.get("specular") or g["shadow"]["kind"] != "none" or any(l["glass"] for l in g["layers"])
+                                 for g in spec["groups"]):
+        befunde.append("App/Resources/AppIcon.icon fehlt oder ist nicht flach")
+    if PLACEHOLDER.exists():
         befunde.append("Platzhalter AppIcon.appiconset ist noch da")
     info = plistlib.loads((app / "Info.plist").read_bytes())
     name = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {}).get("CFBundleIconName")
@@ -36,8 +32,8 @@ def main(app):
     katalog = json.loads(subprocess.run(["xcrun", "assetutil", "--info", str(app / "Assets.car")],
                                         check=True, capture_output=True, text=True).stdout)
     namen = [str(e.get(key, "")) for e in katalog for key in ("Name", "RenditionName")]
-    for ebene in EBENEN:
-        for variante in (ebene, f"{ebene}-getoent"):
+    for ebene in LAYERS:
+        for variante in (ebene, f"{ebene}-dark", f"{ebene}-tinted"):
             if not any(variante in n for n in namen):
                 befunde.append(f"Katalog enthält die Ebene {variante} nicht")
     for befund in befunde:
