@@ -4,7 +4,14 @@
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
 ## In Arbeit (Zweig `design-foil`, nicht auf main)
-Designsprache „Folie“ (23.12.): alle Ansichten in neuem Aussehen, Funktionen unverändert. Offen: volle UI-Suite, Zusammenführen, TestFlight; Haptik und Bewegungen auf dem Gerät ungeprüft.
+Designsprache „Folie“ (23./24.12.): alle Ansichten in neuem Aussehen, Funktionen unverändert. Abnahme-Befunde B1–B15 und Richtlinien-Prüfung sind im Code behoben.
+
+Prüfstand (nicht zusammenführen, bevor die UI-Suite grün ist):
+- 243 App-Tests grün.
+- Volle UI-Suite (vor den kompakteren Formularabständen): 42 grün, 12 rot, 1 übersprungen. Die 12 sind auf `main` grün; Ursache sind die längeren Seiten.
+- Nach den kompakteren Abständen: 4 der 12 grün. Die übrigen 8 Tests wurden an die längeren Seiten angepasst (Tastatur schließen, scrollen), liefen danach aber nicht: Der Simulator hing unter Maschinenlast. Die 42 grünen liefen seit der Abstandsänderung nicht erneut.
+
+Offen: UI-Suite, Bilder und Bewegungs-GIFs vom Endstand, Zusammenführen, TestFlight; Haptik auf dem Gerät ungeprüft.
 
 ## Was steht (main)
 | Bereich | Stand | Nachweis |
