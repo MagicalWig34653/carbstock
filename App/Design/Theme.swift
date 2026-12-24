@@ -96,6 +96,19 @@ extension View {
     /// Steppers and date capsules paint their surface with the second foreground style and their glyphs with the
     /// first. With muted as second style the glyphs nearly vanished.
     func foilControl() -> some View { foregroundStyle(Color.ink, Color.fill) }
+
+    /// For a `Stepper` row at its lower bound. The system dims the locked minus key until its glyph cannot be seen
+    /// on the fill, and no style reaches that state. Draws it muted on top; the locked key stays the system's.
+    func lockedMinus(_ locked: Bool) -> some View {
+        overlay(alignment: .trailing) {
+            if locked {
+                Image(systemName: "minus").font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(Color.muted.opacity(0.55))
+                    .frame(width: 40).padding(.trailing, 48)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+    }
 }
 
 extension View {
