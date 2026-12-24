@@ -36,3 +36,4 @@
 - Die Balken „Bestand nach Kategorie“ sind so lang wie die Gramm Carbs (größte Kategorie = volle Länge), eingefärbt nach den Produkten.
 - Formulare nutzen kompakte Abschnittsabstände: Kanit läuft hoch, sonst rutschen Felder unnötig weit nach unten.
 - Abweichung von der Vorlage in der Bestandszeile: Unter Name und Marke steht zusätzlich Carbs und Haltbarkeit. Beides zeigte die Zeile schon vorher, und keine Angabe soll wegfallen.
+Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang heruntergezogen, schließt sich das Produktdetail (zurück zum Bestand), wie bei anderen Zoom-Ansichten in iOS.

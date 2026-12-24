@@ -173,7 +173,11 @@ final class BarcodeUITests: XCTestCase {
         reveal(apply, app)
         Thread.sleep(forTimeInterval: 1)
         apply.tap()
-        XCTAssertTrue(text(app, containing: "Vorschlag übernommen").waitForExistence(timeout: 5))
+        // The feedback sits in the barcode section, which may be scrolled out of the lazy list.
+        let feedback = text(app, containing: "Vorschlag übernommen")
+        var swipes = 0
+        while !feedback.waitForExistence(timeout: 2) && swipes < 4 { app.swipeDown(); swipes += 1 }
+        XCTAssertTrue(feedback.exists, "Rückmeldung nach dem Übernehmen fehlt")
         XCTAssertTrue(gone(apply), "Vorschlag bleibt nach dem Übernehmen")
         XCTAssertFalse(suggestionHeader(app).exists)
         XCTAssertFalse(discard.exists)

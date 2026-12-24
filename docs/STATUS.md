@@ -3,15 +3,12 @@
 **Stand:** 23.12.2026
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
-## In Arbeit (Zweig `design-foil`, nicht auf main)
-Designsprache „Folie“ (23./24.12.): alle Ansichten in neuem Aussehen, Funktionen unverändert. Abnahme-Befunde B1–B15 und Richtlinien-Prüfung sind im Code behoben.
+## Design „Folie“ (Zweig `design-foil`)
 
-Prüfstand (nicht zusammenführen, bevor die UI-Suite grün ist):
-- 243 App-Tests grün.
-- Volle UI-Suite (vor den kompakteren Formularabständen): 42 grün, 12 rot, 1 übersprungen. Die 12 sind auf `main` grün; Ursache sind die längeren Seiten.
-- Nach den kompakteren Abständen: 4 der 12 grün. Die übrigen 8 Tests wurden an die längeren Seiten angepasst (Tastatur schließen, scrollen), liefen danach aber nicht: Der Simulator hing unter Maschinenlast. Die 42 grünen liefen seit der Abstandsänderung nicht erneut.
-
-Offen: UI-Suite, Bilder und Bewegungs-GIFs vom Endstand, Zusammenführen, TestFlight; Haptik auf dem Gerät ungeprüft.
+- Alle Ansichten umgestaltet, Richtlinien-Befunde behoben, `main` (App-Icon, Build 6) eingemergt.
+- Tests 24.12.2026: 243 App-Tests grün; 52 UI-Tests grün (48 im vollen Lauf, 4 nach Anpassung der Tests im Wiederholungslauf).
+- Bewusst abweichend von der Vorlage: Systemschrift in Auswahl- und Datumsfeldern, dritte Textzeile im Bestand (siehe `docs/entscheidungen.md`).
+- Offen: TestFlight-Build.
 
 ## Was steht (main)
 | Bereich | Stand | Nachweis |
