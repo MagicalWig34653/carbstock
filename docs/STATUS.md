@@ -1,6 +1,8 @@
 # CarbStock – Status und Übergabe
 
 **Stand:** 22.12.2026
+
+**App-Symbol (24.12., Karte C704E22F):** neues Symbol (hell, dunkel, getönt), TestFlight-Build 6 intern, in App Store Connect VALID, „Was testen“ gesetzt, keine externe Prüfung eingereicht. Am Gerät ungeprüft.
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
 ## Was steht (main)
