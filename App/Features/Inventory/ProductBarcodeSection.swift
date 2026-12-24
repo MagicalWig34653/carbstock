@@ -62,9 +62,9 @@ struct ProductBarcodeSection: View {
                 }
             }
             .disabled(!canLookUp)
-            // Deaktiviert (ohne gültigen Barcode, beim Laden): Text und Symbol grau. Sonst blieb der Text in
-            // Schriftfarbe und das Symbol orange, der Knopf wirkte antippbar.
-            .foregroundStyle(canLookUp ? AnyShapeStyle(Color("AccentColor")) : AnyShapeStyle(Color(.tertiaryLabel)))
+            // In ink like the other controls. Disabled (no valid barcode, while loading) text and symbol are greyed
+            // explicitly, else the button looks tappable.
+            .foregroundStyle(canLookUp ? AnyShapeStyle(Color.ink) : AnyShapeStyle(Color(.tertiaryLabel)))
             status
         } header: {
             SectionTitle("Barcode")

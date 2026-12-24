@@ -327,7 +327,7 @@ struct PutBackSheet: View {
                 FoilSection {
                     Stepper(value: $quantity, in: 1...max(1, s.returnable)) {
                         LabeledContent("Zurücklegen", value: "\(quantity)")
-                    }.foilControl()
+                    }.foilControl().lockedMinus(quantity == 1)
                 } header: { SectionTitle(name) } footer: {
                     Text("Gepackt: \(s.packedQuantity). Es kommen bis zu \(s.returnable) in den Bestand zurück; der Verbrauch wird netto gerechnet.")
                 }
