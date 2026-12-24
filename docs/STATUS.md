@@ -5,12 +5,13 @@
 **App-Symbol (24.12., Karte C704E22F):** neues Symbol (hell, dunkel, getönt), TestFlight-Build 6 intern, in App Store Connect VALID, „Was testen“ gesetzt, keine externe Prüfung eingereicht. Am Gerät ungeprüft.
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
-## Design „Folie“ (Zweig `design-foil`)
+## Design „Folie“ (auf `main`)
 
 - Alle Ansichten umgestaltet, Richtlinien-Befunde behoben, `main` (App-Icon, Build 6) eingemergt.
 - Tests 24.12.2026: 243 App-Tests grün; 52 UI-Tests grün (48 im vollen Lauf, 4 nach Anpassung der Tests im Wiederholungslauf).
 - Bewusst abweichend von der Vorlage: Systemschrift in Auswahl- und Datumsfeldern, dritte Textzeile im Bestand (siehe `docs/entscheidungen.md`).
-- Offen: TestFlight-Build.
+- TestFlight: Build 0.1.0 (7) signiert archiviert, noch nicht hochgeladen (Upload-Tor wartet auf die Sichtung der Bilder).
+- Offen: das gesperrte Minus im Buchen-Blatt ist bei Menge 1 kaum zu sehen.
 
 ## Was steht (main)
 | Bereich | Stand | Nachweis |
