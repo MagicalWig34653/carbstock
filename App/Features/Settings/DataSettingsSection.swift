@@ -63,6 +63,7 @@ struct DataSettingsSection: View {
 
         FoilSection {
             Button("Alle Daten löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                .foregroundStyle(Color.danger)
         } footer: {
             Text("Löscht Vorrat, Buchungen und Trainingsdaten auf diesem Gerät und in deiner iCloud. Das lässt sich nicht rückgängig machen.")
         }

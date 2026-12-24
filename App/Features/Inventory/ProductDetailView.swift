@@ -100,8 +100,10 @@ struct ProductDetailView: View {
                     Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { run { try service.restore(product) } }
                 } else if booked {
                     Button("Archivieren", systemImage: "archivebox", role: .destructive) { confirmArchive = true }
+                        .foregroundStyle(Color.danger)
                 } else {
                     Button("Löschen", systemImage: "trash", role: .destructive) { confirmArchive = true }
+                        .foregroundStyle(Color.danger)
                 }
             }
         }
@@ -134,10 +136,15 @@ struct ProductDetailView: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// The pack as it looks on the shelf, next to the big count.
     private func header(_ summary: ProductSummary) -> some View {
         let unit = product.baseUnit
-        return HStack(spacing: 18) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 18))
+        return layout {
             FoilPack(color: summary.stock > 0 ? shelf.foil(product.id) : nil, name: product.name,
                      number: product.carbsPerPortionG.formatted(.number.precision(.fractionLength(0))),
                      caption: unit == .gram ? "g je Portion" : "g Carbs")
@@ -148,7 +155,7 @@ struct ProductDetailView: View {
                     .font(.foilDisplay(62, relativeTo: .largeTitle))
                     .lineLimit(1).minimumScaleFactor(0.4)
                     .contentTransition(.numericText(value: Double(summary.stock)))
-                    .animation(.snappy(duration: 0.19), value: summary.stock)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.19), value: summary.stock)
                     .accessibilityLabel("Bestand \(Fmt.quantity(summary.stock, unit: unit))")
                 Group {
                     Text(unit == .gram ? "Gramm da" : "Stück da")
@@ -159,7 +166,6 @@ struct ProductDetailView: View {
             }
             Spacer(minLength: 0)
         }
-        .sensoryFeedback(.selection, trigger: summary.stock)
         .onChange(of: summary.stock) { old, new in
             if new < old { torn += 1 } else { dropped += 1 }
         }
@@ -239,7 +245,7 @@ struct AddBatchView: View {
             }
             .keyboardDoneToolbar()
             .foilScreen()
-            .navigationTitle("Charge hinzufügen")
+            .navigationTitle("Neue Charge")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
@@ -290,17 +296,20 @@ struct BookingSheet: View {
         let tooMuch = isOutflow && quantity > available
         NavigationStack {
             Form {
-                Picker("Art", selection: $kind) {
-                    ForEach(Kind.allCases) { Text($0.title).tag($0) }
+                FoilSection {
+                    Picker("Art", selection: $kind) {
+                        ForEach(Kind.allCases) { Text($0.title).tag($0) }
+                    }
+                    Stepper(value: $quantity, in: 1...100_000) {
+                        Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
+                    }.foilControl()
+                    if tooMuch {
+                        HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
+                                  systemImage: "exclamationmark.circle")
+                    }
+                    if failed { Text("Das Buchen hat nicht geklappt. Bitte versuche es noch einmal.").foregroundStyle(Color.danger) }
+                
                 }
-                Stepper(value: $quantity, in: 1...100_000) {
-                    Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
-                }.foilControl()
-                if tooMuch {
-                    HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
-                              systemImage: "exclamationmark.circle")
-                }
-                if failed { Text("Das Buchen hat nicht geklappt. Bitte versuche es noch einmal.").foregroundStyle(Color.danger) }
             }
             .foilScreen()
             .navigationTitle("Buchen")

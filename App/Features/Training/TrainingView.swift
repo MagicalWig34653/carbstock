@@ -101,7 +101,7 @@ struct TrainingView: View {
                     if info.status != .planned { Button("Geplant", systemImage: "arrow.uturn.backward") { set(.planned, model) }.tint(Color(hex: FoilColor.blue.baseHex)) }
                 }
                 .swipeActions(edge: .trailing) {
-                    Button("Löschen", systemImage: "trash", role: .destructive) { run { try service.delete(model) } }
+                    Button("Löschen", systemImage: "trash", role: .destructive) { run { try service.delete(model) } }.tint(Color.dangerFill)
                     if info.status != .skipped { Button("Ausgefallen", systemImage: "xmark") { set(.skipped, model) }.tint(Color.actionFill) }
                 }
         }

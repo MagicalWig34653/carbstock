@@ -118,7 +118,7 @@ struct UseFirstView: View {
 
     @ViewBuilder private func expiredButtons(_ batch: Batch) -> some View {
         Button("Entsorgen", role: .destructive) { pendingDisposal = batch }
-            .buttonStyle(FoilButtonStyle(small: true, wide: true))
+            .buttonStyle(FoilButtonStyle(kind: .destructive, small: true, wide: true))
         Button("Trotzdem nutzen") { setDespite(true, batch) }
             .buttonStyle(FoilButtonStyle(kind: .secondary, small: true, wide: true))
     }

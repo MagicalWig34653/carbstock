@@ -27,3 +27,6 @@
 - In der Produktansicht keine zweiten Knöpfe „Buchen“ oder „Neue Charge“: Beides gibt es dort schon.
 - Bedienelemente, Tableiste und Symbole sind wie in der Vorlage in Schriftfarbe statt in einer Akzentfarbe.
 - Bewusst nicht nachgebaut: Werte in Systemauswahlfeldern und im Datumsfeld behalten die Systemschrift; Bewegungen beim Überfahren mit der Maus (iPhone ohne Zeiger), das Schwingen des Regals beim Tabwechsel (System-Tableiste), das Zuklappen des Trikots und das Spannen der Zahl am Skalenende (System-Stepper).
+- Die Kategorie steht in der Bestandszeile als Text hinter der Marke, weil die Folienfarbe Produkte unterscheidet, nicht Kategorien.
+- Die Balken „Bestand nach Kategorie“ sind so lang wie die Gramm Carbs (größte Kategorie = volle Länge), eingefärbt nach den Produkten.
+- Formulare nutzen kompakte Abschnittsabstände: Kanit läuft hoch, sonst rutschen Felder unnötig weit nach unten.

@@ -52,6 +52,7 @@ final class CareRoundUITests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Testgel")
+        app.buttons["Fertig"].firstMatch.tap() // Close the keyboard so the form scrolls down to the carbs field.
         let carbs = app.textFields["z. B. 25"]
         for _ in 0..<4 where !carbs.isHittable { app.swipeUp() }
         carbs.tap()

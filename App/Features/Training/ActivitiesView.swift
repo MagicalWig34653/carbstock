@@ -92,7 +92,7 @@ struct ActivitiesView: View {
                     GroupRow(group: group)
                         .swipeActions {
                             if group.primary.isIgnored {
-                                Button("Einblenden", systemImage: "eye") { run { try service.setIgnored(false, group: group) } }
+                                Button("Einblenden", systemImage: "eye") { run { try service.setIgnored(false, group: group) } }.tint(Color.positiveFill)
                             } else {
                                 Button("Ausblenden", systemImage: "eye.slash") { run { try service.setIgnored(true, group: group) } }.tint(Color.actionFill)
                             }
@@ -103,6 +103,7 @@ struct ActivitiesView: View {
             if !imported.isEmpty {
                 FoilSection {
                     Button("Eingelesene Fahrten löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                        .foregroundStyle(Color.danger)
                 } footer: {
                     Text("Entfernt nur die Kopien in CarbStock auf diesem Gerät. Health bleibt unberührt. Den Zugriff selbst entziehst du unter Einstellungen › Health › Datenzugriff & Geräte.")
                 }

@@ -19,7 +19,7 @@ struct PurchaseHistoryView: View {
                     ForEach(evaluations) { e in
                         NavigationLink { PurchaseEvaluationDetailView(evaluation: e) } label: { HistoryRow(evaluation: e) }
                             .swipeActions {
-                                Button("Löschen", systemImage: "trash", role: .destructive) { remove(e) }
+                                Button("Löschen", systemImage: "trash", role: .destructive) { remove(e) }.tint(Color.dangerFill)
                             }
                     }
                 } footer: {

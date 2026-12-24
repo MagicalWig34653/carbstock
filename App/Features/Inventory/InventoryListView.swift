@@ -39,32 +39,39 @@ struct InventoryListView: View {
                         Button("Produkt anlegen") { showingForm = true }.buttonStyle(.foilPrimary)
                     }
                 case .noSearchResults:
-                    ContentUnavailableView {
-                        FoilEmptyLabel("Keine Treffer für „\(filter.search)“")
-                    } description: {
-                        Text("Prüfe die Schreibweise, die Kategorie oben oder such etwas anderes.").font(.foil(.subheadline))
+                    ScrollingState {
+                        ContentUnavailableView {
+                            FoilEmptyLabel("Keine Treffer für „\(filter.search)“")
+                        } description: {
+                            Text("Prüfe die Schreibweise, die Kategorie oben oder such etwas anderes.").font(.foil(.subheadline))
+                        }
                     }
                 case .allArchived:
-                    ContentUnavailableView {
-                        FoilEmptyLabel("Alle Produkte archiviert")
-                    } description: {
-                        Text("Archivierte Produkte stehen im Archiv und lassen sich wiederherstellen.").font(.foil(.subheadline))
-                    } actions: {
-                        Button("Archiv anzeigen") { filter.mode = .archive }.buttonStyle(.foilPrimary)
+                    ScrollingState {
+                        ContentUnavailableView {
+                            FoilEmptyLabel("Alle Produkte archiviert")
+                        } description: {
+                            Text("Archivierte Produkte stehen im Archiv und lassen sich wiederherstellen.").font(.foil(.subheadline))
+                        } actions: {
+                            Button("Archiv anzeigen") { filter.mode = .archive }.buttonStyle(.foilPrimary)
+                        }
                     }
                 case .filtered:
-                    ContentUnavailableView {
-                        FoilEmptyLabel("Keine passenden Produkte")
-                    } description: {
-                        Text("Der gewählte Filter blendet gerade alles aus.").font(.foil(.subheadline))
-                    } actions: {
-                        Button("Filter zurücksetzen") { filter.category = nil; filter.mode = .all }
-                            .buttonStyle(.foilPrimary)
+                    ScrollingState {
+                        ContentUnavailableView {
+                            FoilEmptyLabel("Keine passenden Produkte")
+                        } description: {
+                            Text("Der gewählte Filter blendet gerade alles aus.").font(.foil(.subheadline))
+                        } actions: {
+                            Button("Filter zurücksetzen") { filter.category = nil; filter.mode = .all }
+                                .buttonStyle(.foilPrimary)
+                        }
                     }
                 case nil:
                     List {
                         VStack(alignment: .leading) {
-                            Text("\(CountText.products(visible.count)) mit \(Fmt.grams(visible.reduce(0) { $0 + $1.carbsTotalG })) Carbs")
+                            // Non-breaking space: number and unit stay together at large text sizes.
+                            Text("\(CountText.products(visible.count)) mit \(Fmt.grams(visible.reduce(0) { $0 + $1.carbsTotalG }).replacingOccurrences(of: " ", with: "\u{00a0}")) Carbs")
                                 .foregroundStyle(Color.muted)
                         }
                         .listRowSeparator(.hidden)
@@ -94,7 +101,7 @@ struct InventoryListView: View {
                         }
                     }
                     .listStyle(.plain)
-                    .animation(.spring(duration: 0.34), value: visible.map(\.id))
+                    .animation(reduceMotion ? nil : .spring(duration: 0.34), value: visible.map(\.id))
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -175,6 +182,7 @@ struct ProductRowView: View {
     let summary: ProductSummary
     let today: CalendarDay
     let onStep: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var torn = 0
     @State private var dropped = 0
@@ -207,7 +215,6 @@ struct ProductRowView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .sensoryFeedback(.selection, trigger: summary.stock)
         .onChange(of: summary.stock) { old, new in
             if new < old { torn += 1 } else { dropped += 1 }
         }
@@ -218,9 +225,9 @@ struct ProductRowView: View {
     private var names: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(summary.name).font(.foil(.headline))
-            if let detail = summary.detailLine {
-                Text(detail).font(.foil(.subheadline)).foregroundStyle(Color.muted)
-            }
+            // The foil colour tells products apart, not categories, so the category is written out.
+            Text([summary.detailLine, summary.category.title].compactMap { $0 }.joined(separator: " · "))
+                .font(.foil(.subheadline)).foregroundStyle(Color.muted)
         }
     }
 
@@ -256,7 +263,7 @@ struct ProductRowView: View {
                 .monospacedDigit()
                 .lineLimit(1).fixedSize()
                 .contentTransition(.numericText(value: Double(summary.stock)))
-                .animation(.snappy(duration: 0.19), value: summary.stock)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.19), value: summary.stock)
             Text(summary.baseUnit == .gram ? "g" : "Stk").font(.foil(.caption)).foregroundStyle(Color.muted)
         }
         .frame(minWidth: 36)
@@ -279,5 +286,14 @@ struct ProductRowView: View {
         .buttonStyle(FoilRoundButtonStyle())
         // Never squeezed: the number keeps its full width, the name wraps instead.
         .fixedSize()
+    }
+}
+
+/// A scrollable empty state: a non-scrolling view under the category chips loses the large title.
+private struct ScrollingState<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView { content.containerRelativeFrame(.vertical) }
     }
 }

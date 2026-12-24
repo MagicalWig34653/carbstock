@@ -95,7 +95,7 @@ struct ShoppingListView: View {
             if isOpen {
                 Button("Verwerfen", systemImage: "xmark") { drop(item) }.tint(Color.actionFill)
             } else {
-                Button("Entfernen", systemImage: "trash", role: .destructive) { remove(item) }
+                Button("Entfernen", systemImage: "trash", role: .destructive) { remove(item) }.tint(Color.dangerFill)
             }
         }
         .swipeActions(edge: .leading) {

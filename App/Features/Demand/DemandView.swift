@@ -176,16 +176,17 @@ struct DemandView: View {
         }
     }
 
-    /// One stripe per portion on the shelf, in the product's foil, at most 60 per category.
+    /// Bar length follows the grams of carbs (the largest category gets 60 stripes), split into the products' foils.
     private func stripes(_ category: ProductCategory) -> [FoilColor] {
         let service = InventoryService(context: context)
         let ledger = service.ledger()
-        let all = products.filter { !$0.isArchived && $0.category == category }.sorted { $0.name < $1.name }.flatMap { p in
-            let stock = max(0, service.stock(of: p, ledger: ledger))
-            let portions = p.baseUnit == .gram ? Int(Double(stock) / max(1, p.portionAmount)) : stock
-            return Array(repeating: shelf.foil(p.id), count: min(portions, 60))
+        let all = products.filter { !$0.isArchived }.map { ($0, service.summary(of: $0, ledger: ledger).carbsTotalG) }
+        let largest = Dictionary(grouping: all, by: { $0.0.category }).values
+            .map { $0.reduce(0) { $0 + $1.1 } }.max() ?? 0
+        guard largest > 0 else { return [] }
+        return all.filter { $0.0.category == category && $0.1 > 0 }.sorted { $0.0.name < $1.0.name }.flatMap { p, grams in
+            Array(repeating: shelf.foil(p.id), count: max(1, Int((grams / largest * 60).rounded())))
         }
-        return Array(all.prefix(60))
     }
 
     private func batchUnits() -> [UUID: BaseUnit] {

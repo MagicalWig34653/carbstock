@@ -67,6 +67,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         // (Mit Buchungen bliebe es archiviert im Filter „Archiv“; das ist kein Leerzustand und hier nicht Thema.)
         app.staticTexts["UI-Testgel"].tap()
         let delete = app.buttons["Löschen"]
+        for _ in 0..<3 where !delete.exists { app.swipeUp() } // Below the fold under the pack header.
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "Detail: Löschen fehlt")
         delete.tap()
         // Der Bestätigungsdialog erscheint als Popover über dem Formular; sein Knopf heißt wie der darunter.

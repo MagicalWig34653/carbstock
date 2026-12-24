@@ -49,6 +49,7 @@ struct PackListsView: View {
                     Button("Löschen", systemImage: "trash", role: .destructive) {
                         do { try service.delete(list) } catch let e as PackService.Failure { errorText = e.message } catch { errorText = "Löschen hat nicht geklappt." }
                     }
+                    .tint(Color.dangerFill)
                 }
             }
         }

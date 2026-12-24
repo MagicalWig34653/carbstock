@@ -70,7 +70,7 @@ final class CatalogUITests: XCTestCase {
     }
 
     private func toTop(_ app: XCUIApplication) {
-        for _ in 0..<3 { app.swipeDown() }
+        for _ in 0..<6 { app.swipeDown() }
     }
 
     private func type(_ text: String, into field: XCUIElement, app: XCUIApplication) throws {

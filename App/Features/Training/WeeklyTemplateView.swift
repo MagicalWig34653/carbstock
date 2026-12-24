@@ -32,7 +32,7 @@ struct WeeklyTemplateView: View {
                                 TemplateRow(entry: e, today: today, userRates: userRates)
                             }
                             .buttonStyle(.plain)
-                            .swipeActions { Button("Löschen", systemImage: "trash", role: .destructive) { delete(r) } }
+                            .swipeActions { Button("Löschen", systemImage: "trash", role: .destructive) { delete(r) }.tint(Color.dangerFill) }
                         }
                     }
                     Button("Eintrag hinzufügen", systemImage: "plus") { editing = TemplateTarget(record: nil, weekday: index) }

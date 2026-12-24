@@ -42,6 +42,7 @@ struct BarcodeScanView: View {
                             onRemove()
                             dismiss()
                         }
+                        .foregroundStyle(Color.danger)
                     }
                 }
             }

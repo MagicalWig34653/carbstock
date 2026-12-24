@@ -25,6 +25,8 @@ extension Color {
     static let positive = adaptive(light: 0x0b7a3e, dark: 0x3fe08a)
     /// Green fill carrying white text (swipe actions, switches).
     static let positiveFill = Color(hex: 0x0a6b36)
+    /// Red fill carrying white text (destructive swipe actions, which would otherwise take the ink tint).
+    static let dangerFill = Color(hex: 0xc2002f)
 }
 
 enum Kanit {
@@ -100,6 +102,8 @@ extension View {
     /// Ground, typeface and colours of a whole screen or sheet.
     func foilScreen() -> some View {
         scrollContentBackground(.hidden)
+            // Kanit runs tall: compact sections keep forms about as long as with the system face.
+            .listSectionSpacing(.compact)
             .background(Color.ground.ignoresSafeArea())
             .font(.foil(.body))
             .foregroundStyle(Color.ink, Color.muted)
@@ -112,7 +116,7 @@ struct SectionTitle: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text).font(.foil(.title3)).foregroundStyle(Color.ink).textCase(nil)
+        Text(text).font(.foil(.headline)).foregroundStyle(Color.ink).textCase(nil)
     }
 }
 

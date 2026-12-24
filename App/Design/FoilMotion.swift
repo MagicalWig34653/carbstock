@@ -65,6 +65,7 @@ private struct TearOff: ViewModifier {
     let trigger: Int
     let color: FoilColor?
     let width: CGFloat
+    @State private var played = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Frame {
@@ -105,8 +106,10 @@ private struct TearOff: ViewModifier {
                     .accessibilityHidden(true)
                 }
             }
+            // `task` runs again whenever the view reappears, so each trigger is played only once.
             .task(id: trigger) {
-                guard trigger > 0 else { return }
+                guard trigger > played else { return }
+                played = trigger
                 let generator = UIImpactFeedbackGenerator(style: .rigid)
                 for pause in [205, 66, 90] {
                     try? await Task.sleep(for: .milliseconds(pause))
