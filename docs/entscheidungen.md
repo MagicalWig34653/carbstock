@@ -42,3 +42,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Entschieden (Brain): Werte in Auswahl- und Datumsfeldern bleiben in Systemschrift. Grund: System-Bedienelemente, Apple-Richtlinien; kein Nachbau.
 - Der Nachschlagen-Knopf steht in Schriftfarbe wie die anderen Bedienelemente, deaktiviert grau (ersetzt die Akzentfarbe aus dem Eintrag vom 2026-12-14). Grund: Rot gehört den Löschaktionen.
 - Im Buchen-Blatt wird bei Menge 1 das Minus gedämpft über die gesperrte System-Taste gezeichnet. Grund: Weder Vordergrundfarben noch `UIStepper.appearance()` erreichen den gesperrten Zustand (gemessen); Stepper und Sperre bleiben vom System.
+
+## 2026-12-24: Review-Bilder kommen aus GitHub Actions
+- Entscheidung: `ci.yml` hat den von Hand gestarteten Job „Review pictures“ (`gh workflow run ci.yml`). Er fährt `ReviewPicturesUITests` auf einem iPhone-Simulator von GitHub, hell und dunkel, und legt die Bilder als Artefakte `review-pictures-light`/`-dark` ab.
+- Grund: Ansehen ohne Simulator am Mac. Ohne Start von Hand läuft der Job nicht, der Test überspringt sich ohne Zielordner.
