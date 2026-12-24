@@ -42,7 +42,7 @@ import UIKit
         for (n, bg) in darkBackgrounds { #expect(ratio(c, bg) >= Self.aa, "\(name) dunkel auf \(n): \(ratio(c, bg))") }
     }
 
-    /// Weiße Schrift auf gefüllter Aktionsfläche (hervorgehobene Knöpfe, Wischaktionen) in beiden Darstellungen.
+    /// White text on a filled action surface (prominent buttons, swipe actions) in both appearances.
     @Test func whiteLabelOnActionFillMeetsAA() throws {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let c = try color("ActionFill", style)

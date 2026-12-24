@@ -121,14 +121,14 @@ struct PackListFormView: View {
                     } else {
                         Stepper(value: $freeTarget, in: 50...3000, step: 50) {
                             LabeledContent("Ziel", value: Fmt.grams(Double(freeTarget)))
-                        }.foilControl()
+                        }.foilStepper()
                     }
                     TextField("Name der Packliste", text: $draft.title).seamField()
                 }
                 FoilSection {
                     Stepper(value: $draft.reservePercent, in: 0...50, step: 5) {
                         LabeledContent("Reserve", value: "\(draft.reservePercent) %")
-                    }.foilControl()
+                    }.foilStepper()
                     LabeledContent("Ziel inkl. Reserve", value: Fmt.grams(current.targetG)).fontWeight(.semibold)
                 } header: { SectionTitle("Menge") } footer: {
                     Text("Die Reserve ist ein Puffer obendrauf, kein Rat zur Ernährung. 0 % ist möglich.")
@@ -139,7 +139,7 @@ struct PackListFormView: View {
                         ForEach([ProductCategory.gel, .drink, .bar, .jelly], id: \.self) { c in
                             Stepper(value: shareBinding(c), in: 0...100, step: 10) {
                                 LabeledContent(c.title, value: "\(draft.sharesPercent[c] ?? 0) %")
-                            }.foilControl()
+                            }.foilStepper()
                         }
                     }
                 } footer: {
@@ -327,7 +327,7 @@ struct PutBackSheet: View {
                 FoilSection {
                     Stepper(value: $quantity, in: 1...max(1, s.returnable)) {
                         LabeledContent("Zurücklegen", value: "\(quantity)")
-                    }.foilControl()
+                    }.foilStepper()
                 } header: { SectionTitle(name) } footer: {
                     Text("Gepackt: \(s.packedQuantity). Es kommen bis zu \(s.returnable) in den Bestand zurück; der Verbrauch wird netto gerechnet.")
                 }

@@ -166,14 +166,14 @@ struct SessionFormView: View {
                     }
                     Stepper(value: $draft.durationMinutes, in: TrainingLimits.durationMinutes, step: 15) {
                         LabeledContent("Dauer", value: Fmt.duration(minutes: draft.durationMinutes))
-                    }.foilControl()
+                    }.foilStepper()
                 }
                 FoilSection {
                     Toggle("Eigener Wert für diese Session", isOn: $customRate)
                     if customRate {
                         Stepper(value: rateBinding(userRates), in: TrainingLimits.carbsPerHour) {
                             LabeledContent("Carbs pro Stunde", value: "\(draft.carbsPerHourOverride ?? 0) g/h")
-                        }.foilControl()
+                        }.foilStepper()
                     } else {
                         LabeledContent("Carbs pro Stunde", value: "\(DemandCalculator.carbsPerHour(type: draft.type, userRates: userRates)) g/h")
                     }

@@ -20,7 +20,7 @@ struct RateStepperRow: View {
     }
     private var stepper: some View {
         // Der ausgeblendete Titel bleibt die Ansage für VoiceOver: „Art, Wert g/h“.
-        Stepper("\(type.title), \(value) g/h", value: $value, in: TrainingLimits.carbsPerHour).foilControl()
+        Stepper("\(type.title), \(value) g/h", value: $value, in: TrainingLimits.carbsPerHour).foilStepper()
             .labelsHidden()
     }
 

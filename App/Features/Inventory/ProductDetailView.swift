@@ -302,7 +302,7 @@ struct BookingSheet: View {
                     }
                     Stepper(value: $quantity, in: 1...100_000) {
                         Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
-                    }.foilControl()
+                    }.foilStepper()
                     if tooMuch {
                         HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
                                   systemImage: "exclamationmark.circle")

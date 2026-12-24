@@ -37,3 +37,8 @@
 - Formulare nutzen kompakte Abschnittsabstände: Kanit läuft hoch, sonst rutschen Felder unnötig weit nach unten.
 - Abweichung von der Vorlage in der Bestandszeile: Unter Name und Marke steht zusätzlich Carbs und Haltbarkeit. Beides zeigte die Zeile schon vorher, und keine Angabe soll wegfallen.
 Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang heruntergezogen, schließt sich das Produktdetail (zurück zum Bestand), wie bei anderen Zoom-Ansichten in iOS.
+
+## 2026-12-24: Restarbeit zur Designsprache „Folie“
+- Entschieden (Brain): Werte in Auswahl- und Datumsfeldern bleiben in Systemschrift. Grund: System-Bedienelemente, Apple-Richtlinien; kein Nachbau.
+- Der Nachschlagen-Knopf steht in Schriftfarbe wie die anderen Bedienelemente, deaktiviert grau (ersetzt die Akzentfarbe aus dem Eintrag vom 2026-12-14). Grund: Rot gehört den Löschaktionen.
+- Gesperrte Stepper-Tasten (Menge 1) zeichnet `foilControl()` in gedämpfter Farbe: sichtbar, aber erkennbar gesperrt.
