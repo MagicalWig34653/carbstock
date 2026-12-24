@@ -9,9 +9,9 @@ Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderu
 
 - Alle Ansichten umgestaltet, Richtlinien-Befunde behoben, `main` (App-Icon, Build 6) eingemergt.
 - Tests 24.12.2026: 243 App-Tests grün; 52 UI-Tests grün (48 im vollen Lauf, 4 nach Anpassung der Tests im Wiederholungslauf).
-- Bewusst abweichend von der Vorlage: Systemschrift in Auswahl- und Datumsfeldern, dritte Textzeile im Bestand (siehe `docs/entscheidungen.md`).
-- TestFlight: Build 0.1.0 (7) signiert archiviert, noch nicht hochgeladen (Upload-Tor wartet auf die Sichtung der Bilder).
-- Offen: das gesperrte Minus im Buchen-Blatt ist bei Menge 1 kaum zu sehen.
+- Bewusst abweichend von der Vorlage: Systemschrift in Auswahl- und Datumsfeldern (entschieden 24.12.), dritte Textzeile im Bestand (siehe `docs/entscheidungen.md`).
+- Restarbeit 24.12.: „Nachschlagen“ in Schriftfarbe statt Rot, gesperrtes Minus bei Menge 1 sichtbar (`DisabledLookupButtonUITests`, `DisabledMinusUITests`).
+- TestFlight: Build 0.1.0 (8) signiert zu archivieren und nach dem Upload-Tor hochzuladen (wartet auf die Sichtung der Bilder); Build 7 wurde nie hochgeladen.
 
 ## Was steht (main)
 | Bereich | Stand | Nachweis |

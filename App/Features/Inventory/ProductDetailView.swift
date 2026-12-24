@@ -302,7 +302,17 @@ struct BookingSheet: View {
                     }
                     Stepper(value: $quantity, in: 1...100_000) {
                         Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
-                    }.foilStepper()
+                    }.foilControl()
+                    .overlay(alignment: .trailing) {
+                        // The system dims the locked minus key until its glyph cannot be seen on the fill, and no
+                        // style reaches that state. Draw it muted on top; the locked key itself stays the system's.
+                        if quantity == 1 {
+                            Image(systemName: "minus").font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(Color.muted)
+                                .frame(width: 40).padding(.trailing, 48)
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
                     if tooMuch {
                         HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
                                   systemImage: "exclamationmark.circle")

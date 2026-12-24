@@ -128,7 +128,7 @@ struct OfferDeciderView: View {
         FoilSection {
             Stepper(value: $draft.horizonWeeks, in: OfferLimits.horizonWeeks) {
                 Text("Kaufhorizont: \(CountText.weeks(draft.horizonWeeks))")
-            }.foilStepper()
+            }.foilControl()
             Toggle("Schnäppchenregel", isOn: $draft.bargainRule)
         } header: { SectionTitle("Bewertung") } footer: {
             Text("Der Bestand soll für den Kaufhorizont reichen. Mit der Schnäppchenregel kann ein Preis weit unter deinem Median auch dann zum Kauf raten, wenn der Bestand reicht. Sie ist standardmäßig aus.")

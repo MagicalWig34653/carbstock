@@ -93,13 +93,9 @@ extension Dictionary where Key == UUID, Value == FoilColor {
 // MARK: Lists and forms
 
 extension View {
-    /// Date capsules paint their surface with the second foreground style and their glyphs with the first. With
-    /// muted as second style the glyphs nearly vanished.
+    /// Steppers and date capsules paint their surface with the second foreground style and their glyphs with the
+    /// first. With muted as second style the glyphs nearly vanished.
     func foilControl() -> some View { foregroundStyle(Color.ink, Color.fill) }
-
-    /// A system stepper reads three styles: enabled glyph, disabled glyph, surface. The disabled key stays visible
-    /// (faint ink) on the fill.
-    func foilStepper() -> some View { foregroundStyle(Color.ink, Color.ink.opacity(0.35), Color.fill) }
 }
 
 extension View {

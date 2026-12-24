@@ -41,4 +41,4 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-24: Restarbeit zur Designsprache „Folie“
 - Entschieden (Brain): Werte in Auswahl- und Datumsfeldern bleiben in Systemschrift. Grund: System-Bedienelemente, Apple-Richtlinien; kein Nachbau.
 - Der Nachschlagen-Knopf steht in Schriftfarbe wie die anderen Bedienelemente, deaktiviert grau (ersetzt die Akzentfarbe aus dem Eintrag vom 2026-12-14). Grund: Rot gehört den Löschaktionen.
-- Gesperrte Stepper-Tasten (Menge 1) zeichnet `foilControl()` in gedämpfter Farbe: sichtbar, aber erkennbar gesperrt.
+- Im Buchen-Blatt wird bei Menge 1 das Minus gedämpft über die gesperrte System-Taste gezeichnet. Grund: Weder Vordergrundfarben noch `UIStepper.appearance()` erreichen den gesperrten Zustand (gemessen); Stepper und Sperre bleiben vom System.
