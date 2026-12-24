@@ -308,7 +308,7 @@ struct BookingSheet: View {
                         // style reaches that state. Draw it muted on top; the locked key itself stays the system's.
                         if quantity == 1 {
                             Image(systemName: "minus").font(.system(size: 17, weight: .medium))
-                                .foregroundStyle(Color.muted)
+                                .foregroundStyle(Color.muted.opacity(0.55))
                                 .frame(width: 40).padding(.trailing, 48)
                                 .allowsHitTesting(false).accessibilityHidden(true)
                         }
