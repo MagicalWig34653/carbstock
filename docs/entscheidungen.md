@@ -37,3 +37,7 @@
 - Formulare nutzen kompakte Abschnittsabstände: Kanit läuft hoch, sonst rutschen Felder unnötig weit nach unten.
 - Abweichung von der Vorlage in der Bestandszeile: Unter Name und Marke steht zusätzlich Carbs und Haltbarkeit. Beides zeigte die Zeile schon vorher, und keine Angabe soll wegfallen.
 Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang heruntergezogen, schließt sich das Produktdetail (zurück zum Bestand), wie bei anderen Zoom-Ansichten in iOS.
+
+## 2026-12-24: Review-Bilder kommen aus GitHub Actions
+- Entscheidung: `ci.yml` hat den von Hand gestarteten Job „Review pictures“ (`gh workflow run ci.yml`). Er fährt `ReviewPicturesUITests` auf einem iPhone-Simulator von GitHub, hell und dunkel, und legt die Bilder als Artefakte `review-pictures-light`/`-dark` ab.
+- Grund: Ansehen ohne Simulator am Mac. Ohne Start von Hand läuft der Job nicht, der Test überspringt sich ohne Zielordner.
