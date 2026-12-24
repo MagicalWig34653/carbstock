@@ -14,11 +14,11 @@ struct RateSetupView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                FoilSection {
                     Text("CarbStock rechnet deinen Bedarf aus geplanten Fahrten und deinen Carbs pro Stunde. Stell hier ein, was du üblicherweise pro Stunde zu dir nimmst. Du kannst das jederzeit ändern.")
-                        .font(.callout)
+                        .font(.foil(.callout))
                 }
-                Section {
+                FoilSection {
                     ForEach(SessionType.allCases, id: \.self) { type in
                         let builtIn = CarbRate.builtIn(type)
                         let current = values[type] ?? builtIn.defaultPerHour
@@ -26,14 +26,15 @@ struct RateSetupView: View {
                             RateStepperRow(type: type, value: Binding(get: { current }, set: { values[type] = $0 }))
                             Text(builtIn.range.map { "Vorschlag \(builtIn.defaultPerHour) g/h, üblicher Bereich \($0.lowerBound)–\($0.upperBound)" }
                                  ?? "Vorschlag \(builtIn.defaultPerHour) g/h")
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.foil(.footnote)).foregroundStyle(Color.muted)
                         }
                     }
                 } footer: {
                     Text("Planungswerte für den Bedarf, keine medizinische oder ernährungsberatende Empfehlung.")
                 }
-                if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
+            .foilScreen()
             .navigationTitle("Willkommen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

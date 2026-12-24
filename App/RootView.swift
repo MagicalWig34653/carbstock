@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The five main tabs; settings sit behind the gear button of the inventory.
 struct RootView: View {
+    @Query(sort: [SortDescriptor(\Product.createdAt), SortDescriptor(\Product.name)]) private var products: [Product]
     let syncMode: Stores.SyncMode
     @Environment(\.modelContext) private var context
     // Observed so the badge follows every booking.
@@ -17,13 +18,17 @@ struct RootView: View {
     var body: some View {
         let attention = UseFirstSections(InventoryService(context: context).useFirst()).attentionCount
         TabView(selection: $router.selectedTab) {
-            Tab("Bestand", systemImage: "shippingbox", value: AppTab.inventory) { InventoryListView(syncMode: syncMode) }
-            Tab("Zuerst", systemImage: "clock.badge.exclamationmark", value: AppTab.useFirst) { UseFirstView() }
+            Tab("Bestand", systemImage: "archivebox.fill", value: AppTab.inventory) { InventoryListView(syncMode: syncMode) }
+            Tab("Zuerst", systemImage: "clock.fill", value: AppTab.useFirst) { UseFirstView() }
                 .badge(attention)
-            Tab("Bedarf", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.demand) { DemandView() }
-            Tab("Einkauf", systemImage: "cart", value: AppTab.shopping) { ShoppingView() }
-            Tab("Training", systemImage: "bicycle", value: AppTab.training) { TrainingView() }
+            Tab("Bedarf", systemImage: "chart.bar.fill", value: AppTab.demand) { DemandView() }
+            Tab("Einkauf", systemImage: "cart.fill", value: AppTab.shopping) { ShoppingView() }
+            Tab("Training", systemImage: "bolt.fill", value: AppTab.training) { TrainingView() }
         }
+        // Chrome in ink, as in the template; switches keep the green.
+        .tint(Color.ink)
+        .toggleStyle(SwitchToggleStyle(tint: Color(hex: 0x1fb866)))
+        .environment(\.foilShelf, FoilShelf.assign(products.map(\.id)))
         .sheet(isPresented: Binding(get: { !rateSetupDone && !Self.suppressSetup }, set: { _ in })) {
             RateSetupView { rateSetupDone = true }
         }
@@ -60,6 +65,7 @@ struct PlaceholderView: View {
     var body: some View {
         NavigationStack {
             ContentUnavailableView(title, systemImage: "hammer", description: Text("Kommt in einer der nächsten Stufen."))
+                .foilScreen()
                 .navigationTitle(title)
         }
     }
@@ -73,11 +79,12 @@ struct SettingsPlaceholderView: View {
             List {
                 DataSettingsSection(syncMode: syncMode)
                 ReminderSettingsSection()
-                Section("Hinweis") {
+                FoilSection("Hinweis") {
                     Text("Carbs/h-Werte sind Planungs-Voreinstellungen, keine medizinische oder ernährungsberatende Empfehlung.")
-                        .font(.footnote)
+                        .font(.foil(.footnote))
                 }
             }
+            .foilScreen()
             .navigationTitle("Einstellungen")
             .toolbar {
                 if let onClose { ToolbarItem(placement: .confirmationAction) { Button("Fertig", action: onClose) } }

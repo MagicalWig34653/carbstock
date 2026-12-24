@@ -13,17 +13,17 @@ struct CarbRatesView: View {
     var body: some View {
         let userRates = service.userRates()
         List {
-            Section {
+            FoilSection {
                 ForEach(SessionType.allCases, id: \.self) { type in
                     let builtIn = CarbRate.builtIn(type)
                     let current = userRates[type] ?? builtIn.defaultPerHour
                     VStack(alignment: .leading, spacing: 6) {
                         RateStepperRow(type: type, value: Binding(get: { current }, set: { set($0, type) }))
                         HStack {
-                            Text(hint(builtIn)).font(.footnote).foregroundStyle(.secondary)
+                            Text(hint(builtIn)).font(.foil(.footnote)).foregroundStyle(Color.muted)
                             Spacer()
                             if userRates[type] != nil {
-                                Button("Zurücksetzen") { reset(type) }.font(.footnote).buttonStyle(.borderless)
+                                Button("Zurücksetzen") { reset(type) }.font(.foil(.footnote)).buttonStyle(.borderless)
                             }
                         }
                     }
@@ -33,6 +33,7 @@ struct CarbRatesView: View {
                 Text("Planungswerte für den Bedarf, keine medizinische oder ernährungsberatende Empfehlung. Z2 ist eine ungeprüfte Annahme; bitte setze deinen eigenen Wert.")
             }
         }
+        .foilScreen()
         .navigationTitle("Carbs pro Stunde")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {

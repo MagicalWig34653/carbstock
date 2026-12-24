@@ -34,38 +34,39 @@ struct BoughtSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Produkt") {
+                FoilSection("Produkt") {
                     Picker("Produkt", selection: $draft.productID) {
                         Text("Neues Produkt").tag(UUID?.none)
                         ForEach(products) { Text($0.displayName).tag(UUID?.some($0.id)) }
                     }
                     if draft.productID == nil { NewProductFields(draft: $draft.newProduct) }
                 }
-                Section("Kauf") {
+                FoilSection("Kauf") {
                     LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
                         TextField("Pflicht", value: Binding(get: { draft.quantity > 0 ? draft.quantity : nil },
-                                                            set: { draft.quantity = $0 ?? 0 }), format: .number)
+                                                            set: { draft.quantity = $0 ?? 0 }), format: .number).seamField()
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
                     LabeledContent("Gesamtpreis (€)") {
-                        TextField("optional", value: $priceEuro, format: .number.precision(.fractionLength(0...2)))
+                        TextField("optional", value: $priceEuro, format: .number.precision(.fractionLength(0...2))).seamField()
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     }
                     ExpiryFields(expiry: $draft.expiry)
                 }
                 let problems = current.problems
                 if !problems.isEmpty {
-                    Section("Noch nötig") {
+                    FoilSection("Noch nötig") {
                         ForEach(problems, id: \.self) { Label($0.message, systemImage: "exclamationmark.circle") }
                     }
                 }
-                Section {
+                FoilSection {
                     Text("Beim Bestätigen entsteht eine Charge mit Zugangsbuchung. Buchungen lassen sich nicht ändern, nur per Storno oder Korrektur ausgleichen.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
-                if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
             .keyboardDoneToolbar()
+            .foilScreen()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

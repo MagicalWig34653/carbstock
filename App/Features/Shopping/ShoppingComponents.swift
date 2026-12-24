@@ -5,12 +5,22 @@ import SwiftUI
 
 extension VerdictTone {
     /// Farbe unterstützt nur; Titel und Symbol tragen das Urteil.
+    /// Stamp foil behind dark print, the same in both appearances.
+    var stampFill: Color {
+        switch self {
+        case .buy: Color(hex: 0x3fe08a)
+        case .partial: Color(hex: 0xffa24d)
+        case .dontBuy: Color(hex: 0xff7d92)
+        case .unknown: Color(hex: 0xc0c0cb)
+        }
+    }
+
     var color: Color {
         switch self {
-        case .buy: .green
+        case .buy: Color.positive
         case .partial: Color.warning
-        case .dontBuy: .red
-        case .unknown: .secondary
+        case .dontBuy: Color.danger
+        case .unknown: Color.muted
         }
     }
 }
@@ -18,8 +28,8 @@ extension VerdictTone {
 extension UserDecision {
     var color: Color {
         switch self {
-        case .none: .secondary
-        case .bought: .green
+        case .none: Color.muted
+        case .bought: Color.positive
         case .skipped: Color.warning
         }
     }
@@ -30,11 +40,11 @@ struct NewProductFields: View {
     @Binding var draft: ProductDraft
 
     var body: some View {
-        TextField("Name (Pflicht)", text: $draft.name)
-        TextField("Marke (optional)", text: $draft.brand)
-        TextField("Geschmack (optional)", text: $draft.flavor)
+        TextField("Name (Pflicht)", text: $draft.name).seamField(missing: draft.name.isEmpty)
+        TextField("Marke (optional)", text: $draft.brand).seamField()
+        TextField("Geschmack (optional)", text: $draft.flavor).seamField()
         Picker("Kategorie", selection: $draft.category) {
-            ForEach(ProductCategory.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
+            ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag($0) }
         }
         if draft.category == .gel {
             Toggle("Mit Koffein", isOn: $draft.hasCaffeine)
@@ -45,16 +55,16 @@ struct NewProductFields: View {
         }
         if draft.baseUnit == .gram {
             LabeledContent("Portionsgröße (g)") {
-                TextField("z. B. 40", value: positive($draft.portionAmount), format: .number)
+                TextField("z. B. 40", value: positive($draft.portionAmount), format: .number).seamField()
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
         }
         LabeledContent(draft.baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)") {
-            TextField("z. B. 25", value: positive($draft.carbsPerPortionG), format: .number)
+            TextField("z. B. 25", value: positive($draft.carbsPerPortionG), format: .number).seamField()
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
         LabeledContent("Fruktose je 1 Glukose") {
-            TextField("optional, z. B. 0,8", value: $draft.glucoseFructoseRatio, format: .number)
+            TextField("optional, z. B. 0,8", value: $draft.glucoseFructoseRatio, format: .number).seamField()
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
     }
@@ -77,7 +87,7 @@ struct ExpiryFields: View {
         if let current = expiry {
             DatePicker("MHD", selection: Binding(
                 get: { Fmt.date(from: current) },
-                set: { expiry = CalendarDay($0, in: .current) }), displayedComponents: .date)
+                set: { expiry = CalendarDay($0, in: .current) }), displayedComponents: .date).foilControl()
         }
     }
 }
@@ -88,19 +98,25 @@ struct OutcomeSections: View {
     var pricePer100g: Double?
 
     var body: some View {
-        Section {
+        FoilSection {
             VStack(alignment: .leading, spacing: 6) {
                 Label(outcome.title, systemImage: outcome.symbol)
-                    .font(.title2.bold()).foregroundStyle(outcome.tone.color)
-                if let detail = outcome.detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+                    .font(.foil(.title))
+                    .foregroundStyle(Color(hex: 0x15151a))
+                    .padding(.horizontal, 18).padding(.vertical, 14)
+                    .background(outcome.tone.stampFill)
+                    .clipShape(Serrated(teeth: 15, depth: 5))
+                    .stamp(outcome.title)
+                    .padding(.vertical, 6)
+                if let detail = outcome.detail { Text(detail).font(.foil(.subheadline)).foregroundStyle(Color.muted) }
                 if let pricePer100g {
-                    Text("\(Fmt.euro(pricePer100g)) je 100 g Carbs").font(.headline).monospacedDigit()
+                    Text("\(Fmt.euro(pricePer100g)) je 100 g Carbs").font(.foil(.headline)).monospacedDigit()
                 }
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
-        } header: { Text("Urteil") }
-        Section("Begründung") {
+        } header: { SectionTitle("Urteil") }
+        FoilSection("Begründung") {
             ForEach(outcome.lines) { ReasonRow(line: $0) }
         }
     }
@@ -112,12 +128,12 @@ struct ReasonRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text(line.rule).font(.caption.bold().monospaced())
+                Text(line.rule).font(.foil(.caption))
                     .padding(.horizontal, 6).padding(.vertical, 1)
-                    .background(.quaternary, in: .capsule)
-                Text(line.title).font(.subheadline.weight(.semibold))
+                    .background(Color.fill, in: .capsule)
+                Text(line.title).font(.foil(.subheadline))
             }
-            Text(line.text).font(.subheadline).foregroundStyle(.secondary)
+            Text(line.text).font(.foil(.subheadline)).foregroundStyle(Color.muted)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

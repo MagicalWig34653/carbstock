@@ -39,23 +39,23 @@ struct ActivitiesView: View {
         let sessionByID = Dictionary(sessions.compactMap { s in s.info.map { ($0.id, $0) } }, uniquingKeysWith: { f, _ in f })
         let activityByID = Dictionary(grouping.groups.flatMap(\.members).map { ($0.id, $0) }, uniquingKeysWith: { f, _ in f })
         List {
-            Section {
+            FoilSection {
                 Button {
                     Task { await refresh() }
                 } label: {
                     HStack {
                         Label(connected ? "Neu einlesen" : "Aus Apple Health einlesen", systemImage: "arrow.triangle.2.circlepath")
-                        if loading { Spacer(); ProgressView() }
+                        if loading { Spacer(); SeamProgress() }
                     }
                 }
                 .disabled(loading || !source.isAvailable)
-                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                if let message { Text(message).font(.foil(.footnote)).foregroundStyle(Color.muted) }
             } footer: {
                 Text("CarbStock liest nur deine Radfahrten der letzten \(ActivityService.lookbackDays) Tage (Beginn und Dauer), schreibt nichts nach Health und speichert nichts in iCloud. Der Stand gilt für dieses Gerät: Fahrten von einem anderen Gerät erscheinen erst, wenn Health sie abgeglichen hat.")
             }
 
             if !suggestions.isEmpty {
-                Section {
+                FoilSection {
                     ForEach(suggestions, id: \.activityID) { s in
                         if let session = sessionByID[s.sessionID], let activity = activityByID[s.activityID] {
                             SuggestionRow(session: session, activity: activity, difference: s.durationDifferenceMinutes,
@@ -63,51 +63,53 @@ struct ActivitiesView: View {
                                           dismiss: { run { try service.dismiss(s) } })
                         }
                     }
-                } header: { Text("Als erledigt markieren?") } footer: {
+                } header: { SectionTitle("Als erledigt markieren?") } footer: {
                     Text("Das ändert nur den Status der Session. Es wird nichts im Vorrat gebucht.")
                 }
             }
 
             if !grouping.maybePairs.isEmpty {
-                Section {
+                FoilSection {
                     ForEach(Array(grouping.maybePairs.enumerated()), id: \.offset) { _, pair in
                         MaybePairRow(pair: pair,
                                      same: { run { try service.confirmSame(pair.first.id, pair.second.id) } },
                                      different: { run { try service.confirmDifferent(pair.first.id, pair.second.id) } })
                     }
-                } header: { Text("Vielleicht doppelt") } footer: {
+                } header: { SectionTitle("Vielleicht doppelt") } footer: {
                     Text("Bis du entscheidest, zählen beide Einträge.")
                 }
             }
 
-            Section {
+            FoilSection {
                 if grouping.groups.isEmpty {
                     ContentUnavailableView {
-                        Label("Noch keine Fahrten", systemImage: "bicycle")
+                        FoilEmptyLabel("Noch keine Fahrten")
                     } description: {
-                        Text("Lies deine Radfahrten aus Apple Health ein. Geplant wird weiter von Hand: Health kennt nur absolvierte Fahrten.")
+                        Text("Lies deine Radfahrten aus Apple Health ein. Geplant wird weiter von Hand: Health kennt nur absolvierte Fahrten.").font(.foil(.subheadline))
                     }
                 }
                 ForEach(grouping.groups.reversed()) { group in
                     GroupRow(group: group)
                         .swipeActions {
                             if group.primary.isIgnored {
-                                Button("Einblenden", systemImage: "eye") { run { try service.setIgnored(false, group: group) } }
+                                Button("Einblenden", systemImage: "eye") { run { try service.setIgnored(false, group: group) } }.tint(Color.positiveFill)
                             } else {
                                 Button("Ausblenden", systemImage: "eye.slash") { run { try service.setIgnored(true, group: group) } }.tint(Color.actionFill)
                             }
                         }
                 }
-            } header: { if !grouping.groups.isEmpty { Text("Fahrten") } }
+            } header: { if !grouping.groups.isEmpty { SectionTitle("Fahrten") } }
 
             if !imported.isEmpty {
-                Section {
+                FoilSection {
                     Button("Eingelesene Fahrten löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                        .foregroundStyle(Color.danger)
                 } footer: {
                     Text("Entfernt nur die Kopien in CarbStock auf diesem Gerät. Health bleibt unberührt. Den Zugriff selbst entziehst du unter Einstellungen › Health › Datenzugriff & Geräte.")
                 }
             }
         }
+        .foilScreen()
         .navigationTitle("Fahrten")
         .navigationBarTitleDisplayMode(.inline)
         .task { if connected { await refresh(silent: true) } }
@@ -148,11 +150,11 @@ private struct GroupRow: View {
                 Image(systemName: "bicycle").foregroundStyle(.tint).accessibilityHidden(true)
                 Text(a.title ?? "Radfahrt").strikethrough(a.isIgnored)
                 Spacer()
-                if a.isIgnored { Label("Ausgeblendet", systemImage: "eye.slash").font(.caption).foregroundStyle(.secondary) }
+                if a.isIgnored { Label("Ausgeblendet", systemImage: "eye.slash").font(.foil(.caption)).foregroundStyle(Color.muted) }
             }
-            Text(a.summary).font(.footnote).foregroundStyle(.secondary)
+            Text(a.summary).font(.foil(.footnote)).foregroundStyle(Color.muted)
             if group.members.count > 1 {
-                Text("\(group.members.count) Einträge zusammengefasst, zählt einmal").font(.caption).foregroundStyle(.secondary)
+                Text("\(group.members.count) Einträge zusammengefasst, zählt einmal").font(.foil(.caption)).foregroundStyle(Color.muted)
             }
         }
         .accessibilityElement(children: .combine)
@@ -169,10 +171,10 @@ private struct SuggestionRow: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(session.type.title) am \(Fmt.date(session.day)), \(Fmt.duration(minutes: session.durationMinutes)) geplant")
             Text("Gefahren: \(activity.summary)" + (difference == 0 ? "" : " (\(difference > 0 ? "+" : "−")\(abs(difference)) min)"))
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.foil(.footnote)).foregroundStyle(Color.muted)
             HStack {
-                Button("Erledigt", systemImage: "checkmark", action: accept).buttonStyle(.borderedProminent).tint(Color.actionFill)
-                Button("Nein", action: dismiss).buttonStyle(.bordered)
+                Button("Erledigt", systemImage: "checkmark", action: accept).buttonStyle(FoilButtonStyle(small: true))
+                Button("Nein", action: dismiss).buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
             }
             .controlSize(.small)
         }
@@ -188,8 +190,8 @@ private struct MaybePairRow: View {
             Text(pair.first.summary)
             Text(pair.second.summary)
             HStack {
-                Button("Dieselbe Fahrt", action: same).buttonStyle(.borderedProminent).tint(Color.actionFill)
-                Button("Verschieden", action: different).buttonStyle(.bordered)
+                Button("Dieselbe Fahrt", action: same).buttonStyle(FoilButtonStyle(small: true))
+                Button("Verschieden", action: different).buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
             }
             .controlSize(.small)
         }

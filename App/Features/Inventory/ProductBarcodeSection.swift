@@ -16,12 +16,24 @@ struct ProductBarcodeSection: View {
     @State private var scanning = false
     @State private var applied: String?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var code: Barcode? { try? Barcode(barcode) }
+
+    /// Searching, then a check or a cross; the running seam sits in the status row below.
+    private var lookupSymbol: String {
+        switch lookup.state {
+        case .idle: applied == nil ? "magnifyingglass" : "checkmark"
+        case .loading: "ellipsis"
+        case .found: "checkmark"
+        case .notFound, .unavailable, .openFoodFactsUnavailable: "xmark"
+        }
+    }
     private var canLookUp: Bool { code != nil && lookup.state != .loading }
 
     var body: some View {
-        Section {
-            TextField("Barcode (optional)", text: $barcode)
+        FoilSection {
+            TextField("Barcode (optional)", text: $barcode).seamField()
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("productBarcode")
                 .onChange(of: barcode) {
@@ -33,21 +45,29 @@ struct ProductBarcodeSection: View {
                 HintLabel("Dieser Barcode steht schon an \(Self.list(owners)). Du kannst trotzdem sichern.",
                           systemImage: "square.on.square")
             } else if unknownBarcode, code != nil {
-                Text("Noch kein Produkt mit diesem Barcode.").foregroundStyle(.secondary)
+                Text("Noch kein Produkt mit diesem Barcode.").foregroundStyle(Color.muted)
             }
-            Button("Im Katalog und bei Open Food Facts nachschlagen", systemImage: "magnifyingglass") {
+            Button {
                 guard let code else { return }
                 KeyboardDismiss.now()
                 applied = nil
                 Task { await lookup.lookUp(code) }
+            } label: {
+                Label {
+                    Text("Im Katalog und bei Open Food Facts nachschlagen")
+                } icon: {
+                    Image(systemName: lookupSymbol)
+                        .contentTransition(.symbolEffect(.replace))
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: lookupSymbol)
+                }
             }
             .disabled(!canLookUp)
             // Deaktiviert (ohne gültigen Barcode, beim Laden): Text und Symbol grau. Sonst blieb der Text in
             // Schriftfarbe und das Symbol orange, der Knopf wirkte antippbar.
-            .foregroundStyle(canLookUp ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(.tertiaryLabel)))
+            .foregroundStyle(canLookUp ? AnyShapeStyle(Color("AccentColor")) : AnyShapeStyle(Color(.tertiaryLabel)))
             status
         } header: {
-            Text("Barcode")
+            SectionTitle("Barcode")
         } footer: {
             Text("Nur auf Knopfdruck: Zuerst fragt die App den gemeinsamen Katalog, dann openfoodfacts.org. Es geht allein die Barcode-Nummer hinaus.")
         }
@@ -64,7 +84,7 @@ struct ProductBarcodeSection: View {
         switch lookup.state {
         case .loading:
             HStack(spacing: 8) {
-                ProgressView()
+                SeamProgress()
                 Text("Frage Katalog und Open Food Facts …")
             }
         case .notFound:
@@ -85,7 +105,7 @@ struct ProductBarcodeSection: View {
     private func suggestionSection(_ suggestion: ProductSuggestion) -> some View {
         let fill = SuggestionFill(suggestion, baseUnit: baseUnit)
         let fromCatalog = lookup.origin == .catalog
-        return Section {
+        return FoilSection {
             if let name = suggestion.name { row("Name", name) }
             if let brand = suggestion.brand { row("Marke", brand) }
             if let size = suggestion.sizeText { row("Packung", size) }
@@ -93,7 +113,7 @@ struct ProductBarcodeSection: View {
             // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
             if fromCatalog, suggestion.confirmations != nil {
                 Label(Self.confirmationsText(suggestion), systemImage: "person.2")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
             Button("Vorschlag übernehmen", systemImage: "checkmark.circle.fill") {
                 apply(fill)
@@ -102,7 +122,7 @@ struct ProductBarcodeSection: View {
             }
             Button("Verwerfen", systemImage: "xmark.circle") { lookup.reset() }
         } header: {
-            Text(fromCatalog ? "Vorschlag aus dem gemeinsamen Katalog, noch nicht übernommen"
+            SectionTitle(fromCatalog ? "Vorschlag aus dem gemeinsamen Katalog, noch nicht übernommen"
                              : "Vorschlag von Open Food Facts, noch nicht übernommen")
         } footer: {
             if lookup.origin == .catalog {
@@ -116,7 +136,7 @@ struct ProductBarcodeSection: View {
     /// Titel über dem Wert: bleibt auch bei großer Schrift lesbar.
     private func row(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.footnote).foregroundStyle(.secondary)
+            Text(title).font(.foil(.footnote)).foregroundStyle(Color.muted)
             Text(value)
         }
         .accessibilityElement(children: .contain)

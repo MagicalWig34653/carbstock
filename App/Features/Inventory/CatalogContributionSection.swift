@@ -18,7 +18,7 @@ struct CatalogContributionSection: View {
     @State private var confirming = false
 
     var body: some View {
-        Section {
+        FoilSection {
             if let intro, !model.isAnswered { Text(intro) }
             switch model.state {
             case .checking:
@@ -29,7 +29,8 @@ struct CatalogContributionSection: View {
                               systemImage: "clock.arrow.circlepath")
                 }
                 Button(model.changedSince == nil ? "Zum Katalog beitragen" : "Geänderte Werte beitragen",
-                       systemImage: "square.and.arrow.up") { confirming = true }
+                       systemImage: model.state == .failed ? "xmark" : "square.and.arrow.up") { confirming = true }
+                    .contentTransition(.symbolEffect(.replace))
                     .accessibilityIdentifier("contributeToCatalog")
                 if model.state == .failed {
                     HintLabel("Das hat gerade nicht geklappt. Versuch es später noch einmal.", systemImage: "wifi.exclamationmark")
@@ -38,6 +39,7 @@ struct CatalogContributionSection: View {
                 progress("Wird gesendet …")
             case .sent:
                 Label(CatalogContributionModel.sentText(withdrawn: model.withdrawnBarcode), systemImage: "checkmark.circle")
+                    .transition(.scale.combined(with: .opacity))
                 if model.notRemembered {
                     HintLabel("Gesendet, aber am Produkt nicht vermerkt. Das Detail bietet das Beitragen deshalb später noch einmal an.",
                               systemImage: "exclamationmark.triangle")
@@ -56,7 +58,7 @@ struct CatalogContributionSection: View {
                 HintLabel(CatalogContributionModel.hint(for: missing), systemImage: "exclamationmark.circle")
             }
         } header: {
-            Text("Gemeinsamer Katalog")
+            SectionTitle("Gemeinsamer Katalog")
         } footer: {
             if model.offersContribution {
                 Text("Freiwillig und nur auf Knopfdruck. Dein Beitrag hilft anderen beim Scannen.")
@@ -77,7 +79,7 @@ struct CatalogContributionSection: View {
 
     private func progress(_ text: String) -> some View {
         HStack(spacing: 8) {
-            ProgressView()
+            SeamProgress()
             Text(text)
         }
     }

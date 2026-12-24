@@ -3,6 +3,9 @@ import SwiftData
 import SwiftUI
 
 struct ProductDetailView: View {
+    @Environment(\.foilShelf) private var shelf
+    @State private var torn = 0
+    @State private var dropped = 0
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     let product: Product
@@ -25,15 +28,11 @@ struct ProductDetailView: View {
         let batches = sortedBatches()
         let booked = service.hasBookings(product)
         List {
-            Section("Bestand") {
-                LabeledContent("Summe") {
-                    Text(Fmt.quantity(summary.stock, unit: product.baseUnit))
-                        .accessibilityLabel("Summe \(Fmt.quantity(summary.stock, unit: product.baseUnit))")
-                }
-                LabeledContent("Carbs gesamt", value: Fmt.grams(summary.carbsTotalG))
+            header(summary)
+            FoilSection("Angaben") {
                 if summary.isConflict {
                     Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.danger)
                 }
                 LabeledContent(product.baseUnit == .gram ? "Carbs je Portion (\(Fmt.grams(product.portionAmount)))" : "Carbs je Stück",
                                value: Fmt.grams(product.carbsPerPortionG))
@@ -42,7 +41,7 @@ struct ProductDetailView: View {
                     editingFlavor = true
                 } label: {
                     LabeledContent("Geschmack") {
-                        Text(product.flavor ?? "Keiner").foregroundStyle(product.flavor == nil ? .secondary : .primary)
+                        Text(product.flavor ?? "Keiner").foregroundStyle(product.flavor == nil ? Color.muted : Color.ink)
                     }
                     .contentShape(Rectangle()) // ganze Zeile tippbar, nicht nur der Text
                 }
@@ -50,7 +49,7 @@ struct ProductDetailView: View {
                 .accessibilityHint("Geschmack ändern")
                 Button { editingBarcode = true } label: {
                     LabeledContent("Barcode") {
-                        Text(product.barcode ?? "Keiner").foregroundStyle(product.barcode == nil ? .secondary : .primary)
+                        Text(product.barcode ?? "Keiner").foregroundStyle(product.barcode == nil ? Color.muted : Color.ink)
                     }
                     .contentShape(Rectangle())
                 }
@@ -71,7 +70,7 @@ struct ProductDetailView: View {
                     LabeledContent("Glukose : Fruktose", value: "1 : \(r.formatted())")
                 }
                 if product.isArchived {
-                    Label("Archiviert", systemImage: "archivebox").foregroundStyle(.secondary)
+                    Label("Archiviert", systemImage: "archivebox").foregroundStyle(Color.muted)
                 }
             }
             if product.barcode != nil, let submitter = CatalogAccess.submitter {
@@ -80,8 +79,8 @@ struct ProductDetailView: View {
                     try service.recordCatalogContribution(sent, on: product)
                 }
             }
-            Section("Chargen") {
-                if batches.isEmpty { Text("Noch keine Charge.").foregroundStyle(.secondary) }
+            FoilSection("Chargen") {
+                if batches.isEmpty { Text("Noch keine Charge.").foregroundStyle(Color.muted) }
                 ForEach(batches) { batch in
                     BatchRow(batch: batch, product: product, stock: ledger.quantity(ofBatch: batch.id), today: today,
                              onTap: { bookingBatch = batch },
@@ -95,21 +94,24 @@ struct ProductDetailView: View {
                 }
                 Button("Charge hinzufügen", systemImage: "plus.circle") { addingBatch = true }
             }
-            if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
-            Section {
+            if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
+            FoilSection {
                 if product.isArchived {
                     Button("Wiederherstellen", systemImage: "arrow.uturn.backward") { run { try service.restore(product) } }
                 } else if booked {
                     Button("Archivieren", systemImage: "archivebox", role: .destructive) { confirmArchive = true }
+                        .foregroundStyle(Color.danger)
                 } else {
                     Button("Löschen", systemImage: "trash", role: .destructive) { confirmArchive = true }
+                        .foregroundStyle(Color.danger)
                 }
             }
         }
+        .foilScreen()
         .navigationTitle(product.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .alert("Geschmack", isPresented: $editingFlavor) {
-            TextField("z. B. Zitrone", text: $flavorText)
+            TextField("z. B. Zitrone", text: $flavorText).seamField()
             Button("Sichern") { run { try service.setFlavor(flavorText, on: product) } }
             Button("Abbrechen", role: .cancel) {}
         } message: { Text("Leer lassen, wenn das Produkt keinen Geschmack hat.") }
@@ -132,6 +134,43 @@ struct ProductDetailView: View {
             Text(booked ? "Buchungen bleiben erhalten. Im Filter „Archiv“ lässt sich das Produkt wiederherstellen."
                         : "Für dieses Produkt wurde nie etwas gebucht. Es wird gelöscht und lässt sich nicht wiederherstellen.")
         }
+    }
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The pack as it looks on the shelf, next to the big count.
+    private func header(_ summary: ProductSummary) -> some View {
+        let unit = product.baseUnit
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 18))
+        return layout {
+            FoilPack(color: summary.stock > 0 ? shelf.foil(product.id) : nil, name: product.name,
+                     number: product.carbsPerPortionG.formatted(.number.precision(.fractionLength(0))),
+                     caption: unit == .gram ? "g je Portion" : "g Carbs")
+                .tearOff(torn, color: shelf.foil(product.id), width: 138)
+                .dropIn(dropped, color: shelf.foil(product.id), width: 138)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(summary.stock.formatted())
+                    .font(.foilDisplay(62, relativeTo: .largeTitle))
+                    .lineLimit(1).minimumScaleFactor(0.4)
+                    .contentTransition(.numericText(value: Double(summary.stock)))
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.19), value: summary.stock)
+                    .accessibilityLabel("Bestand \(Fmt.quantity(summary.stock, unit: unit))")
+                Group {
+                    Text(unit == .gram ? "Gramm da" : "Stück da")
+                    Text("\(Fmt.grams(summary.carbsTotalG)) Carbs gesamt")
+                    if let brand = product.brand { Text(brand) }
+                }
+                .foregroundStyle(Color.muted)
+            }
+            Spacer(minLength: 0)
+        }
+        .onChange(of: summary.stock) { old, new in
+            if new < old { torn += 1 } else { dropped += 1 }
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 16, trailing: 8))
     }
 
     /// Active batches in Core FEFO order, then archived ones.
@@ -162,18 +201,18 @@ private struct BatchRow: View {
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(Fmt.quantity(stock, unit: product.baseUnit)).font(.headline)
+                        Text(Fmt.quantity(stock, unit: product.baseUnit)).font(.foil(.headline))
                         Text("von \(Fmt.quantity(batch.quantityPurchased, unit: product.baseUnit))")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.foil(.subheadline)).foregroundStyle(Color.muted)
                     }
                     StatusLabel(status: status)
                     if let expiry = batch.expiryDay.flatMap(CalendarDay.init(isoString:)) {
-                        Text("MHD \(Fmt.date(expiry))").font(.footnote).foregroundStyle(.secondary)
+                        Text("MHD \(Fmt.date(expiry))").font(.foil(.footnote)).foregroundStyle(Color.muted)
                     }
                     if let per100 {
-                        Text("\(Fmt.euro(per100)) je 100 g Carbs").font(.footnote).foregroundStyle(.secondary)
+                        Text("\(Fmt.euro(per100)) je 100 g Carbs").font(.foil(.footnote)).foregroundStyle(Color.muted)
                     }
-                    if batch.isArchived { Label("Archiviert", systemImage: "archivebox").font(.footnote).foregroundStyle(.secondary) }
+                    if batch.isArchived { Label("Archiviert", systemImage: "archivebox").font(.foil(.footnote)).foregroundStyle(Color.muted) }
                 }
                 // The whole row books, not only the text.
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,8 +222,8 @@ private struct BatchRow: View {
             .accessibilityHint("Öffnet die Buchung für diese Charge")
             if stock < 0 {
                 Label("Bestand \(stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red).font(.subheadline)
-                Button("Korrektur buchen", action: onCorrect).buttonStyle(.bordered)
+                    .foregroundStyle(Color.danger).font(.foil(.subheadline))
+                Button("Korrektur buchen", action: onCorrect).buttonStyle(.foilSecondary)
             }
         }
         .accessibilityElement(children: .contain)
@@ -202,10 +241,11 @@ struct AddBatchView: View {
         NavigationStack {
             Form {
                 BatchFieldsSection(input: $input, unit: product.baseUnit)
-                if failed { Text("Die Charge konnte nicht gesichert werden.").foregroundStyle(.red) }
+                if failed { Text("Die Charge konnte nicht gesichert werden.").foregroundStyle(Color.danger) }
             }
             .keyboardDoneToolbar()
-            .navigationTitle("Charge hinzufügen")
+            .foilScreen()
+            .navigationTitle("Neue Charge")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
@@ -256,18 +296,22 @@ struct BookingSheet: View {
         let tooMuch = isOutflow && quantity > available
         NavigationStack {
             Form {
-                Picker("Art", selection: $kind) {
-                    ForEach(Kind.allCases) { Text($0.title).tag($0) }
+                FoilSection {
+                    Picker("Art", selection: $kind) {
+                        ForEach(Kind.allCases) { Text($0.title).tag($0) }
+                    }
+                    Stepper(value: $quantity, in: 1...100_000) {
+                        Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
+                    }.foilControl()
+                    if tooMuch {
+                        HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
+                                  systemImage: "exclamationmark.circle")
+                    }
+                    if failed { Text("Das Buchen hat nicht geklappt. Bitte versuche es noch einmal.").foregroundStyle(Color.danger) }
+                
                 }
-                Stepper(value: $quantity, in: 1...100_000) {
-                    Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
-                }
-                if tooMuch {
-                    HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
-                              systemImage: "exclamationmark.circle")
-                }
-                if failed { Text("Das Buchen hat nicht geklappt. Bitte versuche es noch einmal.").foregroundStyle(.red) }
             }
+            .foilScreen()
             .navigationTitle("Buchen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -19,9 +19,9 @@ extension Ampel {
     }
     var color: Color {
         switch self {
-        case .enough: .green
+        case .enough: Color.positive
         case .tight: Color.warning
-        case .shortage: .red
+        case .shortage: Color.danger
         }
     }
 }
@@ -56,6 +56,7 @@ enum RunwayText {
 }
 
 struct DemandView: View {
+    @Environment(\.foilShelf) private var shelf
     @Environment(\.modelContext) private var context
     // Observed so the forecast refreshes after every booking, session or rate change.
     @Query private var products: [Product]
@@ -74,13 +75,13 @@ struct DemandView: View {
         NavigationStack {
             List {
                 if statement == .unknown {
-                    Section {
+                    FoilSection {
                         ContentUnavailableView {
-                            Label("Bedarf unbekannt", systemImage: "questionmark.circle")
+                            FoilEmptyLabel("Bedarf unbekannt")
                         } description: {
-                            Text("Bitte trag Sessions oder eine Wochenvorlage ein. Ohne Bedarf nennt die App keine Reichweite.")
+                            Text("Bitte trag Sessions oder eine Wochenvorlage ein. Ohne Bedarf nennt die App keine Reichweite.").font(.foil(.subheadline))
                         } actions: {
-                            Button("Zum Training") { router.selectedTab = .training }.buttonStyle(.borderedProminent).tint(Color.actionFill)
+                            Button("Zum Training") { router.selectedTab = .training }.buttonStyle(.foilPrimary)
                         }
                     }
                 } else {
@@ -90,11 +91,12 @@ struct DemandView: View {
                 if !report.simulation.losses.isEmpty { lossSection(report.simulation) }
                 if let gap = report.simulation.supplyGap { gapSection(gap) }
                 categorySection()
-                Section {
+                FoilSection {
                     Text("Der Bedarf wird aus Sessions und Wochenvorlage berechnet. Nur Gesamt-Carbs, keine Aussage über Verträglichkeit oder Ernährung.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
             }
+            .foilScreen()
             .navigationTitle("Bedarf")
         }
     }
@@ -102,23 +104,26 @@ struct DemandView: View {
     // MARK: Sections
 
     private func runwaySection(_ s: RunwayStatement, today: CalendarDay, report: ForecastReport) -> some View {
-        Section {
+        FoilSection {
             VStack(alignment: .leading, spacing: 6) {
-                Text(RunwayText.headline(s)).font(.title2.bold())
-                Text(RunwayText.detail(s, today: today)).font(.subheadline).foregroundStyle(.secondary)
+                Text(RunwayText.headline(s)).font(.foil(.largeTitle))
+                Text(RunwayText.detail(s, today: today)).font(.foil(.subheadline)).foregroundStyle(Color.muted)
                 if case .atLeast = s, report.series.reachedCap {
-                    Text("Berechnet über maximal \(CountText.days(report.series.knownDays)).").font(.footnote).foregroundStyle(.secondary)
+                    Text("Berechnet über maximal \(CountText.days(report.series.knownDays)).").font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
+            // The statement stands on the ground itself, not in a card.
+            .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
+            .listRowBackground(Color.ground)
         }
     }
 
     private func windowsSection(_ report: ForecastReport) -> some View {
-        Section {
+        FoilSection {
             ForEach(report.windows, id: \.days) { w in WindowRow(window: w) }
-        } header: { Text("Bedarf und nutzbarer Bestand") } footer: {
+        } header: { SectionTitle("Bedarf und nutzbarer Bestand") } footer: {
             Text("Nutzbar = Bestand jetzt, abzüglich dem, was im Zeitraum vor dem MHD nicht mehr verbraucht wird. Knapp: Bestand 100 bis unter 110 % des Bedarfs.")
         }
     }
@@ -126,12 +131,12 @@ struct DemandView: View {
     private func lossSection(_ sim: SimulationResult) -> some View {
         let names = batchNames()
         let units = batchUnits()
-        return Section {
+        return FoilSection {
             ForEach(sim.losses, id: \.batchID) { loss in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(names[loss.batchID] ?? "Charge").font(.body)
+                    Text(names[loss.batchID] ?? "Charge").font(.foil(.body))
                     Text(DemandScreen.lossText(quantity: loss.lostQuantity, unit: units[loss.batchID] ?? .piece, carbsG: loss.lostCarbsG, expiry: loss.expiry))
-                        .font(.footnote).foregroundStyle(Color.warning)
+                        .font(.foil(.footnote)).foregroundStyle(Color.warning)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -143,11 +148,11 @@ struct DemandView: View {
     }
 
     private func gapSection(_ gap: SupplyGap) -> some View {
-        Section {
+        FoilSection {
             Label {
                 Text("Ab \(Fmt.date(gap.day)) deckt der nutzbare Bestand (\(Fmt.grams(gap.usableCarbsG))) den Bedarf der nächsten 7 Tage (\(Fmt.grams(gap.demandNext7DaysG))) nicht mehr, weil Ware abgelaufen ist.")
-            } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red) }
-        } header: { Text("Versorgungslücke") }
+            } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.danger) }
+        } header: { SectionTitle("Versorgungslücke") }
     }
 
     @ViewBuilder
@@ -155,7 +160,7 @@ struct DemandView: View {
         let shares = service.stockBreakdown()
         let total = shares.reduce(0) { $0 + $1.carbsG }
         if total > 0 {
-            Section("Bestand nach Kategorie") {
+            FoilSection("Bestand nach Kategorie") {
                 ForEach(shares, id: \.category) { s in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
@@ -163,11 +168,24 @@ struct DemandView: View {
                             Spacer()
                             Text(Fmt.grams(s.carbsG)).monospacedDigit()
                         }
-                        ProgressView(value: s.carbsG, total: total).accessibilityHidden(true)
+                        FoilStripes(colors: stripes(s.category))
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
+        }
+    }
+
+    /// Bar length follows the grams of carbs (the largest category gets 60 stripes), split into the products' foils.
+    private func stripes(_ category: ProductCategory) -> [FoilColor] {
+        let service = InventoryService(context: context)
+        let ledger = service.ledger()
+        let all = products.filter { !$0.isArchived }.map { ($0, service.summary(of: $0, ledger: ledger).carbsTotalG) }
+        let largest = Dictionary(grouping: all, by: { $0.0.category }).values
+            .map { $0.reduce(0) { $0 + $1.1 } }.max() ?? 0
+        guard largest > 0 else { return [] }
+        return all.filter { $0.0.category == category && $0.1 > 0 }.sorted { $0.0.name < $1.0.name }.flatMap { p, grams in
+            Array(repeating: shelf.foil(p.id), count: max(1, Int((grams / largest * 60).rounded())))
         }
     }
 
@@ -192,22 +210,22 @@ struct WindowRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(title).font(.headline)
+                Text(title).font(.foil(.headline))
                 Spacer()
                 if let ampel = window.ampel {
-                    Label(ampel.title, systemImage: ampel.symbol).font(.subheadline.weight(.semibold)).foregroundStyle(ampel.color)
+                    Label(ampel.title, systemImage: ampel.symbol).font(.foil(.subheadline)).foregroundStyle(ampel.color)
                 } else {
-                    Label("Bedarf unvollständig", systemImage: "questionmark.circle").font(.subheadline).foregroundStyle(.secondary)
+                    Label("Bedarf unvollständig", systemImage: "questionmark.circle").font(.foil(.subheadline)).foregroundStyle(Color.muted)
                 }
             }
             LabeledContent("Bedarf", value: Fmt.grams(window.demandG) + (window.isDemandComplete ? "" : " (bisher bekannt)"))
             LabeledContent("Nutzbarer Bestand", value: Fmt.grams(window.usableStockG))
             if window.isDemandComplete || window.differenceG < 0 {
                 LabeledContent(window.differenceG < 0 ? "Fehlmenge" : "Überschuss", value: Fmt.grams(abs(window.differenceG)))
-                    .foregroundStyle(window.differenceG < 0 ? .red : .primary)
+                    .foregroundStyle(window.differenceG < 0 ? Color.danger : Color.ink)
             }
         }
-        .font(.subheadline)
+        .font(.foil(.subheadline))
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }

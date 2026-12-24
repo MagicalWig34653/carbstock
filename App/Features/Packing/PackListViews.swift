@@ -29,11 +29,11 @@ struct PackListsView: View {
         List {
             if lists.isEmpty {
                 ContentUnavailableView {
-                    Label("Keine Packlisten", systemImage: "checklist")
+                    FoilEmptyLabel("Keine Packlisten")
                 } description: {
-                    Text("Aus einer Session oder einem freien Ziel (z. B. 300 g Carbs) berechnet die App, was du einpackst.")
+                    Text("Aus einer Session oder einem freien Ziel (z. B. 300 g Carbs) berechnet die App, was du einpackst.").font(.foil(.subheadline))
                 } actions: {
-                    Button("Packliste anlegen") { adding = true }.buttonStyle(.borderedProminent).tint(Color.actionFill)
+                    Button("Packliste anlegen") { adding = true }.buttonStyle(.foilPrimary)
                 }
             }
             ForEach(lists) { list in
@@ -41,7 +41,7 @@ struct PackListsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(list.title)
                         Text("\(stateTitle(list.stateRaw)) · Ziel \(Fmt.grams(list.targetCarbsG))")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.foil(.footnote)).foregroundStyle(Color.muted)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -49,9 +49,11 @@ struct PackListsView: View {
                     Button("Löschen", systemImage: "trash", role: .destructive) {
                         do { try service.delete(list) } catch let e as PackService.Failure { errorText = e.message } catch { errorText = "Löschen hat nicht geklappt." }
                     }
+                    .tint(Color.dangerFill)
                 }
             }
         }
+        .foilScreen()
         .navigationTitle("Packlisten")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .primaryAction) { Button("Packliste anlegen", systemImage: "plus") { adding = true } } }
@@ -97,7 +99,7 @@ struct PackListFormView: View {
         let names = Dictionary(products.map { ($0.id, $0.displayName) }, uniquingKeysWith: { a, _ in a })
         NavigationStack {
             Form {
-                Section {
+                FoilSection {
                     Picker("Quelle", selection: $fromSession) {
                         Text("Session").tag(true)
                         Text("Freies Ziel").tag(false)
@@ -105,7 +107,7 @@ struct PackListFormView: View {
                     .pickerStyle(.segmented)
                     if fromSession {
                         if upcoming.isEmpty {
-                            Text("Keine geplante Session in der Zukunft. Lege eine an oder wähle „Freies Ziel“.").font(.footnote).foregroundStyle(.secondary)
+                            Text("Keine geplante Session in der Zukunft. Lege eine an oder wähle „Freies Ziel“.").font(.foil(.footnote)).foregroundStyle(Color.muted)
                         } else {
                             Picker("Session", selection: $chosen) {
                                 ForEach(upcoming) { s in
@@ -119,33 +121,33 @@ struct PackListFormView: View {
                     } else {
                         Stepper(value: $freeTarget, in: 50...3000, step: 50) {
                             LabeledContent("Ziel", value: Fmt.grams(Double(freeTarget)))
-                        }
+                        }.foilControl()
                     }
-                    TextField("Name der Packliste", text: $draft.title)
+                    TextField("Name der Packliste", text: $draft.title).seamField()
                 }
-                Section {
+                FoilSection {
                     Stepper(value: $draft.reservePercent, in: 0...50, step: 5) {
                         LabeledContent("Reserve", value: "\(draft.reservePercent) %")
-                    }
+                    }.foilControl()
                     LabeledContent("Ziel inkl. Reserve", value: Fmt.grams(current.targetG)).fontWeight(.semibold)
-                } header: { Text("Menge") } footer: {
+                } header: { SectionTitle("Menge") } footer: {
                     Text("Die Reserve ist ein Puffer obendrauf, kein Rat zur Ernährung. 0 % ist möglich.")
                 }
-                Section {
+                FoilSection {
                     Toggle("Nach Kategorien aufteilen", isOn: $draft.useShares)
                     if draft.useShares {
                         ForEach([ProductCategory.gel, .drink, .bar, .jelly], id: \.self) { c in
                             Stepper(value: shareBinding(c), in: 0...100, step: 10) {
                                 LabeledContent(c.title, value: "\(draft.sharesPercent[c] ?? 0) %")
-                            }
+                            }.foilControl()
                         }
                     }
                 } footer: {
                     Text(draft.useShares ? "Die Anteile werden auf 100 % hochgerechnet." : "Ohne Anteile nimmt die App, was als Nächstes abläuft (zuerst aufbrauchen).")
                 }
-                Section("Vorschau") {
+                FoilSection("Vorschau") {
                     if plan.items.isEmpty {
-                        Text("Kein nutzbarer Bestand für diese Menge.").foregroundStyle(.secondary)
+                        Text("Kein nutzbarer Bestand für diese Menge.").foregroundStyle(Color.muted)
                     }
                     ForEach(Array(plan.items.enumerated()), id: \.offset) { _, i in
                         LabeledContent("\(i.units) × \(names[i.productID] ?? "Produkt")", value: Fmt.grams(i.carbsG))
@@ -156,8 +158,9 @@ struct PackListFormView: View {
                             .foregroundStyle(Color.warning)
                     }
                 }
-                if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
+            .foilScreen()
             .navigationTitle("Neue Packliste")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -197,6 +200,7 @@ struct PackListFormView: View {
 }
 
 struct PackListDetailView: View {
+    @Environment(\.foilShelf) private var shelf
     let list: PackList
     @Environment(\.modelContext) private var context
     // Observed: ticks and put-backs are movements, the list must follow them.
@@ -216,7 +220,12 @@ struct PackListDetailView: View {
         let expiries = Dictionary(products.flatMap { $0.batches ?? [] }.map { ($0.id, $0.expiryDay) }, uniquingKeysWith: { a, _ in a })
         let shortfall = service.shortfallG(of: list)
         List {
-            Section {
+            if !items.isEmpty {
+                JerseyPockets(units: pocketUnits(items, names: names))
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            }
+            FoilSection {
                 LabeledContent("Status", value: stateTitle(list.stateRaw))
                 LabeledContent("Ziel inkl. Reserve", value: Fmt.grams(list.targetCarbsG))
                 LabeledContent("Geplant", value: Fmt.grams(items.reduce(0) { $0 + $1.plannedCarbsG }))
@@ -224,15 +233,16 @@ struct PackListDetailView: View {
                     Label("Es fehlen ≈ \(Fmt.grams(shortfall)) Carbs im Bestand.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.warning)
                 }
             }
-            Section {
-                if items.isEmpty { Text("Kein nutzbarer Bestand für diese Liste.").foregroundStyle(.secondary) }
+            FoilSection {
+                if items.isEmpty { Text("Kein nutzbarer Bestand für diese Liste.").foregroundStyle(Color.muted) }
                 ForEach(items) { item in
                     let s = service.state(of: item, ledger: ledger)
                     let expiry = item.batchID.flatMap { expiries[$0] ?? nil }.flatMap(CalendarDay.init(isoString:))
                     HStack(spacing: 12) {
                         Button { toggle(item, !s.isPacked) } label: {
-                            Image(systemName: s.isPacked ? "checkmark.circle.fill" : "circle").font(.title2)
-                                .foregroundStyle(s.isPacked ? Color.green : Color.secondary)
+                            Image(systemName: s.isPacked ? "checkmark.circle.fill" : "circle").font(.foil(.title2))
+                                .foregroundStyle(s.isPacked ? Color.positive : Color.muted)
+                                .contentTransition(.symbolEffect(.replace))
                         }
                         .buttonStyle(.borderless)
                         .disabled(finished)
@@ -240,22 +250,23 @@ struct PackListDetailView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.productID.flatMap { names[$0] } ?? "Produkt")
                             Text("\(item.plannedQuantity.formatted()) · \(Fmt.grams(item.plannedCarbsG))" + (expiry.map { " · MHD \(Fmt.date($0))" } ?? ""))
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.foil(.footnote)).foregroundStyle(Color.muted)
                             if s.returnedQuantity > 0 {
-                                Text("\(s.returnedQuantity) zurückgelegt · verbraucht \(s.netConsumed)").font(.caption).foregroundStyle(.secondary)
+                                Text("\(s.returnedQuantity) zurückgelegt · verbraucht \(s.netConsumed)").font(.foil(.caption)).foregroundStyle(Color.muted)
                             }
                         }
                         Spacer()
                     }
                     .accessibilityElement(children: .contain)
                     .swipeActions {
-                        if !finished && s.returnable > 0 { Button("Zurücklegen", systemImage: "arrow.uturn.backward") { puttingBack = item }.tint(.blue) }
+                        if !finished && s.returnable > 0 { Button("Zurücklegen", systemImage: "arrow.uturn.backward") { puttingBack = item }.tint(Color(hex: FoilColor.blue.baseHex)) }
                     }
                 }
-            } header: { Text("Einpacken") } footer: {
+            } header: { SectionTitle("Einpacken") } footer: {
                 Text("Der Haken bucht den Posten aus dem Bestand ab. Entfernst du ihn, wird genau diese Buchung zurückgenommen. Nach der Fahrt: nach links wischen, um Reste zurückzulegen.")
             }
         }
+        .foilScreen()
         .navigationTitle(list.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -275,6 +286,18 @@ struct PackListDetailView: View {
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorText ?? "") }
+    }
+
+    /// What goes into the jersey: one pack per planned piece (powder: one per item).
+    private func pocketUnits(_ items: [PackListItem], names: [UUID: String]) -> [JerseyPockets.Unit] {
+        items.flatMap { item -> [JerseyPockets.Unit] in
+            let product = products.first { $0.id == item.productID }
+            let count = product?.baseUnit == .piece ? max(1, item.plannedQuantity) : 1
+            return (0..<count).map { n in
+                JerseyPockets.Unit(id: "\(item.id.uuidString)-\(n)", color: shelf.foil(product?.id),
+                                   carbsG: item.plannedCarbsG / Double(count))
+            }
+        }
     }
 
     private func toggle(_ item: PackListItem, _ on: Bool) { run { try service.setPacked(on, item: item) } }
@@ -301,15 +324,16 @@ struct PutBackSheet: View {
         let s = PackService(context: context).state(of: item)
         NavigationStack {
             Form {
-                Section {
+                FoilSection {
                     Stepper(value: $quantity, in: 1...max(1, s.returnable)) {
                         LabeledContent("Zurücklegen", value: "\(quantity)")
-                    }
-                } header: { Text(name) } footer: {
+                    }.foilControl()
+                } header: { SectionTitle(name) } footer: {
                     Text("Gepackt: \(s.packedQuantity). Es kommen bis zu \(s.returnable) in den Bestand zurück; der Verbrauch wird netto gerechnet.")
                 }
-                if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
+            .foilScreen()
             .navigationTitle("Rest zurücklegen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

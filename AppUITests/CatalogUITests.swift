@@ -69,8 +69,10 @@ final class CatalogUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.5)
     }
 
-    private func toTop(_ app: XCUIApplication) {
-        for _ in 0..<3 { app.swipeDown() }
+    // Swipes only until the row is in view: in the product detail a pull at the top closes it (zoom transition).
+    private func scrollBack(to element: XCUIElement, _ app: XCUIApplication) {
+        var swipes = 0
+        while !(element.exists && element.isHittable && element.frame.minY > 130) && swipes < 6 { app.swipeDown(); swipes += 1 }
     }
 
     private func type(_ text: String, into field: XCUIElement, app: XCUIApplication) throws {
@@ -243,9 +245,8 @@ final class CatalogUITests: XCTestCase {
 
         // Danach den Barcode ändern (der einzige beigetragene Wert, der im Detail änderbar ist): Das Detail nennt den alten
         // Barcode und sagt, dass ein neuer Beitrag den alten ersetzt.
-        toTop(app)
         let barcodeRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", code)).firstMatch
-        reveal(barcodeRow, app)
+        scrollBack(to: barcodeRow, app)
         barcodeRow.tap()
         XCTAssertTrue(app.navigationBars["Barcode scannen"].waitForExistence(timeout: 5), "Scan-Ansicht öffnet nicht")
         try type("4006381333931", into: app.textFields["barcodeInput"], app: app)
@@ -261,8 +262,8 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(footer(app).exists, "Fußzeile beim Knopf fehlt")
         // Geänderten Barcode, Hinweis, Knopf und Fußzeile zusammen ins Bild: von oben in kleinen Schritten ohne Schwung
         // hochschieben, bis die Fußzeile über der Tab-Leiste steht.
-        toTop(app)
         let newRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS '4006381333931'")).firstMatch
+        scrollBack(to: newRow, app)
         let bar = app.navigationBars.firstMatch
         let tabs = app.tabBars.firstMatch
         for _ in 0..<8 where footer(app).frame.maxY >= tabs.frame.minY {

@@ -52,10 +52,22 @@ extension ExpiryBadge {
     /// Color is never the only signal: every status also has a symbol and text.
     var color: Color {
         switch status {
-        case .expired, .red: .red
+        case .expired, .red: Color.danger
         case .yellow: Color.warning
-        case .green: .green
-        case .noExpiry: .secondary
+        case .green: Color.positive
+        case .noExpiry: Color.muted
+        }
+    }
+}
+
+extension ExpiryBadge {
+    /// The foil loses colour as the date comes closer.
+    var fade: Double {
+        switch status {
+        case .expired: 0.35
+        case .red: 0.55
+        case .yellow: 0.75
+        case .green, .noExpiry: 1
         }
     }
 }
@@ -65,7 +77,7 @@ struct StatusLabel: View {
     var body: some View {
         Label(status.text, systemImage: status.symbol)
             .foregroundStyle(status.color)
-            .font(.subheadline)
+            .font(.foil(.subheadline))
     }
 }
 
@@ -89,19 +101,19 @@ struct BatchFieldsSection: View {
     var quantityRequired = true
 
     var body: some View {
-        Section(quantityRequired ? "Menge und Kauf" : "Erste Charge (optional)") {
+        FoilSection(quantityRequired ? "Menge und Kauf" : "Erste Charge (optional)") {
             LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                TextField(quantityRequired ? "Pflicht" : "optional", value: $input.quantity, format: .number)
+                TextField(quantityRequired ? "Pflicht" : "optional", value: $input.quantity, format: .number).seamField()
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             }
             LabeledContent("Gesamtpreis (€)") {
-                TextField("optional", value: $input.priceEuro, format: .number.precision(.fractionLength(0...2)))
+                TextField("optional", value: $input.priceEuro, format: .number.precision(.fractionLength(0...2))).seamField()
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             Toggle("Mit MHD", isOn: $input.hasExpiry)
-            if input.hasExpiry { DatePicker("MHD", selection: $input.expiry, displayedComponents: .date) }
-            DatePicker("Kaufdatum", selection: $input.purchase, displayedComponents: .date)
-            TextField("Quelle (z. B. Shop, Aktion)", text: $input.source)
+            if input.hasExpiry { DatePicker("MHD", selection: $input.expiry, displayedComponents: .date).foilControl() }
+            DatePicker("Kaufdatum", selection: $input.purchase, displayedComponents: .date).foilControl()
+            TextField("Quelle (z. B. Shop, Aktion)", text: $input.source).seamField()
         }
     }
 }

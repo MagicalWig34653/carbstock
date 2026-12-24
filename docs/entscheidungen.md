@@ -21,3 +21,19 @@
 
 - Entscheidung: `App/Resources/AppIcon.icon` ist die weiße Schublade (Vorlage carbstock-3), als flaches `.icon` (hell, dunkel, getönt; ohne Glas, Glanz, Schatten); löst „C v2 Trikottasche“ ab, die Entwürfe bleiben in `design/icon/`.
 - Grund: Linos Wahl (HITL 23.12., zur weißen Schublade „Ja“).
+
+## 2026-12-23: Designsprache „Folie“, nur das Aussehen
+- Entscheidung: Alle Ansichten bekommen Grund, Karten, Schrift Kanit, Folienpackungen und die Bewegungen der Vorlage. `List`, `Form`, `NavigationStack`, segmentierte Auswahl, Stepper und Tableiste bleiben vom System.
+- Grund: Funktionen, Bedienungshilfen und Apple-Richtlinien bleiben ohne Nachbau erhalten.
+- Schrift: Kanit 500 und 800 Italic liegen der App bei (`App/Resources/Fonts`, SIL Open Font License).
+- Produktfarbe: nach der Reihenfolge, in der die Produkte angelegt wurden (`FoilShelf`), damit sich die ersten sechs sicher unterscheiden; kein neues Datenfeld, kein Schema-Eingriff. Wird ein nie gebuchtes Produkt gelöscht, rücken jüngere eine Farbe weiter.
+- Grün, Rot und Blau sind dunkler als in der Vorlage, damit weiße Schrift mindestens 4,5:1 erreicht (`FoilContrastTests`).
+- Der Kategoriefilter steht nur noch als Chips über der Bestandsliste, nicht zusätzlich im Filtermenü.
+- In der Produktansicht keine zweiten Knöpfe „Buchen“ oder „Neue Charge“: Beides gibt es dort schon.
+- Bedienelemente, Tableiste und Symbole sind wie in der Vorlage in Schriftfarbe statt in einer Akzentfarbe.
+- Bewusst nicht nachgebaut: Werte in Systemauswahlfeldern und im Datumsfeld behalten die Systemschrift; Bewegungen beim Überfahren mit der Maus (iPhone ohne Zeiger), das Schwingen des Regals beim Tabwechsel (System-Tableiste), das Zuklappen des Trikots und das Spannen der Zahl am Skalenende (System-Stepper).
+- Die Kategorie steht in der Bestandszeile als Text hinter der Marke, weil die Folienfarbe Produkte unterscheidet, nicht Kategorien.
+- Die Balken „Bestand nach Kategorie“ sind so lang wie die Gramm Carbs (größte Kategorie = volle Länge), eingefärbt nach den Produkten.
+- Formulare nutzen kompakte Abschnittsabstände: Kanit läuft hoch, sonst rutschen Felder unnötig weit nach unten.
+- Abweichung von der Vorlage in der Bestandszeile: Unter Name und Marke steht zusätzlich Carbs und Haltbarkeit. Beides zeigte die Zeile schon vorher, und keine Angabe soll wegfallen.
+Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang heruntergezogen, schließt sich das Produktdetail (zurück zum Bestand), wie bei anderen Zoom-Ansichten in iOS.

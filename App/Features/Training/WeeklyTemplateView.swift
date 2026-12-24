@@ -19,26 +19,27 @@ struct WeeklyTemplateView: View {
         let entries = records.sorted { ($0.weekdayIndex, $0.validFrom) < ($1.weekdayIndex, $1.validFrom) }
         let perWeek = weekDemand(entries, on: today, userRates: userRates)
         List {
-            Section {
+            FoilSection {
                 LabeledContent("Bedarf laut Vorlage", value: "\(Fmt.grams(perWeek)) pro Woche")
             } footer: {
                 Text("Eingetragene Sessions gelten an ihrem Tag. Für alle anderen Tage greift die Vorlage; ein Wochentag ohne Eintrag zählt als Ruhetag.")
             }
             ForEach(0..<7, id: \.self) { index in
-                Section(Weekday.name(index)) {
+                FoilSection(Weekday.name(index)) {
                     ForEach(entries.filter { $0.weekdayIndex == index }) { r in
                         if let e = r.info {
                             Button { editing = TemplateTarget(record: r, weekday: index) } label: {
                                 TemplateRow(entry: e, today: today, userRates: userRates)
                             }
                             .buttonStyle(.plain)
-                            .swipeActions { Button("Löschen", systemImage: "trash", role: .destructive) { delete(r) } }
+                            .swipeActions { Button("Löschen", systemImage: "trash", role: .destructive) { delete(r) }.tint(Color.dangerFill) }
                         }
                     }
                     Button("Eintrag hinzufügen", systemImage: "plus") { editing = TemplateTarget(record: nil, weekday: index) }
                 }
             }
         }
+        .foilScreen()
         .navigationTitle("Wochenvorlage")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { TemplateFormView(target: $0) }
@@ -83,12 +84,12 @@ struct TemplateRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.type.title)
                 Text("\(Fmt.duration(minutes: entry.durationMinutes)) · \(rate) g/h" + (validity.isEmpty ? "" : " · \(validity)"))
-                    .font(.footnote).foregroundStyle(.secondary)
-                if ended { Text("Beendet – zählt nicht mehr").font(.caption).foregroundStyle(Color.warning) }
+                    .font(.foil(.footnote)).foregroundStyle(Color.muted)
+                if ended { Text("Beendet – zählt nicht mehr").font(.foil(.caption)).foregroundStyle(Color.warning) }
             }
             Spacer()
             Text(Fmt.grams(DemandCalculator.sessionDemandG(durationMinutes: entry.durationMinutes, carbsPerHour: rate)))
-                .font(.body.monospacedDigit())
+                .font(.foil(.body).monospacedDigit())
         }
         .opacity(ended ? 0.6 : 1)
         .contentShape(Rectangle())
@@ -112,37 +113,38 @@ struct TemplateFormView: View {
         let userRates = service.userRates()
         NavigationStack {
             Form {
-                Section(Weekday.name(draft.weekdayIndex)) {
+                FoilSection(Weekday.name(draft.weekdayIndex)) {
                     Picker("Art", selection: $draft.type) {
                         ForEach(SessionType.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     Stepper(value: $draft.durationMinutes, in: TrainingLimits.durationMinutes, step: 15) {
                         LabeledContent("Dauer", value: Fmt.duration(minutes: draft.durationMinutes))
-                    }
+                    }.foilControl()
                 }
-                Section {
+                FoilSection {
                     Toggle("Eigener Wert", isOn: $customRate)
                     if customRate {
                         Stepper(value: rateBinding(userRates), in: TrainingLimits.carbsPerHour) {
                             LabeledContent("Carbs pro Stunde", value: "\(draft.carbsPerHourOverride ?? 0) g/h")
-                        }
+                        }.foilControl()
                     } else {
                         LabeledContent("Carbs pro Stunde", value: "\(DemandCalculator.carbsPerHour(type: draft.type, userRates: userRates)) g/h")
                     }
                     LabeledContent("Bedarf je Termin", value: Fmt.grams(draft.demandG(userRates: userRates))).fontWeight(.semibold)
-                } header: { Text("Carbs") }
-                Section("Gültigkeit") {
-                    DatePicker("Gilt ab", selection: dateBinding(\.validFrom), displayedComponents: .date)
+                } header: { SectionTitle("Carbs") }
+                FoilSection("Gültigkeit") {
+                    DatePicker("Gilt ab", selection: dateBinding(\.validFrom), displayedComponents: .date).foilControl()
                     Toggle("Endet am", isOn: $hasEnd)
                     if hasEnd {
-                        DatePicker("Letzter Tag", selection: untilBinding, displayedComponents: .date)
+                        DatePicker("Letzter Tag", selection: untilBinding, displayedComponents: .date).foilControl()
                     }
                 }
                 if draft.problems.contains(.endBeforeStart) {
-                    Section { Text("Das Ende liegt vor dem Beginn.").foregroundStyle(.red) }
+                    FoilSection { Text("Das Ende liegt vor dem Beginn.").foregroundStyle(Color.danger) }
                 }
-                if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
+            .foilScreen()
             .navigationTitle(target.record == nil ? "Neuer Eintrag" : "Eintrag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

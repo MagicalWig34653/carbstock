@@ -15,7 +15,7 @@ struct ReminderSettingsSection: View {
     @State private var permission: NotificationPermission = .notDetermined
 
     var body: some View {
-        Section {
+        FoilSection {
             Toggle("Erinnerungen auf diesem Gerät", isOn: $enabled)
                 .onChange(of: enabled) { _, on in
                     Task {
@@ -35,13 +35,13 @@ struct ReminderSettingsSection: View {
             if enabled, permission == .denied {
                 Label("Benachrichtigungen sind für CarbStock ausgeschaltet. „Läuft bald ab“ bleibt in der App sichtbar.",
                       systemImage: "bell.slash")
-                    .font(.footnote)
+                    .font(.foil(.footnote))
                 Button("Systemeinstellungen öffnen") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
             }
         } header: {
-            Text("Erinnerungen")
+            SectionTitle("Erinnerungen")
         } footer: {
             Text("Eine Sammelmeldung je Tag, 60 und 30 Tage vor dem MHD. Gilt nur für dieses Gerät und wird nicht über iCloud abgeglichen.")
         }

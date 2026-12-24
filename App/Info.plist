@@ -20,6 +20,11 @@
 	<string>1</string>
 	<key>CarbStockCloudKitEnabled</key>
 	<string>$(CARBSTOCK_CLOUDKIT)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Kanit-Medium.ttf</string>
+		<string>Kanit-ExtraBoldItalic.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

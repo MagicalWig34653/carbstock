@@ -23,6 +23,7 @@ struct UseFirstSections: Equatable {
 }
 
 struct UseFirstView: View {
+    @Environment(\.foilShelf) private var shelf
     @Environment(\.modelContext) private var context
     // Observing these makes the list refresh after every booking or batch change.
     @Query private var products: [Product]
@@ -30,6 +31,8 @@ struct UseFirstView: View {
 
     @State private var pendingDisposal: Batch?
     @State private var errorText: String?
+    @State private var crushed = 0
+    @State private var crushedColor: FoilColor = .orange
 
     private var service: InventoryService { InventoryService(context: context) }
 
@@ -39,24 +42,25 @@ struct UseFirstView: View {
         NavigationStack {
             Group {
                 if entries.isEmpty {
-                    ContentUnavailableView("Nichts zu verbrauchen", systemImage: "checkmark.circle",
-                                           description: Text("Es gibt keine Charge mit Restmenge."))
+                    ContentUnavailableView { FoilEmptyLabel("Nichts zu verbrauchen") } description: { Text("Es gibt keine Charge mit Restmenge.").font(.foil(.subheadline)) }
                 } else {
                     List {
                         if sections.attentionCount > 0 { banner(sections) }
                         if !sections.expired.isEmpty {
-                            Section("Abgelaufen") { ForEach(sections.expired) { row($0) } }
+                            FoilSection("Abgelaufen") { ForEach(sections.expired) { row($0) } }
                         }
                         if !sections.soon.isEmpty {
-                            Section("Läuft bald ab") { ForEach(sections.soon) { row($0) } }
+                            FoilSection("Läuft bald ab") { ForEach(sections.soon) { row($0) } }
                         }
                         if !sections.rest.isEmpty {
-                            Section("Danach") { ForEach(sections.rest) { row($0) } }
+                            FoilSection("Danach") { ForEach(sections.rest) { row($0) } }
                         }
-                        if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                        if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
                     }
                 }
             }
+            .overlay { CrushedPack(trigger: crushed, color: crushedColor) }
+            .foilScreen()
             .navigationTitle("Verbrauch zuerst")
             .confirmationDialog("Charge entsorgen?", isPresented: Binding(get: { pendingDisposal != nil },
                                                                          set: { if !$0 { pendingDisposal = nil } }),
@@ -70,12 +74,12 @@ struct UseFirstView: View {
     }
 
     private func banner(_ s: UseFirstSections) -> some View {
-        Section {
+        FoilSection {
             var parts: [String] = []
             if !s.expired.isEmpty { parts.append("\(s.expired.count) abgelaufen") }
             if !s.soon.isEmpty { parts.append(CountText.expiringSoon(s.soon.count, days: UseFirstSections.soonDays)) }
             return Label(parts.joined(separator: ", ") + " – Chargen prüfen", systemImage: "bell.badge")
-                .font(.subheadline.weight(.semibold))
+                .font(.foil(.subheadline))
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -83,32 +87,45 @@ struct UseFirstView: View {
     private func row(_ e: UseFirstEntry) -> some View {
         let badge = ExpiryBadge(status: e.status, days: e.remainingDays)
         let batch = products.lazy.flatMap { $0.batches ?? [] }.first { $0.id == e.batch.id }
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(e.product.displayName).font(.headline)
-            Text("\(Fmt.quantity(e.remainingQuantity, unit: e.product.baseUnit)) · \(Fmt.grams(e.carbsG)) Carbs")
-                .font(.subheadline)
-            StatusLabel(status: badge).fontWeight(e.status == .expired ? .bold : .regular)
-            if let d = e.batch.expiryDate { Text("MHD \(Fmt.date(d))").font(.footnote).foregroundStyle(.secondary) }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                FoilMark(color: shelf.foil(e.product.id), fade: badge.fade)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(e.product.displayName).font(.foil(.headline))
+                    Text("\(Fmt.quantity(e.remainingQuantity, unit: e.product.baseUnit)) · \(Fmt.grams(e.carbsG)) Carbs")
+                        .font(.foil(.subheadline))
+                    StatusLabel(status: badge)
+                    if let d = e.batch.expiryDate { Text("MHD \(Fmt.date(d))").font(.foil(.footnote)).foregroundStyle(Color.muted) }
+                }
+                Spacer(minLength: 4)
+                Text(e.remainingQuantity.formatted()).font(.foilDisplay(32, relativeTo: .title)).accessibilityHidden(true)
+            }
             if e.status == .expired, let batch {
                 if batch.useDespiteExpiry {
-                    Label("Wird trotzdem genutzt", systemImage: "hand.thumbsup").font(.footnote)
-                    Button("Nicht mehr nutzen") { setDespite(false, batch) }.buttonStyle(.bordered)
+                    Label("Wird trotzdem genutzt", systemImage: "hand.thumbsup").font(.foil(.footnote))
+                    Button("Nicht mehr nutzen") { setDespite(false, batch) }.buttonStyle(.foilSecondary)
                 } else {
-                    HStack {
-                        Button("Entsorgen", role: .destructive) { pendingDisposal = batch }
-                        Button("Trotzdem nutzen") { setDespite(true, batch) }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { expiredButtons(batch) }
+                        VStack(spacing: 8) { expiredButtons(batch) }
                     }
-                    .buttonStyle(.bordered)
                 }
             }
         }
         .padding(.vertical, 2)
-        .listRowBackground(e.status == .expired ? Color.red.opacity(0.12) : nil)
         .accessibilityElement(children: .contain)
     }
 
+    @ViewBuilder private func expiredButtons(_ batch: Batch) -> some View {
+        Button("Entsorgen", role: .destructive) { pendingDisposal = batch }
+            .buttonStyle(FoilButtonStyle(kind: .destructive, small: true, wide: true))
+        Button("Trotzdem nutzen") { setDespite(true, batch) }
+            .buttonStyle(FoilButtonStyle(kind: .secondary, small: true, wide: true))
+    }
+
     private func dispose(_ batch: Batch) {
-        do { try service.dispose(batch); errorText = nil } catch { errorText = "Entsorgen fehlgeschlagen." }
+        crushedColor = shelf.foil(batch.product?.id)
+        do { try service.dispose(batch); errorText = nil; crushed += 1 } catch { errorText = "Entsorgen fehlgeschlagen." }
     }
 
     private func setDespite(_ value: Bool, _ batch: Batch) {

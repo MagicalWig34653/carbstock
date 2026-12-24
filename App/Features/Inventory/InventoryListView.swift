@@ -16,6 +16,9 @@ struct InventoryListView: View {
     /// Ergebnis eines Scans; geöffnet, sobald das Blatt zu ist.
     @State private var scannedProduct: Product?
     @State private var openedProduct: Product?
+    @Namespace private var zoom
+    @Namespace private var chipSpace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let service = InventoryService(context: context)
@@ -29,49 +32,85 @@ struct InventoryListView: View {
                 switch InventoryList.emptyState(filter, in: summaries.map(\.1), today: today) {
                 case .noStock:
                     ContentUnavailableView {
-                        Label("Noch kein Vorrat", systemImage: "shippingbox")
+                        FoilEmptyLabel("Noch kein Vorrat")
                     } description: {
-                        Text("Lege dein erstes Gel, Pulver oder deinen ersten Riegel an.")
+                        Text("Lege dein erstes Gel, Pulver oder deinen ersten Riegel an.").font(.foil(.subheadline))
                     } actions: {
-                        Button("Produkt anlegen") { showingForm = true }.buttonStyle(.borderedProminent).tint(Color.actionFill)
+                        Button("Produkt anlegen") { showingForm = true }.buttonStyle(.foilPrimary)
                     }
                 case .noSearchResults:
-                    ContentUnavailableView.search(text: filter.search)
+                    ScrollingState {
+                        ContentUnavailableView {
+                            FoilEmptyLabel("Keine Treffer für „\(filter.search)“")
+                        } description: {
+                            Text("Prüfe die Schreibweise, die Kategorie oben oder such etwas anderes.").font(.foil(.subheadline))
+                        }
+                    }
                 case .allArchived:
-                    ContentUnavailableView {
-                        Label("Alle Produkte archiviert", systemImage: "archivebox")
-                    } description: {
-                        Text("Archivierte Produkte stehen im Archiv und lassen sich wiederherstellen.")
-                    } actions: {
-                        Button("Archiv anzeigen") { filter.mode = .archive }.buttonStyle(.borderedProminent).tint(Color.actionFill)
+                    ScrollingState {
+                        ContentUnavailableView {
+                            FoilEmptyLabel("Alle Produkte archiviert")
+                        } description: {
+                            Text("Archivierte Produkte stehen im Archiv und lassen sich wiederherstellen.").font(.foil(.subheadline))
+                        } actions: {
+                            Button("Archiv anzeigen") { filter.mode = .archive }.buttonStyle(.foilPrimary)
+                        }
                     }
                 case .filtered:
-                    ContentUnavailableView {
-                        Label("Keine passenden Produkte", systemImage: "line.3.horizontal.decrease.circle")
-                    } description: {
-                        Text("Der gewählte Filter blendet gerade alles aus.")
-                    } actions: {
-                        Button("Filter zurücksetzen") { filter.category = nil; filter.mode = .all }
-                            .buttonStyle(.borderedProminent).tint(Color.actionFill)
+                    ScrollingState {
+                        ContentUnavailableView {
+                            FoilEmptyLabel("Keine passenden Produkte")
+                        } description: {
+                            Text("Der gewählte Filter blendet gerade alles aus.").font(.foil(.subheadline))
+                        } actions: {
+                            Button("Filter zurücksetzen") { filter.category = nil; filter.mode = .all }
+                                .buttonStyle(.foilPrimary)
+                        }
                     }
                 case nil:
-                    List(visible) { row in
-                        if let product = byID[row.id] {
-                            NavigationLink { ProductDetailView(product: product) } label: {
-                                ProductRowView(summary: row, today: today,
-                                               onStep: { step($0, product, service) })
-                            }
-                            .swipeActions(edge: .trailing) {
-                                Button("−1", systemImage: "minus.circle") { step(-1, product, service) }.tint(Color.actionFill)
-                            }
-                            .swipeActions(edge: .leading) {
-                                Button("+1", systemImage: "plus.circle") { step(+1, product, service) }.tint(.green)
+                    List {
+                        VStack(alignment: .leading) {
+                            // Non-breaking space: number and unit stay together at large text sizes.
+                            Text("\(CountText.products(visible.count)) mit \(Fmt.grams(visible.reduce(0) { $0 + $1.carbsTotalG }).replacingOccurrences(of: " ", with: "\u{00a0}")) Carbs")
+                                .foregroundStyle(Color.muted)
+                        }
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        ForEach(visible) { row in
+                            if let product = byID[row.id] {
+                                NavigationLink {
+                                    ProductDetailView(product: product)
+                                        .navigationTransition(.zoom(sourceID: product.id, in: zoom))
+                                } label: {
+                                    ProductRowView(summary: row, today: today,
+                                                   onStep: { step($0, product, service) })
+                                        .matchedTransitionSource(id: product.id, in: zoom)
+                                }
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(RoundedRectangle(cornerRadius: 18).fill(Color.panel)
+                                    .padding(.horizontal, 12).padding(.vertical, 4))
+                                .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 20))
+                                .navigationLinkIndicatorVisibility(.hidden)
+                                .swipeActions(edge: .trailing) {
+                                    Button("−1", systemImage: "minus.circle") { step(-1, product, service) }.tint(Color.actionFill)
+                                }
+                                .swipeActions(edge: .leading) {
+                                    Button("+1", systemImage: "plus.circle") { step(+1, product, service) }.tint(Color.positiveFill)
+                                }
                             }
                         }
                     }
+                    .listStyle(.plain)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.34), value: visible.map(\.id))
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if InventoryList.emptyState(filter, in: summaries.map(\.1), today: today) != .noStock {
+                    categoryChips.padding(.horizontal, 16).padding(.vertical, 6).background(Color.ground, ignoresSafeAreaEdges: [])
                 }
             }
             .navigationDestination(item: $openedProduct) { ProductDetailView(product: $0) }
+            .foilScreen()
             .navigationTitle("Bestand")
             .searchable(text: $filter.search, prompt: "Name oder Marke")
             .toolbar {
@@ -86,7 +125,7 @@ struct InventoryListView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if let errorText { Text(errorText).font(.footnote).foregroundStyle(.red).padding(8) }
+                if let errorText { Text(errorText).font(.foil(.footnote)).foregroundStyle(Color.danger).padding(8).background(Color.ground, in: .capsule) }
             }
             .sheet(isPresented: $showingForm) { ProductFormView() }
             .sheet(isPresented: $scanning, onDismiss: { (openedProduct, scannedProduct) = (scannedProduct, nil) }) {
@@ -99,15 +138,36 @@ struct InventoryListView: View {
         }
     }
 
+    /// The category filter as chips above the list.
+    private var categoryChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                chip("Alle", nil)
+                ForEach(ProductCategory.allCases, id: \.self) { chip($0.title, $0) }
+            }
+        }
+    }
+
+    private func chip(_ title: String, _ category: ProductCategory?) -> some View {
+        let on = filter.category == category
+        return Button { withAnimation(reduceMotion ? nil : .spring(duration: 0.26)) { filter.category = category } } label: {
+            Text(title)
+                .padding(.horizontal, 15).frame(minHeight: 44)
+                .background {
+                    Capsule().fill(Color.panel)
+                    if on { Capsule().fill(Color.ink).matchedGeometryEffect(id: "chip", in: chipSpace) }
+                }
+                .foregroundStyle(on ? Color.inkInverse : Color.ink)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private var filterMenu: some View {
-        Menu("Filter", systemImage: filter.category == nil && filter.mode == .all
+        Menu("Filter", systemImage: filter.mode == .all && filter.category == nil
              ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") {
             Picker("Ansicht", selection: $filter.mode) {
                 ForEach(InventoryFilterMode.allCases) { Text($0.title).tag($0) }
-            }
-            Picker("Kategorie", selection: $filter.category) {
-                Text("Alle Kategorien").tag(ProductCategory?.none)
-                ForEach(ProductCategory.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag(ProductCategory?.some($0)) }
             }
         }
     }
@@ -118,10 +178,14 @@ struct InventoryListView: View {
 }
 
 struct ProductRowView: View {
+    @Environment(\.foilShelf) private var shelf
     let summary: ProductSummary
     let today: CalendarDay
     let onStep: (Int) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var torn = 0
+    @State private var dropped = 0
 
     /// Bei den Bedienungshilfen-Stufen bleibt neben dem Text kein Platz für die Knöpfe: Sie rutschen unter den Text,
     /// damit der Name an Wortgrenzen umbricht statt Buchstabe für Buchstabe zu zerfallen.
@@ -130,51 +194,106 @@ struct ProductRowView: View {
     nonisolated static func stacksControls(at size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: summary.category.symbol)
-                .frame(width: 28).foregroundStyle(.tint)
+        HStack(alignment: .top, spacing: 10) {
+            FoilMark(color: summary.stock > 0 ? shelf.foil(summary.id) : nil, fade: status.fade)
+                .tearOff(torn, color: shelf.foil(summary.id))
+                .dropIn(dropped, color: shelf.foil(summary.id))
+                .accessibilityElement()
                 .accessibilityLabel(summary.category.title)
-            if stacksControls {
-                VStack(alignment: .leading, spacing: 8) {
-                    texts
-                    stepButtons
+            VStack(alignment: .leading, spacing: 2) {
+                if stacksControls {
+                    names
+                    stepControls
+                } else {
+                    HStack(spacing: 4) {
+                        names
+                        Spacer(minLength: 4)
+                        stepControls
+                    }
                 }
-            } else {
-                texts
-                Spacer(minLength: 4)
-                stepButtons
+                facts
             }
         }
         .accessibilityElement(children: .contain)
-    }
-
-    private var texts: some View {
-        let status = ExpiryBadge.of(summary.earliestExpiry, today: today)
-        let unitStock = Fmt.quantity(summary.stock, unit: summary.baseUnit)
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(summary.name).font(.headline)
-            if let detail = summary.detailLine {
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
-            }
-            if summary.isConflict {
-                Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red).font(.subheadline)
-            } else {
-                Text("\(unitStock) · \(Fmt.grams(summary.carbsTotalG)) Carbs").font(.subheadline)
-            }
-            if summary.hasStock { StatusLabel(status: status) }
+        .onChange(of: summary.stock) { old, new in
+            if new < old { torn += 1 } else { dropped += 1 }
         }
     }
 
-    @ViewBuilder private var stepButtons: some View {
-        if !summary.isArchived {
+    private var status: ExpiryBadge { ExpiryBadge.of(summary.earliestExpiry, today: today) }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(summary.name).font(.foil(.headline))
+            // The foil colour tells products apart, not categories, so the category is written out.
+            Text([summary.detailLine, summary.category.title].compactMap { $0 }.joined(separator: " · "))
+                .font(.foil(.subheadline)).foregroundStyle(Color.muted)
+        }
+    }
+
+    /// Carbs and best-before across the full width below, so neither breaks into a narrow column.
+    private var facts: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { factItems }
+            VStack(alignment: .leading, spacing: 3) { factItems }
+        }
+    }
+
+    @ViewBuilder private var factItems: some View {
+        if summary.isConflict {
+            Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color.danger).font(.foil(.subheadline))
+        } else {
+            Text("\(Fmt.grams(summary.carbsTotalG)) Carbs").font(.foil(.subheadline))
+        }
+        if summary.hasStock {
             HStack(spacing: 4) {
-                Button { onStep(-1) } label: { Image(systemName: "minus.circle.fill").imageScale(.large) }
+                Image(systemName: status.symbol).accessibilityHidden(true)
+                Text(status.text)
+            }
+            .font(.foil(.subheadline))
+            .foregroundStyle(status.color)
+        }
+    }
+
+    private var count: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(summary.stock.formatted())
+                .font(.foilDisplay(28, relativeTo: .title))
+                .monospacedDigit()
+                .lineLimit(1).fixedSize()
+                .contentTransition(.numericText(value: Double(summary.stock)))
+                .animation(reduceMotion ? nil : .snappy(duration: 0.19), value: summary.stock)
+            Text(summary.baseUnit == .gram ? "g" : "Stk").font(.foil(.caption)).foregroundStyle(Color.muted)
+        }
+        .frame(minWidth: 36)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Fmt.quantity(summary.stock, unit: summary.baseUnit))
+    }
+
+    private var stepControls: some View {
+        HStack(spacing: 2) {
+            if !summary.isArchived {
+                Button { onStep(-1) } label: { Text(verbatim: "−") }
                     .accessibilityLabel("Eins abbuchen")
-                Button { onStep(+1) } label: { Image(systemName: "plus.circle.fill").imageScale(.large) }
+            }
+            count
+            if !summary.isArchived {
+                Button { onStep(+1) } label: { Text(verbatim: "+") }
                     .accessibilityLabel("Eins zubuchen")
             }
-            .buttonStyle(.borderless)
         }
+        .buttonStyle(FoilRoundButtonStyle())
+        // Never squeezed: the number keeps its full width, the name wraps instead.
+        .fixedSize()
+    }
+}
+
+/// A scrollable empty state: a non-scrolling view under the category chips loses the large title.
+private struct ScrollingState<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView { content.containerRelativeFrame(.vertical) }
     }
 }

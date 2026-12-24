@@ -28,6 +28,7 @@ struct InventoryHelperView: View {
                 }
             }
             .keyboardDoneToolbar()
+            .foilScreen()
             .navigationTitle("Inventur")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
@@ -55,7 +56,7 @@ private struct IntakeView: View {
 
     var body: some View {
         Form {
-            Section {
+            FoilSection {
                 Picker("Produkt", selection: $selected) {
                     Text("Wählen").tag(UUID?.none)
                     ForEach(products) { Text($0.displayName).tag(UUID?.some($0.id)) }
@@ -69,21 +70,21 @@ private struct IntakeView: View {
             }
 
             if let product {
-                Section("Charge") {
+                FoilSection("Charge") {
                     LabeledContent(product.baseUnit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                        TextField("Pflicht", value: $quantity, format: .number)
+                        TextField("Pflicht", value: $quantity, format: .number).seamField()
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
                     Toggle("Mit MHD", isOn: $hasExpiry)
-                    if hasExpiry { DatePicker("MHD", selection: $expiry, displayedComponents: .date) }
+                    if hasExpiry { DatePicker("MHD", selection: $expiry, displayedComponents: .date).foilControl() }
                     Button("Charge erfassen", systemImage: "checkmark") { record(product) }
                         .disabled((quantity ?? 0) <= 0)
-                    if let errorText { Text(errorText).foregroundStyle(.red).font(.footnote) }
+                    if let errorText { Text(errorText).foregroundStyle(Color.danger).font(.foil(.footnote)) }
                 }
             }
 
             if !recorded.isEmpty {
-                Section("Gerade erfasst") {
+                FoilSection("Gerade erfasst") {
                     ForEach(Array(recorded.enumerated()), id: \.offset) { _, line in Text(line) }
                 }
             }
@@ -137,10 +138,10 @@ private struct CountView: View {
             if let summary {
                 summarySection(summary)
             } else {
-                Section {
+                FoilSection {
                     if rows.isEmpty {
                         Text("Noch kein Vorrat zum Zählen. Neuen Vorrat legst du mit der Erstaufnahme an.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.muted)
                     }
                     ForEach(rows, id: \.0.id) { product, stock in
                         CountRow(product: product, stock: stock, counted: binding(product.id))
@@ -149,10 +150,10 @@ private struct CountView: View {
                     Text("Zähle, was wirklich da ist. Gebucht wird nur die Differenz, als Korrektur mit der Notiz „Inventur“. Leere Felder bleiben unberührt.")
                 }
                 if !rows.isEmpty {
-                    Section {
+                    FoilSection {
                         Button(CountText.differencesToBook(differing.count), systemImage: "checkmark") { confirming = true }
                             .disabled(differing.isEmpty)
-                        if let errorText { Text(errorText).foregroundStyle(.red).font(.footnote) }
+                        if let errorText { Text(errorText).foregroundStyle(Color.danger).font(.foil(.footnote)) }
                     }
                 }
             }
@@ -170,15 +171,15 @@ private struct CountView: View {
     }
 
     @ViewBuilder private func summarySection(_ s: CountSummary) -> some View {
-        Section("Zusammenfassung") {
+        FoilSection("Zusammenfassung") {
             if s.adjusted.isEmpty { Text("Keine Abweichungen, nichts gebucht.") }
             ForEach(Array(s.adjusted.enumerated()), id: \.offset) { _, a in
                 LabeledContent(a.name) { Text((a.delta > 0 ? "+" : "−") + Fmt.quantity(abs(a.delta), unit: a.unit)) }
             }
             if s.unchanged > 0 { Text("\(s.unchanged) ohne Abweichung") }
-            if s.notCounted > 0 { Text("\(s.notCounted) nicht gezählt").foregroundStyle(.secondary) }
+            if s.notCounted > 0 { Text("\(s.notCounted) nicht gezählt").foregroundStyle(Color.muted) }
         }
-        Section {
+        FoilSection {
             Button("Weiter zählen", systemImage: "arrow.counterclockwise") { summary = nil }
         }
     }
@@ -204,20 +205,24 @@ private struct CountView: View {
 }
 
 private struct CountRow: View {
+    @Environment(\.foilShelf) private var shelf
     let product: Product
     let stock: Int
     @Binding var counted: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(product.displayName).font(.headline)
-            Text("Erwartet: \(Fmt.quantity(stock, unit: product.baseUnit))").font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                FoilMark(color: shelf.foil(product.id), width: 22)
+                Text(product.displayName).font(.foil(.headline))
+            }
+            Text("Erwartet: \(Fmt.quantity(stock, unit: product.baseUnit))").font(.foil(.subheadline)).foregroundStyle(Color.muted)
             HStack {
-                TextField("Gezählt", value: $counted, format: .number)
+                TextField("Gezählt", value: $counted, format: .number).seamField()
                     .keyboardType(.numberPad)
                     .accessibilityLabel("Gezählt, \(product.displayName)")
                 if let counted {
-                    Text(Self.differenceText(counted - stock)).font(.subheadline).monospacedDigit()
+                    Text(Self.differenceText(counted - stock)).font(.foil(.subheadline)).monospacedDigit()
                 }
             }
         }

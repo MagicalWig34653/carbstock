@@ -24,9 +24,9 @@ struct BarcodeScanView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { camera }
-                Section("Nummer von Hand") {
-                    TextField("EAN, UPC oder GTIN", text: $typed)
+                FoilSection { camera }
+                FoilSection("Nummer von Hand") {
+                    TextField("EAN, UPC oder GTIN", text: $typed).seamField()
                         .keyboardType(.numberPad)
                         .accessibilityIdentifier("barcodeInput")
                         .onChange(of: typed) { problem = nil }
@@ -37,15 +37,17 @@ struct BarcodeScanView: View {
                         .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 if let onRemove {
-                    Section {
+                    FoilSection {
                         Button("Barcode entfernen", systemImage: "trash", role: .destructive) {
                             onRemove()
                             dismiss()
                         }
+                        .foregroundStyle(Color.danger)
                     }
                 }
             }
             .keyboardDoneToolbar()
+            .foilScreen()
             .navigationTitle("Barcode scannen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }
@@ -66,7 +68,7 @@ struct BarcodeScanView: View {
                 .frame(height: 280)
                 .listRowInsets(EdgeInsets())
                 .accessibilityLabel("Kamerabild zum Scannen")
-            Text("Halte den Barcode ins Bild.").font(.footnote).foregroundStyle(.secondary)
+            Text("Halte den Barcode ins Bild.").font(.foil(.footnote)).foregroundStyle(Color.muted)
         case .ready:
             Label("Die Kamera lässt sich gerade nicht starten. Gib die Nummer von Hand ein.", systemImage: "camera.fill")
         case .ask:
@@ -183,13 +185,13 @@ struct BarcodeFlowView: View {
         case .choose(let products):
             NavigationStack {
                 List {
-                    Section {
+                    FoilSection {
                         ForEach(products) { product in
                             Button { open(product) } label: {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(product.displayName).font(.headline)
+                                    Text(product.displayName).font(.foil(.headline))
                                     if let brand = product.brand {
-                                        Text(brand).font(.subheadline).foregroundStyle(.secondary)
+                                        Text(brand).font(.foil(.subheadline)).foregroundStyle(Color.muted)
                                     }
                                 }
                                 .contentShape(Rectangle())
@@ -203,6 +205,7 @@ struct BarcodeFlowView: View {
                         Text("Wähle eines. Im Produkt lässt sich der Barcode ändern oder entfernen.")
                     }
                 }
+                .foilScreen()
                 .navigationTitle("Produkt wählen")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }

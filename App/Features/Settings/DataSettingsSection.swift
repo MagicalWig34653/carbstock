@@ -43,26 +43,27 @@ struct DataSettingsSection: View {
 
     var body: some View {
         let sync = monitor.presentation
-        Section {
-            Label(sync.title, systemImage: sync.symbol).foregroundStyle(sync.isProblem ? Color.warning : Color.primary)
-            if let detail = sync.detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
+        FoilSection {
+            Label(sync.title, systemImage: sync.symbol).foregroundStyle(sync.isProblem ? Color.warning : Color.ink)
+            if let detail = sync.detail { Text(detail).font(.foil(.footnote)).foregroundStyle(Color.muted) }
             Text("Trainingsdaten (Sessions, Wochenvorlage, Packlisten) bleiben auf diesem Gerät.")
-                .font(.footnote).foregroundStyle(.secondary)
-        } header: { Text("iCloud") }
+                .font(.foil(.footnote)).foregroundStyle(Color.muted)
+        } header: { SectionTitle("iCloud") }
             .task { await monitor.start() }
 
-        Section {
+        FoilSection {
             Button("Sicherung exportieren", systemImage: "square.and.arrow.up") {
                 do { exportFile = BackupFile(data: try service.exportData()); exporting = true } catch { message = "Der Export hat nicht geklappt." }
             }
             Button("Sicherung importieren", systemImage: "square.and.arrow.down") { importing = true }
             NavigationLink { DuplicateProductsView() } label: { Label("Doppelte Produkte", systemImage: "square.on.square") }
-        } header: { Text("Daten") } footer: {
+        } header: { SectionTitle("Daten") } footer: {
             Text("Die Sicherung ist eine JSON-Datei mit Vorrat, Buchungen, Einkaufsliste, Einkaufsverlauf, Sessions, Wochenvorlage und Packlisten. Ein Import fügt nur hinzu, was fehlt.")
         }
 
-        Section {
+        FoilSection {
             Button("Alle Daten löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                .foregroundStyle(Color.danger)
         } footer: {
             Text("Löscht Vorrat, Buchungen und Trainingsdaten auf diesem Gerät und in deiner iCloud. Das lässt sich nicht rückgängig machen.")
         }
@@ -104,11 +105,10 @@ struct DuplicateProductsView: View {
         let groups = products.isEmpty ? [] : service.duplicateGroups()
         List {
             if groups.isEmpty {
-                ContentUnavailableView("Keine Doppelten", systemImage: "checkmark.circle",
-                                       description: Text("Produkte mit gleichem Namen und gleicher Marke erscheinen hier."))
+                ContentUnavailableView { FoilEmptyLabel("Keine Doppelten") } description: { Text("Produkte mit gleichem Namen und gleicher Marke erscheinen hier.").font(.foil(.subheadline)) }
             }
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
-                Section(group.first?.name ?? "") {
+                FoilSection(group.first?.name ?? "") {
                     ForEach(group.dropFirst()) { source in
                         let target = group[0]
                         Button {
@@ -120,6 +120,7 @@ struct DuplicateProductsView: View {
                 }
             }
         }
+        .foilScreen()
         .navigationTitle("Doppelte Produkte")
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}

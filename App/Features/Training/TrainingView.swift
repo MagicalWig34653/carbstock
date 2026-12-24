@@ -40,17 +40,17 @@ struct TrainingView: View {
         NavigationStack {
             List {
                 if sessions.isEmpty {
-                    Section {
+                    FoilSection {
                         ContentUnavailableView {
-                            Label("Noch keine Sessions", systemImage: "bicycle")
+                            FoilEmptyLabel("Noch keine Sessions")
                         } description: {
-                            Text("Trag Fahrten ein oder lege eine Wochenvorlage an, damit die Prognose den Bedarf kennt.")
+                            Text("Trag Fahrten ein oder lege eine Wochenvorlage an, damit die Prognose den Bedarf kennt.").font(.foil(.subheadline))
                         } actions: {
-                            Button("Session anlegen") { adding = true }.buttonStyle(.borderedProminent).tint(Color.actionFill)
+                            Button("Session anlegen") { adding = true }.buttonStyle(.foilPrimary)
                         }
                     }
                 }
-                Section {
+                FoilSection {
                     NavigationLink { WeeklyTemplateView() } label: {
                         Label("Wochenvorlage", systemImage: "calendar")
                     }
@@ -67,15 +67,16 @@ struct TrainingView: View {
                     Text("Trainingsdaten bleiben auf diesem Gerät und werden nicht über iCloud abgeglichen.")
                 }
                 if !sections.upcoming.isEmpty {
-                    Section("Heute und kommend") { ForEach(sections.upcoming) { row($0, byID, userRates) } }
+                    FoilSection("Heute und kommend") { ForEach(sections.upcoming) { row($0, byID, userRates) } }
                 }
                 if !sections.recent.isEmpty {
-                    Section("Zuletzt") { ForEach(sections.recent) { row($0, byID, userRates) } }
+                    FoilSection("Zuletzt") { ForEach(sections.recent) { row($0, byID, userRates) } }
                 }
                 if !sections.older.isEmpty {
-                    Section("Älter") { ForEach(sections.older) { row($0, byID, userRates) } }
+                    FoilSection("Älter") { ForEach(sections.older) { row($0, byID, userRates) } }
                 }
             }
+            .foilScreen()
             .navigationTitle("Training")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -96,11 +97,11 @@ struct TrainingView: View {
             Button { editing = model } label: { SessionRow(model: model, info: info, userRates: userRates) }
                 .buttonStyle(.plain)
                 .swipeActions(edge: .leading) {
-                    if info.status != .done { Button("Erledigt", systemImage: "checkmark") { set(.done, model) }.tint(.green) }
-                    if info.status != .planned { Button("Geplant", systemImage: "arrow.uturn.backward") { set(.planned, model) }.tint(.blue) }
+                    if info.status != .done { Button("Erledigt", systemImage: "checkmark") { set(.done, model) }.tint(Color.positiveFill) }
+                    if info.status != .planned { Button("Geplant", systemImage: "arrow.uturn.backward") { set(.planned, model) }.tint(Color(hex: FoilColor.blue.baseHex)) }
                 }
                 .swipeActions(edge: .trailing) {
-                    Button("Löschen", systemImage: "trash", role: .destructive) { run { try service.delete(model) } }
+                    Button("Löschen", systemImage: "trash", role: .destructive) { run { try service.delete(model) } }.tint(Color.dangerFill)
                     if info.status != .skipped { Button("Ausgefallen", systemImage: "xmark") { set(.skipped, model) }.tint(Color.actionFill) }
                 }
         }
@@ -124,17 +125,17 @@ struct SessionRow: View {
         HStack(spacing: 12) {
             Image(systemName: info.type.symbol).frame(width: 28).foregroundStyle(.tint).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.title ?? info.type.title).font(.body).strikethrough(info.status == .skipped)
+                Text(model.title ?? info.type.title).font(.foil(.body)).strikethrough(info.status == .skipped)
                 Text("\(Fmt.weekdayDate(info.day)) · \(Fmt.duration(minutes: info.durationMinutes)) · \(rate) g/h"
                      + (info.carbsPerHourOverride != nil ? " (eigener Wert)" : ""))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(info.status == .skipped ? "–" : Fmt.grams(demand)).font(.body.monospacedDigit())
+                Text(info.status == .skipped ? "–" : Fmt.grams(demand)).font(.foil(.body).monospacedDigit())
                 if info.status != .planned {
                     Label(info.status.title, systemImage: info.status == .done ? "checkmark.circle.fill" : "xmark.circle")
-                        .font(.caption).foregroundStyle(info.status == .done ? .green : Color.warning)
+                        .font(.foil(.caption)).foregroundStyle(info.status == .done ? Color.positive : Color.warning)
                 }
             }
         }
@@ -158,35 +159,36 @@ struct SessionFormView: View {
         let userRates = service.userRates()
         NavigationStack {
             Form {
-                Section {
-                    DatePicker("Tag", selection: dayBinding, displayedComponents: .date)
+                FoilSection {
+                    DatePicker("Tag", selection: dayBinding, displayedComponents: .date).foilControl()
                     Picker("Art", selection: $draft.type) {
                         ForEach(SessionType.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     Stepper(value: $draft.durationMinutes, in: TrainingLimits.durationMinutes, step: 15) {
                         LabeledContent("Dauer", value: Fmt.duration(minutes: draft.durationMinutes))
-                    }
+                    }.foilControl()
                 }
-                Section {
+                FoilSection {
                     Toggle("Eigener Wert für diese Session", isOn: $customRate)
                     if customRate {
                         Stepper(value: rateBinding(userRates), in: TrainingLimits.carbsPerHour) {
                             LabeledContent("Carbs pro Stunde", value: "\(draft.carbsPerHourOverride ?? 0) g/h")
-                        }
+                        }.foilControl()
                     } else {
                         LabeledContent("Carbs pro Stunde", value: "\(DemandCalculator.carbsPerHour(type: draft.type, userRates: userRates)) g/h")
                     }
                     LabeledContent("Bedarf der Session", value: Fmt.grams(draft.demandG(userRates: userRates)))
                         .fontWeight(.semibold)
-                } header: { Text("Carbs") } footer: {
+                } header: { SectionTitle("Carbs") } footer: {
                     Text("Der Wert der Art lässt sich unter „Carbs pro Stunde“ ändern. Ein eigener Wert gilt nur für diese Session.")
                 }
-                Section("Notiz") {
-                    TextField("Titel (z. B. So-Langfahrt)", text: $draft.title)
-                    TextField("Notiz", text: $draft.note, axis: .vertical)
+                FoilSection("Notiz") {
+                    TextField("Titel (z. B. So-Langfahrt)", text: $draft.title).seamField()
+                    TextField("Notiz", text: $draft.note, axis: .vertical).seamField()
                 }
-                if let errorText { Section { Text(errorText).foregroundStyle(.red) } }
+                if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
+            .foilScreen()
             .navigationTitle(session == nil ? "Neue Session" : "Session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
