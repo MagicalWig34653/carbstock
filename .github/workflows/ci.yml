@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, 'brain/b81f3c8f-1225'] # temporary
+    branches: [main]
   pull_request:
   # Manual runs also take the review pictures (job "pictures").
   workflow_dispatch:
@@ -25,7 +25,7 @@ jobs:
 
   pictures:
     name: Review pictures (${{ matrix.look }})
-    if: github.event_name == 'workflow_dispatch' || github.ref_name == 'brain/b81f3c8f-1225' # temporary
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 60
     strategy:

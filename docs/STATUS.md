@@ -5,7 +5,7 @@
 **App-Symbol (24.12., Karte C704E22F):** neues Symbol (hell, dunkel, getönt), TestFlight-Build 6 intern, in App Store Connect VALID, „Was testen“ gesetzt, keine externe Prüfung eingereicht. Am Gerät ungeprüft.
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
-**M7 (25.12., Karte B81F3C8F):** Sync-Stand, Export/Import, Zusammenführen und „Alle Daten löschen“ stehen. Neu: Rückfrage mit Beständen vor dem Zusammenführen, Löschhinweis nennt die Einkaufsliste, UI-Test `DataSettingsUITests` auf dem Speicher auf der Platte (hell, dunkel; läuft in GitHub im Job „Review pictures“). iCloud-Einstellungen (O-24) bewusst nicht gebaut (`docs/entscheidungen.md`). Offen bei Lino: Zwei-Geräte-Prüfung (S1).
+**M7 (25.12., Karte B81F3C8F):** Behoben: „Alle Daten löschen“ schlug auf dem Speicher auf der Platte fehl („Das Löschen hat nicht geklappt“, seit f96aca9); jetzt wird Datensatz für Datensatz gelöscht, mit Test auf der Platte. Build 9. Sync-Stand, Export/Import, Zusammenführen und „Alle Daten löschen“ stehen. Neu: Rückfrage mit Beständen vor dem Zusammenführen, Löschhinweis nennt die Einkaufsliste, UI-Test `DataSettingsUITests` auf dem Speicher auf der Platte (hell, dunkel; läuft in GitHub im Job „Review pictures“). iCloud-Einstellungen (O-24) bewusst nicht gebaut (`docs/entscheidungen.md`). Offen bei Lino: Zwei-Geräte-Prüfung (S1).
 
 ## Design „Folie“ (auf `main`)
 
