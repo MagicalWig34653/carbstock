@@ -53,7 +53,7 @@ jobs:
             xcodebuild test -project CarbStock.xcodeproj -scheme CarbStock -destination "id=$device" \
             -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO \
             -collect-test-diagnostics never -only-testing:CarbStockUITests/ReviewPicturesUITests
-      - name: Data settings UI tests (sync status, backup, merge, delete all)
+      - name: App tests and data settings UI tests (sync status, backup, merge, delete all)
         run: |
           export DEVELOPER_DIR="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           device="$(xcrun simctl list devices -j | python3 -I -c 'import json,sys; print([d["udid"] for l in json.load(sys.stdin)["devices"].values() for d in l if d["name"]=="ci-device"][0])')"
@@ -62,6 +62,7 @@ jobs:
           xcodebuild test -project CarbStock.xcodeproj -scheme CarbStock -destination "id=$device" \
             -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO \
             -resultBundlePath "$RUNNER_TEMP/data.xcresult" -collect-test-diagnostics never \
+            -only-testing:CarbStockTests \
             -only-testing:CarbStockUITests/DataSettingsUITests/testDataSettings$name \
             -only-testing:CarbStockUITests/BackupRestoreUITests/testBackupAndRestore$name
       - name: Export screenshots
