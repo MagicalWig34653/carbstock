@@ -144,14 +144,19 @@ final class HigFixesUITests: XCTestCase {
         tap(app.buttons["Doppelte Produkte"])
         let merge = app.buttons.matching(NSPredicate(format: "label CONTAINS 'zusammenführen'")).firstMatch
         tap(merge)
-        let alert = app.alerts["Produkte zusammenführen?"]
-        appears(alert, "Merging does not ask")
-        appears(alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'nicht rückgängig'")).firstMatch)
+        let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'nicht rückgängig'")).firstMatch
+        appears(question, "Merging does not ask")
         shot("b2-merge-confirm")
-        alert.buttons["Abbrechen"].tap()
+        // A tap outside (or "Abbrechen", where the system shows it) keeps both.
+        if app.buttons["Abbrechen"].exists {
+            app.buttons["Abbrechen"].tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        }
+        gone(question)
         XCTAssertTrue(merge.exists, "Cancelling merged anyway")
         merge.tap()
-        app.alerts["Produkte zusammenführen?"].buttons["Zusammenführen"].tap()
+        app.buttons["Zusammenführen"].tap()
         gone(merge)
     }
 

@@ -65,7 +65,7 @@ struct DataSettingsSection: View {
             Button("Alle Daten löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 .foregroundStyle(Color.danger)
         } footer: {
-            Text("Löscht Vorrat, Buchungen und Trainingsdaten auf diesem Gerät und in deiner iCloud. Das lässt sich nicht rückgängig machen.")
+            Text("Löscht Vorrat, Buchungen, Einkaufsliste und Trainingsdaten auf diesem Gerät und in deiner iCloud. Das lässt sich nicht rückgängig machen.")
         }
         .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: "CarbStock-Sicherung") { result in
             if case .failure = result { message = "Die Sicherung konnte nicht gespeichert werden." }
@@ -99,9 +99,9 @@ struct DuplicateProductsView: View {
     @Environment(\.modelContext) private var context
     @Query private var products: [Product]
     @State private var errorText: String?
-    @State private var merging: Merge?
+    @State private var pending: MergeRequest?
 
-    private struct Merge {
+    private struct MergeRequest {
         let source: Product
         let target: Product
     }
@@ -114,31 +114,35 @@ struct DuplicateProductsView: View {
                 ContentUnavailableView { FoilEmptyLabel("Keine Doppelten") } description: { Text("Produkte mit gleichem Namen und gleicher Marke erscheinen hier.").font(.foil(.subheadline)) }
             }
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
-                FoilSection(group.first?.name ?? "") {
+                FoilSection([group.first?.displayName, group.first?.brand].compactMap { $0 }.joined(separator: ", ")) {
                     ForEach(group.dropFirst()) { source in
                         let target = group[0]
-                        Button { merging = Merge(source: source, target: target) } label: {
-                            Label("In „\(target.displayName)“ (\(Self.detail(target))) zusammenführen", systemImage: "arrow.triangle.merge")
+                        Button {
+                            pending = MergeRequest(source: source, target: target)
+                        } label: {
+                            Label("\(detail(target)) + \(detail(source)) zusammenführen", systemImage: "arrow.triangle.merge")
                         }
                     }
                 }
             }
         }
+        .confirmationDialog("Produkte zusammenführen?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+                            titleVisibility: .visible, presenting: pending) { request in
+            Button("Zusammenführen") {
+                do { try service.merge(request.source, into: request.target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { request in
+            Text("Aus den beiden Einträgen „\(request.target.displayName)“ wird einer: Der Bestand wird addiert, der zweite Eintrag kommt ins Archiv. Das lässt sich nicht rückgängig machen.")
+        }
         .foilScreen()
         .navigationTitle("Doppelte Produkte")
-        .removalAlert($merging, title: { _ in "Produkte zusammenführen?" }, button: { _ in "Zusammenführen" },
-                      message: {
-                          "„\($0.source.displayName)“ (\(Self.detail($0.source))) geht in „\($0.target.displayName)“ (\(Self.detail($0.target))) auf: Chargen, Packposten und Einkaufseinträge wandern mit, das erste Produkt wird archiviert. Das lässt sich nicht rückgängig machen."
-                      }) { merge in
-            do { try service.merge(merge.source, into: merge.target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
-        }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorText ?? "") }
     }
 
-    private static func detail(_ p: Product) -> String {
-        let parts: [String?] = [p.brand, p.flavor, p.hasCaffeine ? "mit Koffein" : nil, p.hasLactate ? "mit Laktat" : nil, p.category.title]
-        return parts.compactMap { $0 }.joined(separator: ", ")
+    private func detail(_ p: Product) -> String {
+        "\(Fmt.quantity(InventoryService(context: context).stock(of: p), unit: p.baseUnit)) (\(p.category.title))"
     }
 }
