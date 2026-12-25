@@ -46,4 +46,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-24: Review-Bilder kommen aus GitHub Actions
 - Entscheidung: `ci.yml` hat den von Hand gestarteten Job „Review pictures“ (`gh workflow run ci.yml`). Er fährt `ReviewPicturesUITests` auf einem iPhone-Simulator von GitHub, hell und dunkel, und legt die Bilder als Artefakte `review-pictures-light`/`-dark` ab.
 - Grund: Ansehen ohne Simulator am Mac. Ohne Start von Hand läuft der Job nicht, der Test überspringt sich ohne Zielordner.
-- Runner: `macos-26` mit dem neuesten Xcode des Images, Simulator iPhone 17 Pro. Anders als die Vorlage aus todo-apple (`xcode-27`), weil dessen Runner am 24.12. über 50 Minuten keinen Job annahmen.
+
+## 2026-12-25: Review-Bilder wie die Vorlage auf `xcode-27`
+- Entscheidung: Der Job läuft wie in todo-apple auf `xcode-27` mit Xcode 27.3 und iPhone 18 Pro; das löst `macos-26` (24.12.) ab.
+- Grund: Die Vorlage ist verbindlich. `macos-26` war nur ein Ausweg, als `xcode-27` keine Jobs annahm.
