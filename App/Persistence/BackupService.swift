@@ -220,6 +220,10 @@ final class BackupService {
         return doc
     }
 
+    private func delete<T: PersistentModel>(_: T.Type) throws {
+        for record in try context.fetch(FetchDescriptor<T>()) { context.delete(record) }
+    }
+
     private func fetchAll<T: PersistentModel>(_: T.Type) -> [T] {
         (try? context.fetch(FetchDescriptor<T>())) ?? []
     }
@@ -268,20 +272,21 @@ final class BackupService {
 
     /// Deletes every record of all stores. With CloudKit mirroring the deletions are propagated to the private database.
     func deleteAllData() throws {
+        // Record by record: a batch delete (`delete(model:)`) fails on a store on disk because of the relationships.
         // Children first so nothing depends on a cascade that has not run yet.
-        try context.delete(model: StockMovement.self)
-        try context.delete(model: Batch.self)
-        try context.delete(model: Product.self)
-        try context.delete(model: ShoppingListItem.self)
-        try context.delete(model: PurchaseEvaluation.self)
-        try context.delete(model: PackListItem.self)
-        try context.delete(model: PackList.self)
-        try context.delete(model: TrainingSession.self)
-        try context.delete(model: WeeklyTemplateRecord.self)
-        try context.delete(model: CarbRateOverride.self)
+        try delete(StockMovement.self)
+        try delete(Batch.self)
+        try delete(Product.self)
+        try delete(ShoppingListItem.self)
+        try delete(PurchaseEvaluation.self)
+        try delete(PackListItem.self)
+        try delete(PackList.self)
+        try delete(TrainingSession.self)
+        try delete(WeeklyTemplateRecord.self)
+        try delete(CarbRateOverride.self)
         // Imported workouts (Imports store) are local copies of Health data: they go too (AC-X6, AC-D3).
-        try context.delete(model: ImportedActivity.self)
-        try context.delete(model: ActivityPairDecision.self)
+        try delete(ImportedActivity.self)
+        try delete(ActivityPairDecision.self)
         try context.save()
         // Without this, opening "Fahrten" would read Health again on its own and bring the rides back.
         defaults.removeObject(forKey: ActivityService.connectedKey)

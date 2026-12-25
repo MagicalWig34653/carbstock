@@ -242,6 +242,7 @@ private struct CountRow: View {
             HStack {
                 Text("Gezählt")
                 NumberField("Gezählt, \(product.displayName)", prompt: "Anzahl", value: $counted)
+                    .accessibilityLabel("Gezählt, \(product.displayName)")
                     .keyboardType(.numberPad)
                 if let counted {
                     Text(Self.differenceText(counted - stock)).font(.foil(.subheadline)).monospacedDigit()

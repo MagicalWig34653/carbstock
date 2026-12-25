@@ -25,9 +25,10 @@ struct LabeledTextField: View {
 
     var body: some View {
         LabeledContent(label) {
+            // LabeledContent names the field; a second label would be read twice. The identifier is for UI tests.
             TextField("", text: $text, prompt: hint(prompt), axis: axis).seamField(missing: missing)
                 .multilineTextAlignment(.trailing)
-                .accessibilityLabel(label)
+                .accessibilityIdentifier(label)
         }
     }
 }
@@ -56,7 +57,7 @@ struct NumberField<Value: Equatable>: View {
     var body: some View {
         TextField("", text: $text, prompt: hint(prompt))
             .seamField()
-            .accessibilityLabel(label)
+            .accessibilityIdentifier(label)
             .onAppear { text = canonical }
             // Only what differs from the value was typed; the text set from the value must not write back rounded.
             .onChange(of: text) { if text != canonical { value = parse(text) } }
@@ -88,15 +89,16 @@ struct QuantityRow: View {
 
     var body: some View {
         let label = unit == .gram ? "Menge (g)" : "Menge (Stück)"
-        LabeledContent(label) {
-            HStack(spacing: 8) {
-                NumberField(label, prompt: "Pflicht", value: $quantity)
-                    .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                Stepper(label, value: Binding(get: { quantity ?? 0 }, set: { quantity = $0 }), in: range)
-                    .labelsHidden()
-                    .foilControl()
-                    .lockedMinus((quantity ?? 0) <= range.lowerBound)
-            }
+        // No LabeledContent: around a stepper it takes over the keys' accessibility, so the field is named here.
+        HStack(spacing: 8) {
+            Text(label).accessibilityHidden(true)
+            NumberField(label, prompt: "Pflicht", value: $quantity)
+                .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                .accessibilityLabel(label)
+            Stepper(label, value: Binding(get: { quantity ?? 0 }, set: { quantity = $0 }), in: range)
+                .labelsHidden()
+                .foilControl()
+                .lockedMinus((quantity ?? 0) <= range.lowerBound)
         }
     }
 }

@@ -143,6 +143,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Training: Sessionzeile fehlt")
         row.swipeLeft()
         app.buttons["Löschen"].tap()
+        app.alerts["Session löschen?"].buttons["Löschen"].tap()
         XCTAssertTrue(app.staticTexts["Noch keine Sessions"].waitForExistence(timeout: 5), "Training: Leerzustand kommt nach dem Löschen nicht zurück")
         shot(app, "05-training-4-geloescht", dark: dark)
     }
@@ -175,6 +176,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Training: Sessionzeile fehlt")
         row.swipeLeft()
         app.buttons["Löschen"].tap()
+        app.alerts["Session löschen?"].buttons["Löschen"].tap()
         XCTAssertTrue(app.staticTexts["Noch keine Sessions"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Bedarf"].tap()
         XCTAssertTrue(app.staticTexts["Bedarf unbekannt"].waitForExistence(timeout: 5), "Bedarf: Leerzustand kommt nach dem Löschen nicht zurück")

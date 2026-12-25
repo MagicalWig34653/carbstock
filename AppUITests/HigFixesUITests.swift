@@ -467,6 +467,7 @@ final class HigFixesUITests: XCTestCase {
         app.buttons["Produkt anlegen"].firstMatch.tap()
         for (field, value) in [("Name", "Testgel"), ("Marke", "Testmarke"), ("Geschmack", "Zitrone")] {
             type(value, into: app.textFields[field])
+            XCTAssertEqual(app.textFields[field].label, field, "VoiceOver must read the name once")
             XCTAssertTrue(app.staticTexts[field].exists, "\(field): label gone after typing")
         }
         closeKeyboard()

@@ -132,7 +132,7 @@ final class CatalogUITests: XCTestCase {
             sheetUp(app, until: app.textFields["productBarcode"])
             shot(app, shotName, dark: dark)
         }
-        let nameField = field("Name (Pflicht)", app)
+        let nameField = app.textFields["Name"]
         sheetUp(app, until: nameField)
         XCTAssertTrue(form.exists, "Formular hat sich geschlossen")
         XCTAssertEqual(nameField.value as? String, name)

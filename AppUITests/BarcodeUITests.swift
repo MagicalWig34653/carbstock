@@ -145,8 +145,8 @@ final class BarcodeUITests: XCTestCase {
         reveal(discard, app)
         shot(app, "40-barcode-4-vorschlag", dark: dark)
         // Vor der Bestätigung steht nichts in den Feldern.
-        let name = field("Name (Pflicht)", app)
-        let brand = field("Marke (optional)", app)
+        let name = app.textFields["Name"]
+        let brand = app.textFields["Marke"]
         let carbs = field("z. B. 25", app)
         reveal(name, app)
         XCTAssertTrue(isEmpty(name), "Name vor der Bestätigung übernommen: \(String(describing: name.value))")
@@ -337,7 +337,7 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertFalse(text(app, containing: "Nicht gefunden").exists)
         XCTAssertFalse(text(app, containing: "nicht erreichbar").exists)
         XCTAssertEqual(app.textFields["productBarcode"].value as? String, "4006381333931")
-        XCTAssertTrue(isEmpty(field("Name (Pflicht)", app)))
+        XCTAssertTrue(isEmpty(app.textFields["Name"]))
         shot(app, "43-abbruch-3-nach-ablauf", dark: dark)
     }
 
