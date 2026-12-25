@@ -245,12 +245,12 @@ final class CatalogUITests: XCTestCase {
 
         // Danach den Barcode ändern (der einzige beigetragene Wert, der im Detail änderbar ist): Das Detail nennt den alten
         // Barcode und sagt, dass ein neuer Beitrag den alten ersetzt.
-        let barcodeRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", code)).firstMatch
-        scrollBack(to: barcodeRow, app)
-        barcodeRow.tap()
-        XCTAssertTrue(app.navigationBars["Barcode scannen"].waitForExistence(timeout: 5), "Scan-Ansicht öffnet nicht")
-        try type("4006381333931", into: app.textFields["barcodeInput"], app: app)
-        app.buttons["Übernehmen"].tap()
+        app.buttons["Bearbeiten"].tap()
+        let barcodeField = app.textFields["productBarcode"]
+        XCTAssertTrue(barcodeField.waitForExistence(timeout: 5), "Bearbeiten öffnet nicht")
+        barcodeField.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        barcodeField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: code.count) + "4006381333931")
+        app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()
         let changed = text(app, containing: "Seitdem hast du den Barcode geändert")
         reveal(changed, app)
         XCTAssertTrue(changed.waitForExistence(timeout: 10), "Hinweis auf den geänderten Barcode fehlt")
@@ -262,7 +262,7 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(footer(app).exists, "Fußzeile beim Knopf fehlt")
         // Geänderten Barcode, Hinweis, Knopf und Fußzeile zusammen ins Bild: von oben in kleinen Schritten ohne Schwung
         // hochschieben, bis die Fußzeile über der Tab-Leiste steht.
-        let newRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS '4006381333931'")).firstMatch
+        let newRow = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS '4006381333931'")).firstMatch
         scrollBack(to: newRow, app)
         let bar = app.navigationBars.firstMatch
         let tabs = app.tabBars.firstMatch

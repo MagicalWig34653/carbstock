@@ -37,6 +37,7 @@ struct ProductDetailView: View {
                                value: Fmt.grams(product.carbsPerPortionG))
                 LabeledContent("Geschmack", value: product.flavor ?? "Keiner")
                 LabeledContent("Barcode", value: product.barcode ?? "Keiner")
+                    .accessibilityElement(children: .combine)
                 let others = service.barcodeOwners(product.barcode ?? "", except: product)
                 if !others.isEmpty {
                     HintLabel("Barcode auch bei \(ProductBarcodeSection.list(others.map(\.displayName)))",

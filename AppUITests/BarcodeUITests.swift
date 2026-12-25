@@ -65,9 +65,17 @@ final class BarcodeUITests: XCTestCase {
         app.textFields.matching(NSPredicate(format: "placeholderValue == %@", placeholder)).firstMatch
     }
 
-    /// Zeile „Barcode“ im Produktdetail (ein Knopf, dessen Beschriftung den Wert enthält).
+    /// Zeile „Barcode“ im Produktdetail (nur Anzeige; die Beschriftung enthält den Wert).
     private func barcodeRow(_ app: XCUIApplication, _ value: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", value)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", value)).firstMatch
+    }
+
+    private func editBarcode(_ app: XCUIApplication, delete: Int, add: String) {
+        app.buttons["Bearbeiten"].tap()
+        let field = app.textFields["productBarcode"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Bearbeiten öffnet nicht")
+        retype(field, delete: delete, add: add, app: app)
+        app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()
     }
 
     private func gone(_ element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
@@ -230,17 +238,11 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "auch bei").waitForExistence(timeout: 5), "Hinweis im Detail fehlt")
         shot(app, "40-barcode-11-doppelt-detail", dark: dark)
 
-        // Barcode am vorhandenen Produkt entfernen und wieder setzen.
-        barcodeRow(app, "3830081921591").tap()
-        XCTAssertTrue(app.navigationBars["Barcode scannen"].waitForExistence(timeout: 5))
-        let remove = app.buttons["Barcode entfernen"]
-        reveal(remove, app)
-        remove.tap()
+        // Barcode am vorhandenen Produkt entfernen und wieder setzen: beides über „Bearbeiten“.
+        editBarcode(app, delete: 13, add: "")
         XCTAssertTrue(barcodeRow(app, "Keiner").waitForExistence(timeout: 5), "Barcode nicht entfernt")
         XCTAssertFalse(text(app, containing: "auch bei").exists)
-        barcodeRow(app, "Keiner").tap()
-        try type("4006381333931", into: app.textFields["barcodeInput"], app: app)
-        app.buttons["Übernehmen"].tap()
+        editBarcode(app, delete: 0, add: "4006381333931")
         XCTAssertTrue(barcodeRow(app, "4006381333931").waitForExistence(timeout: 5), "Neuer Barcode fehlt im Detail")
         shot(app, "40-barcode-12-detail-geaendert", dark: dark)
     }
