@@ -47,3 +47,12 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Entscheidung: `ci.yml` hat den von Hand gestarteten Job „Review pictures“ (`gh workflow run ci.yml`). Er fährt `ReviewPicturesUITests` auf einem iPhone-Simulator von GitHub, hell und dunkel, und legt die Bilder als Artefakte `review-pictures-light`/`-dark` ab.
 - Grund: Ansehen ohne Simulator am Mac. Ohne Start von Hand läuft der Job nicht, der Test überspringt sich ohne Zielordner.
 - Runner: `macos-26` mit dem neuesten Xcode des Images, Simulator iPhone 17 Pro. Anders als die Vorlage aus todo-apple (`xcode-27`), weil dessen Runner am 24.12. über 50 Minuten keinen Job annahmen.
+
+## 2026-12-25: Bearbeiten und Rückfragen (HIG-Befunde)
+- Produktansicht: Geschmack, Barcode, Koffein und Laktat werden dort nur noch angezeigt; geändert wird alles über „Bearbeiten“ (dasselbe Formular wie beim Anlegen). Grund: jede Funktion genau einmal.
+- Basiseinheit bleibt fest, sobald etwas gebucht ist. Buchungen sind unveränderlich; die Menge einer Charge ändert sich nur durch Buchen.
+- Eingabeblätter mit Eingaben: Wegwischen ist gesperrt, „Abbrechen“ fragt „Eingaben verwerfen?“. Grund: iOS bietet ohne UIKit-Eingriff keine Rückfrage beim Wegwischen.
+- Löschen und Verwerfen fragen nach, statt ein Rückgängig anzubieten. Grund: ein Weg für alle Stellen, kein neuer Zwischenzustand in den Daten.
+- Jede Wischaktion gibt es zusätzlich sichtbar (Knopf, Menü an der Charge, Status in der Session).
+- Zahlenfelder übernehmen jeden Tastendruck (`NumberField`), damit beim Umschalten oder Schließen nichts Getipptes fehlt.
+- Die Inventur schließt mit „Schließen“ statt „Fertig“, weil das Schließen nichts bucht.

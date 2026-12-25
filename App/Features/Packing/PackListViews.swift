@@ -22,6 +22,7 @@ struct PackListsView: View {
     @Query(sort: \PackList.createdAt, order: .reverse) private var lists: [PackList]
     @State private var adding = false
     @State private var errorText: String?
+    @State private var deleting: PackList?
 
     private var service: PackService { PackService(context: context) }
 
@@ -46,10 +47,7 @@ struct PackListsView: View {
                     .accessibilityElement(children: .combine)
                 }
                 .swipeActions {
-                    Button("Löschen", systemImage: "trash", role: .destructive) {
-                        do { try service.delete(list) } catch let e as PackService.Failure { errorText = e.message } catch { errorText = "Löschen hat nicht geklappt." }
-                    }
-                    .tint(Color.dangerFill)
+                    Button("Löschen", systemImage: "trash") { deleting = list }.tint(Color.dangerFill)
                 }
             }
         }
@@ -58,6 +56,10 @@ struct PackListsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .primaryAction) { Button("Packliste anlegen", systemImage: "plus") { adding = true } } }
         .sheet(isPresented: $adding) { PackListFormView() }
+        .removalAlert($deleting, title: { _ in "Packliste löschen?" }, button: { _ in "Löschen" },
+                      message: { "„\($0.title)“ wird gelöscht. Das lässt sich nicht rückgängig machen." }) { list in
+            do { try service.delete(list) } catch let e as PackService.Failure { errorText = e.message } catch { errorText = "Löschen hat nicht geklappt." }
+        }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorText ?? "") }
@@ -84,6 +86,19 @@ struct PackListFormView: View {
     @State private var chosen: UUID?
     @State private var freeTarget = 300
     @State private var errorText: String?
+    /// What the form showed when it opened; anything else is input that must not get lost.
+    @State private var initial: Snapshot?
+    @State private var askDiscard = false
+
+    private struct Snapshot: Equatable {
+        var draft: PackListDraft
+        var fromSession: Bool
+        var chosen: UUID?
+        var freeTarget: Int
+    }
+
+    private var snapshot: Snapshot { Snapshot(draft: draft, fromSession: fromSession, chosen: chosen, freeTarget: freeTarget) }
+    private var hasChanges: Bool { initial.map { $0 != snapshot } ?? false }
 
     private var service: PackService { PackService(context: context) }
 
@@ -123,7 +138,7 @@ struct PackListFormView: View {
                             LabeledContent("Ziel", value: Fmt.grams(Double(freeTarget)))
                         }.foilControl()
                     }
-                    TextField("Name der Packliste", text: $draft.title).seamField()
+                    LabeledTextField("Name der Packliste", prompt: "z. B. Samstag", text: $draft.title)
                 }
                 FoilSection {
                     Stepper(value: $draft.reservePercent, in: 0...50, step: 5) {
@@ -164,14 +179,18 @@ struct PackListFormView: View {
             .navigationTitle("Neue Packliste")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { if hasChanges { askDiscard = true } else { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) { Button("Anlegen") { save(current) }.disabled(!current.problems.isEmpty) }
             }
             .onAppear {
                 if chosen == nil { chosen = upcoming.first?.id }
                 if upcoming.isEmpty { fromSession = false }
                 if draft.sharesPercent.isEmpty { draft.sharesPercent = [.gel: 50, .drink: 30, .bar: 20] }
+                if initial == nil { initial = snapshot }
             }
+            .discardGuard(hasChanges, asking: $askDiscard) { dismiss() }
         }
     }
 
@@ -209,6 +228,8 @@ struct PackListDetailView: View {
     @State private var puttingBack: PackListItem?
     @State private var errorText: String?
     @State private var confirmFinish = false
+    @State private var confirmDelete = false
+    @Environment(\.dismiss) private var dismiss
 
     private var service: PackService { PackService(context: context) }
     private var finished: Bool { list.stateRaw == "done" }
@@ -256,6 +277,11 @@ struct PackListDetailView: View {
                             }
                         }
                         Spacer()
+                        // The same as swiping the row.
+                        if !finished && s.returnable > 0 {
+                            Button("Rest zurücklegen") { puttingBack = item }
+                                .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
+                        }
                     }
                     .accessibilityElement(children: .contain)
                     .swipeActions {
@@ -263,7 +289,7 @@ struct PackListDetailView: View {
                     }
                 }
             } header: { SectionTitle("Einpacken") } footer: {
-                Text("Der Haken bucht den Posten aus dem Bestand ab. Entfernst du ihn, wird genau diese Buchung zurückgenommen. Nach der Fahrt: nach links wischen, um Reste zurückzulegen.")
+                Text("Der Haken bucht den Posten aus dem Bestand ab. Entfernst du ihn, wird genau diese Buchung zurückgenommen. Nach der Fahrt legst du Reste mit „Rest zurücklegen“ wieder in den Bestand.")
             }
         }
         .foilScreen()
@@ -274,15 +300,28 @@ struct PackListDetailView: View {
                 Menu {
                     if list.stateRaw == "draft" { Button("Neu berechnen", systemImage: "arrow.clockwise", action: recalc) }
                     if !finished { Button("Fertig", systemImage: "checkmark.seal") { confirmFinish = true } }
+                    Button("Packliste löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: { Image(systemName: "ellipsis.circle") }
-                .disabled(finished)
+                .accessibilityLabel("Packlisten-Aktionen")
             }
         }
-        .sheet(item: $puttingBack) { PutBackSheet(item: $0, name: $0.productID.flatMap { names[$0] } ?? "Produkt") }
+        .sheet(item: $puttingBack) { item in
+            PutBackSheet(item: item, name: item.productID.flatMap { names[$0] } ?? "Produkt",
+                         unit: products.first { $0.id == item.productID }?.baseUnit ?? .piece)
+        }
         .confirmationDialog("Packliste abschließen?", isPresented: $confirmFinish, titleVisibility: .visible) {
             Button("Fertig") { run { try service.finish(list) } }
             Button("Abbrechen", role: .cancel) {}
         } message: { Text("Eine fertige Packliste lässt sich nicht mehr ändern.") }
+        .alert("Packliste löschen?", isPresented: $confirmDelete) {
+            Button("Löschen", role: .destructive) {
+                run {
+                    try service.delete(list)
+                    dismiss()
+                }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { Text("„\(list.title)“ wird gelöscht. Das lässt sich nicht rückgängig machen.") }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorText ?? "") }
@@ -315,19 +354,25 @@ struct PackListDetailView: View {
 struct PutBackSheet: View {
     let item: PackListItem
     let name: String
+    let unit: BaseUnit
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @State private var quantity = 1
+    @State private var quantity: Int? = 1
     @State private var errorText: String?
+    @State private var askDiscard = false
+
+    private var amount: Int { quantity ?? 0 }
+    private var hasInput: Bool { quantity != 1 }
 
     var body: some View {
         let s = PackService(context: context).state(of: item)
         NavigationStack {
             Form {
                 FoilSection {
-                    Stepper(value: $quantity, in: 1...max(1, s.returnable)) {
-                        LabeledContent("Zurücklegen", value: "\(quantity)")
-                    }.foilControl().lockedMinus(quantity == 1)
+                    QuantityRow(quantity: $quantity, range: 1...max(1, s.returnable), unit: unit)
+                    if amount > s.returnable {
+                        HintLabel("Es lassen sich höchstens \(s.returnable) zurücklegen.", systemImage: "exclamationmark.circle")
+                    }
                 } header: { SectionTitle(name) } footer: {
                     Text("Gepackt: \(s.packedQuantity). Es kommen bis zu \(s.returnable) in den Bestand zurück; der Verbrauch wird netto gerechnet.")
                 }
@@ -337,15 +382,18 @@ struct PutBackSheet: View {
             .navigationTitle("Rest zurücklegen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { if hasInput { askDiscard = true } else { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Zurücklegen") {
-                        do { try PackService(context: context).putBack(quantity, item: item); dismiss() }
+                        do { try PackService(context: context).putBack(amount, item: item); dismiss() }
                         catch let e as PackService.Failure { errorText = e.message } catch { errorText = "Das hat nicht geklappt." }
-                    }.disabled(s.returnable == 0)
+                    }.disabled(amount < 1 || amount > s.returnable)
                 }
             }
-            .onAppear { quantity = max(1, min(quantity, s.returnable)) }
+            .keyboardDoneToolbar()
+            .discardGuard(hasInput, asking: $askDiscard) { dismiss() }
         }
         .presentationDetents([.medium])
     }

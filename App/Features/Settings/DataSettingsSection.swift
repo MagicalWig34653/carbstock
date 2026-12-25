@@ -99,6 +99,12 @@ struct DuplicateProductsView: View {
     @Environment(\.modelContext) private var context
     @Query private var products: [Product]
     @State private var errorText: String?
+    @State private var merging: Merge?
+
+    private struct Merge {
+        let source: Product
+        let target: Product
+    }
 
     var body: some View {
         let service = BackupService(context: context)
@@ -111,9 +117,7 @@ struct DuplicateProductsView: View {
                 FoilSection(group.first?.name ?? "") {
                     ForEach(group.dropFirst()) { source in
                         let target = group[0]
-                        Button {
-                            do { try service.merge(source, into: target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
-                        } label: {
+                        Button { merging = Merge(source: source, target: target) } label: {
                             Label("In „\(target.displayName)“ (\(Self.detail(target))) zusammenführen", systemImage: "arrow.triangle.merge")
                         }
                     }
@@ -122,6 +126,12 @@ struct DuplicateProductsView: View {
         }
         .foilScreen()
         .navigationTitle("Doppelte Produkte")
+        .removalAlert($merging, title: { _ in "Produkte zusammenführen?" }, button: { _ in "Zusammenführen" },
+                      message: {
+                          "„\($0.source.displayName)“ (\(Self.detail($0.source))) geht in „\($0.target.displayName)“ (\(Self.detail($0.target))) auf: Chargen, Packposten und Einkaufseinträge wandern mit, das erste Produkt wird archiviert. Das lässt sich nicht rückgängig machen."
+                      }) { merge in
+            do { try service.merge(merge.source, into: merge.target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
+        }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorText ?? "") }

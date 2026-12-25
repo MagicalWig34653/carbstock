@@ -10,8 +10,9 @@ struct ShoppingListView: View {
     @Query private var products: [Product]
 
     @Binding var adding: Bool
+    /// The question before discarding or removing is asked by `ShoppingView`, which is always on screen.
+    let askRemoval: (ShoppingRemoval) -> Void
     @State private var buying: ShoppingListItem?
-    @State private var errorText: String?
     @State private var fallen = 0
     @State private var lastBought: UUID?
 
@@ -50,9 +51,6 @@ struct ShoppingListView: View {
                 lastBought = item.productID
             }
         }
-        .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(errorText ?? "") }
     }
 
     private func name(_ item: ShoppingListItem) -> String {
@@ -84,31 +82,29 @@ struct ShoppingListView: View {
                 Label(item.state == .bought ? "Gekauft" : "Verworfen",
                       systemImage: item.state == .bought ? "checkmark.circle.fill" : "xmark.circle.fill")
                     .font(.foil(.footnote)).foregroundStyle(item.state == .bought ? Color.positive : Color.warning)
-            } else {
-                Button("Gekauft …", systemImage: "checkmark.circle") { buying = item }
+                Button("Entfernen", systemImage: "trash") { askRemoval(.remove(item, name: name(item))) }
                     .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
+            } else {
+                HStack(spacing: 8) {
+                    Button("Gekauft …", systemImage: "checkmark.circle") { buying = item }
+                        .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
+                    Button("Verwerfen", systemImage: "xmark") { askRemoval(.drop(item, name: name(item))) }
+                        .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
+                }
             }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .contain)
         .swipeActions(edge: .trailing) {
             if isOpen {
-                Button("Verwerfen", systemImage: "xmark") { drop(item) }.tint(Color.actionFill)
+                Button("Verwerfen", systemImage: "xmark") { askRemoval(.drop(item, name: name(item))) }.tint(Color.actionFill)
             } else {
-                Button("Entfernen", systemImage: "trash", role: .destructive) { remove(item) }.tint(Color.dangerFill)
+                Button("Entfernen", systemImage: "trash") { askRemoval(.remove(item, name: name(item))) }.tint(Color.dangerFill)
             }
         }
         .swipeActions(edge: .leading) {
             if isOpen { Button("Gekauft", systemImage: "checkmark") { buying = item }.tint(Color.positiveFill) }
         }
-    }
-
-    private func drop(_ item: ShoppingListItem) {
-        do { try service.drop(item) } catch { errorText = "Verwerfen hat nicht geklappt." }
-    }
-
-    private func remove(_ item: ShoppingListItem) {
-        do { try service.remove(item) } catch { errorText = "Entfernen hat nicht geklappt." }
     }
 }
 
@@ -119,6 +115,9 @@ struct ShoppingEntryFormView: View {
     @Query private var products: [Product]
     @State private var draft = ShoppingEntryDraft()
     @State private var errorText: String?
+    @State private var askDiscard = false
+
+    private var hasInput: Bool { draft != ShoppingEntryDraft() }
 
     private var selectable: [Product] { products.filter { !$0.isArchived }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending } }
     private var unit: BaseUnit { draft.productID.flatMap { id in products.first { $0.id == id }?.baseUnit } ?? .piece }
@@ -131,13 +130,14 @@ struct ShoppingEntryFormView: View {
                         Text("Freitext").tag(UUID?.none)
                         ForEach(selectable) { Text($0.displayName).tag(UUID?.some($0.id)) }
                     }
-                    if draft.productID == nil { TextField("Text (z. B. Gel Sorte X)", text: $draft.freeText).seamField() }
-                    LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                        TextField("Pflicht", value: $draft.quantity, format: .number).seamField()
+                    if draft.productID == nil { LabeledTextField("Text", prompt: "z. B. Gel Sorte X", text: $draft.freeText) }
+                    let quantityLabel = unit == .gram ? "Menge (g)" : "Menge (Stück)"
+                    LabeledContent(quantityLabel) {
+                        NumberField(quantityLabel, prompt: "Pflicht", value: $draft.quantity)
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
                     LabeledContent("Geschätzter Preis (€)") {
-                        TextField("optional", value: $draft.estimatedPriceEuro, format: .number.precision(.fractionLength(0...2))).seamField()
+                        NumberField("Geschätzter Preis (€)", prompt: "optional", value: $draft.estimatedPriceEuro, fraction: 0...2)
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     }
                 }
@@ -154,11 +154,14 @@ struct ShoppingEntryFormView: View {
             .navigationTitle("Zur Einkaufsliste")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { if hasInput { askDiscard = true } else { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hinzufügen") { save() }.disabled(!draft.problems.isEmpty)
                 }
             }
+            .discardGuard(hasInput, asking: $askDiscard) { dismiss() }
         }
     }
 

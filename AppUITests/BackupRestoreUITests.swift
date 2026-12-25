@@ -58,7 +58,7 @@ final class BackupRestoreUITests: XCTestCase {
         app.buttons["Liste"].tap()
         app.buttons["Eintrag hinzufügen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Zur Einkaufsliste"].waitForExistence(timeout: 5))
-        type(app, in: app.textFields["Text (z. B. Gel Sorte X)"], entry)
+        type(app, in: app.textFields["Text"], entry)
         type(app, in: app.textFields["Pflicht"], "3")
         closeKeyboard(app)
         app.navigationBars["Zur Einkaufsliste"].buttons["Hinzufügen"].tap()

@@ -49,11 +49,15 @@ import Testing
 
     @Test func theBarcodeOfAnExistingProductCanBeSetAndRemoved() throws {
         let p = try gel()
-        try service.setBarcode("3 830081 921591", on: p)
+        var d = ProductDraft(p)
+        d.barcode = "3 830081 921591"
+        try service.update(p, with: d)
         #expect(p.barcode == "3830081921591")
-        #expect(throws: Barcode.Failure.length) { try service.setBarcode("123", on: p) }
+        d.barcode = "123"
+        #expect(throws: InventoryService.Failure.invalid([.barcodeInvalid(.length)])) { try service.update(p, with: d) }
         #expect(p.barcode == "3830081921591")
-        try service.setBarcode("", on: p)
+        d.barcode = ""
+        try service.update(p, with: d)
         #expect(p.barcode == nil)
     }
 

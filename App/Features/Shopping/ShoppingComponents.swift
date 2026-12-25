@@ -40,9 +40,9 @@ struct NewProductFields: View {
     @Binding var draft: ProductDraft
 
     var body: some View {
-        TextField("Name (Pflicht)", text: $draft.name).seamField(missing: draft.name.isEmpty)
-        TextField("Marke (optional)", text: $draft.brand).seamField()
-        TextField("Geschmack (optional)", text: $draft.flavor).seamField()
+        LabeledTextField("Name", prompt: "Pflicht", text: $draft.name, missing: draft.name.isEmpty)
+        LabeledTextField("Marke", prompt: "optional", text: $draft.brand)
+        LabeledTextField("Geschmack", prompt: "optional", text: $draft.flavor)
         Picker("Kategorie", selection: $draft.category) {
             ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag($0) }
         }
@@ -55,16 +55,17 @@ struct NewProductFields: View {
         }
         if draft.baseUnit == .gram {
             LabeledContent("Portionsgröße (g)") {
-                TextField("z. B. 40", value: positive($draft.portionAmount), format: .number).seamField()
+                NumberField("Portionsgröße (g)", prompt: "z. B. 40", value: positive($draft.portionAmount))
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
         }
-        LabeledContent(draft.baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)") {
-            TextField("z. B. 25", value: positive($draft.carbsPerPortionG), format: .number).seamField()
+        let carbsLabel = draft.baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)"
+        LabeledContent(carbsLabel) {
+            NumberField(carbsLabel, prompt: "z. B. 25", value: positive($draft.carbsPerPortionG))
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
         LabeledContent("Fruktose je 1 Glukose") {
-            TextField("optional, z. B. 0,8", value: $draft.glucoseFructoseRatio, format: .number).seamField()
+            NumberField("Fruktose je 1 Glukose", prompt: "optional, z. B. 0,8", value: $draft.glucoseFructoseRatio)
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
     }

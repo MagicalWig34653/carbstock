@@ -213,7 +213,7 @@ final class BarcodeUITests: XCTestCase {
         shot(app, "40-barcode-9b-hinweis-weg", dark: dark)
         retype(app.textFields["productBarcode"], delete: 0, add: "1", app: app)
         XCTAssertTrue(text(app, containing: "steht schon an").waitForExistence(timeout: 5), "Hinweis kommt nicht zurück")
-        try type("Zweites Gel", into: app.textFields["Name (Pflicht)"], app: app)
+        try type("Zweites Gel", into: app.textFields["Name"], app: app)
         try type("20", into: app.textFields["z. B. 25"], app: app)
         XCTAssertTrue(app.buttons["Sichern"].isEnabled, "Doppelter Code darf nicht sperren")
         app.buttons["Sichern"].tap()
@@ -297,7 +297,7 @@ final class BarcodeUITests: XCTestCase {
 
         // Von Hand weiter.
         retype(app.textFields["productBarcode"], delete: 0, add: "1", app: app)
-        try type("Handgel", into: app.textFields["Name (Pflicht)"], app: app)
+        try type("Handgel", into: app.textFields["Name"], app: app)
         try type("30", into: app.textFields["z. B. 25"], app: app)
         app.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["Handgel"].waitForExistence(timeout: 5))
