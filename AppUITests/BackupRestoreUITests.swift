@@ -68,6 +68,8 @@ final class BackupRestoreUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Produkt'")).firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Energy Gel'")).firstMatch.tap()
         type(app, in: app.textFields["Pflicht"], "20")
+        // The keyboard would cover the price field below.
+        closeKeyboard(app)
         type(app, in: app.textFields.matching(NSPredicate(format: "placeholderValue == 'optional'")).element(boundBy: 0), "30")
         closeKeyboard(app)
         let save = app.buttons["Im Verlauf sichern"]
@@ -110,6 +112,11 @@ final class BackupRestoreUITests: XCTestCase {
         save.tap()
         confirmReplace(app)
         XCTAssertTrue(filesDialog(app).waitForNonExistence(timeout: 15), "Sichern schließt den Dialog nicht")
+        let saved = app.alerts["Hinweis"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 10), "Keine Meldung nach dem Export")
+        XCTAssertTrue(text(app, containing: "Die Sicherung wurde gespeichert.").exists)
+        shot(app, "30-sicherung-2-gespeichert", dark: dark)
+        saved.buttons["OK"].tap()
     }
 
     private func filesDialog(_ app: XCUIApplication) -> XCUIElement { app.navigationBars["FullDocumentManagerViewControllerNavigationBar"] }
@@ -143,6 +150,10 @@ final class BackupRestoreUITests: XCTestCase {
         shot(app, "30-sicherung-3-auswaehlen", dark: dark)
         file.tap()
         first(app, ["Öffnen", "Open"], timeout: 3)?.tap()
+        // A freshly shown picker can swallow the first tap (seen on the CI simulator): tap the thumbnail once more.
+        if !app.alerts.firstMatch.waitForExistence(timeout: 5) && file.exists {
+            file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
     }
 
     private func check(dark: Bool) {

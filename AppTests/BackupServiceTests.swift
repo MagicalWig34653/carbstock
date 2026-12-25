@@ -124,6 +124,26 @@ import Testing
         #expect(backup.document().products.isEmpty)
     }
 
+    // AC-D3 on a store on disk: the in-memory test above did not see that a batch delete fails there.
+    @Test func deleteAllWorksOnDisk() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let schema = Schema(Stores.inventoryTypes + Stores.trainingTypes + Stores.importTypes)
+        let configuration = ModelConfiguration(schema: schema, url: folder.appending(path: "test.store"), cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        retainedContainers.append(container)
+        let context = container.mainContext
+        let d = day
+        let backup = BackupService(context: context)
+        try seed(InventoryService(context: context, today: { d }), TrainingService(context: context, today: { d }))
+        try backup.deleteAllData()
+        #expect(try context.fetch(FetchDescriptor<Product>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<Batch>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<StockMovement>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<TrainingSession>()).isEmpty)
+    }
+
     // Geschmacksrichtungen: Export, Import, Doppelerkennung
     @Test func flavorSurvivesExportImportAndOldBackupsStillImport() throws {
         let (_, inv, _, backup) = make()
@@ -238,5 +258,36 @@ import Testing
         #expect(none.detail == "Noch keine Änderung abgeglichen.")
         let bad = SyncPresentation.make(mode: .iCloud, account: .available, lastSync: now, lastError: "Fehler")
         #expect(bad.isProblem && bad.detail == "Fehler")
+    }
+
+    // The state survives closing the settings and restarting the app.
+    @Test @MainActor func monitorRemembersSyncAndFailure() {
+        let suite = "sync-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let done = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let first = SyncMonitor(defaults: defaults)
+        first.record(finished: done, failed: false, countsAsSync: true)
+        #expect(SyncMonitor(defaults: defaults).lastSync == done)
+
+        first.record(finished: done.addingTimeInterval(60), failed: true, countsAsSync: true)
+        let reopened = SyncMonitor(defaults: defaults)
+        #expect(reopened.lastError != nil && reopened.lastSync == done)
+
+        // A successful setup syncs nothing, so the failure stays.
+        reopened.record(finished: done.addingTimeInterval(120), failed: false, countsAsSync: false)
+        #expect(SyncMonitor(defaults: defaults).lastError != nil)
+
+        // The next real sync clears it.
+        reopened.record(finished: done.addingTimeInterval(180), failed: false, countsAsSync: true)
+        let last = SyncMonitor(defaults: defaults)
+        #expect(last.lastError == nil && last.lastSync == done.addingTimeInterval(180))
+    }
+
+    @Test func deleteHintOnlyPromisesWhatHappens() {
+        #expect(DeleteHint.text(mode: .iCloud, account: .available).contains("Einkaufsverlauf werden auch in deiner iCloud"))
+        #expect(!DeleteHint.text(mode: .localOnly(reason: "x"), account: .notChecked).contains("iCloud"))
+        #expect(DeleteHint.text(mode: .iCloud, account: .noAccount).contains("in iCloud erhalten"))
     }
 }

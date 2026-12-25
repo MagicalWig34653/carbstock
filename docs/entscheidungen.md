@@ -50,3 +50,13 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-25: Review-Bilder wie die Vorlage auf `xcode-27`
 - Entscheidung: Der Job läuft wie in todo-apple auf `xcode-27` mit Xcode 27.3 und iPhone 18 Pro; das löst `macos-26` (24.12.) ab.
 - Grund: Die Vorlage ist verbindlich. `macos-26` war nur ein Ausweg, als `xcode-27` keine Jobs annahm.
+
+- Runner: `macos-26` mit dem neuesten Xcode des Images, Simulator iPhone 17 Pro. Anders als die Vorlage aus todo-apple (`xcode-27`), weil dessen Runner am 24.12. über 50 Minuten keinen Job annahmen.
+
+## 2026-12-25: M7 ohne iCloud-Key-Value-Speicher (O-24 bleibt offen)
+- Entscheidung: Kein `SettingsStore` mit `NSUbiquitousKeyValueStore`. Er kommt mit der ersten Einstellung, die abgeglichen werden soll.
+- Grund: Es gibt keine solche Einstellung. Farbschwellen, Horizont und Reserve haben keine Oberfläche; Carbs/h und Erinnerungen sind bewusst gerätelokal. Der Speicher hätte keinen Nutzer. Bestätigt den Stand vom 23.11.
+
+## 2026-12-25: Zusammenführen fragt nach
+- Entscheidung: „Doppelte Produkte“ zeigt die Bestände beider Einträge und führt erst nach einer Rückfrage zusammen.
+- Grund: Der Schritt lässt sich nicht rückgängig machen und wurde bisher mit einem Tipp ausgelöst.

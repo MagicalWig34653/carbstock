@@ -24,6 +24,12 @@ import Testing
         #expect(CountText.importSummary(r).hasPrefix("Importiert: 2 Produkte, 3 Chargen, 0 Buchungen, 5 Sessions."))
     }
 
+    @Test func importSummaryNamesTemplateAndRates() {
+        var r = BackupService.ImportResult()
+        (r.template, r.rates) = (7, 2)
+        #expect(CountText.importSummary(r).contains("Wochenvorlage: 7, Carbs/h-Werte: 2."))
+    }
+
     @Test func importSummaryWithoutNews() {
         #expect(CountText.importSummary(.init()) == "Nichts Neues: alles aus der Sicherung ist schon vorhanden.")
     }
