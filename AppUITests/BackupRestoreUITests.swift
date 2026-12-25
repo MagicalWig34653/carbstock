@@ -68,6 +68,8 @@ final class BackupRestoreUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Produkt'")).firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Energy Gel'")).firstMatch.tap()
         type(app, in: app.textFields["Pflicht"], "20")
+        // The keyboard would cover the price field below.
+        closeKeyboard(app)
         type(app, in: app.textFields.matching(NSPredicate(format: "placeholderValue == 'optional'")).element(boundBy: 0), "30")
         closeKeyboard(app)
         let save = app.buttons["Im Verlauf sichern"]
