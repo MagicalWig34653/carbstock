@@ -275,14 +275,18 @@ import Testing
         let reopened = SyncMonitor(defaults: defaults)
         #expect(reopened.lastError != nil && reopened.lastSync == done)
 
-        // A successful setup clears the failure but is no synced change.
+        // A successful setup syncs nothing, so the failure stays.
         reopened.record(finished: done.addingTimeInterval(120), failed: false, countsAsSync: false)
+        #expect(SyncMonitor(defaults: defaults).lastError != nil)
+
+        // The next real sync clears it.
+        reopened.record(finished: done.addingTimeInterval(180), failed: false, countsAsSync: true)
         let last = SyncMonitor(defaults: defaults)
-        #expect(last.lastError == nil && last.lastSync == done)
+        #expect(last.lastError == nil && last.lastSync == done.addingTimeInterval(180))
     }
 
     @Test func deleteHintOnlyPromisesWhatHappens() {
-        #expect(DeleteHint.text(mode: .iCloud, account: .available).contains("auch in deiner iCloud"))
+        #expect(DeleteHint.text(mode: .iCloud, account: .available).contains("Einkaufsverlauf werden auch in deiner iCloud"))
         #expect(!DeleteHint.text(mode: .localOnly(reason: "x"), account: .notChecked).contains("iCloud"))
         #expect(DeleteHint.text(mode: .iCloud, account: .noAccount).contains("in iCloud erhalten"))
     }

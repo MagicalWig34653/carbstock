@@ -70,7 +70,7 @@ enum DeleteHint {
         let end = "Das lässt sich nicht rückgängig machen."
         guard mode == .iCloud else { return "\(base) \(end)" }
         switch account {
-        case .available, .notChecked: return "\(base) Der Vorrat wird auch in deiner iCloud gelöscht. \(end)"
+        case .available, .notChecked: return "\(base) Vorrat, Buchungen, Einkaufsliste und Einkaufsverlauf werden auch in deiner iCloud gelöscht. \(end)"
         default: return "\(base) Ohne Zugriff auf iCloud bleibt eine frühere Kopie in iCloud erhalten. \(end)"
         }
     }
@@ -119,9 +119,11 @@ final class SyncMonitor {
     }
 
     func record(finished: Date, failed: Bool, countsAsSync: Bool) {
+        // A successful setup syncs nothing: only a real import or export clears an earlier failure.
+        guard failed || countsAsSync else { return }
         lastError = failed ? Self.failureText : nil
         defaults.set(failed, forKey: Self.failedKey)
-        if !failed && countsAsSync {
+        if !failed {
             lastSync = finished
             defaults.set(finished, forKey: Self.lastSyncKey)
         }
