@@ -18,7 +18,15 @@ struct InventoryHelperView: View {
     @State private var count = Count()
     @State private var askClose = false
 
-    private var hasInput: Bool { !count.counts.isEmpty || intake.quantity != nil || (intake.hasExpiry && intake.recorded.isEmpty) }
+    private var hasBegunBatch: Bool { intake.quantity != nil || (intake.hasExpiry && intake.recorded.isEmpty) }
+    private var hasInput: Bool { !count.counts.isEmpty || hasBegunBatch }
+
+    /// Names only what would be lost.
+    private var closeMessage: String {
+        if count.counts.isEmpty { "Die angefangene Charge ist noch nicht gebucht." }
+        else if hasBegunBatch { "Gezählte Werte und eine angefangene Charge sind noch nicht gebucht." }
+        else { "Die gezählten Werte sind noch nicht gebucht." }
+    }
 
     var body: some View {
         NavigationStack {
@@ -43,7 +51,7 @@ struct InventoryHelperView: View {
                 }
             }
             .discardGuard(hasInput, asking: $askClose, title: "Inventur schließen?",
-                          message: "Gezählte Werte und eine angefangene Charge sind noch nicht gebucht.") { dismiss() }
+                          message: closeMessage) { dismiss() }
         }
     }
 }
@@ -239,7 +247,7 @@ private struct CountRow: View {
                 Text(product.displayName).font(.foil(.headline))
             }
             Text("Erwartet: \(Fmt.quantity(stock, unit: product.baseUnit))").font(.foil(.subheadline)).foregroundStyle(Color.muted)
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Gezählt")
                 NumberField("Gezählt, \(product.displayName)", prompt: "Anzahl", value: $counted)
                     .accessibilityLabel("Gezählt, \(product.displayName)")

@@ -343,6 +343,13 @@ final class HigFixesUITests: XCTestCase {
         tap(row)
         app.buttons["Als gepackt abhaken"].firstMatch.tap()
         appears(app.buttons["Gepackt, Haken entfernen"].firstMatch)
+        // With ticked items the app says why it cannot delete, instead of asking first.
+        app.buttons["Packlisten-Aktionen"].tap()
+        app.buttons["Packliste löschen"].tap()
+        let refusal = app.alerts["Aktion nicht möglich"]
+        appears(refusal)
+        XCTAssertFalse(app.alerts["Packliste löschen?"].exists)
+        refusal.buttons["OK"].tap()
         let putBack = app.buttons["Rest zurücklegen"].firstMatch
         reveal(putBack)
         shot("h5-packlist-rows")

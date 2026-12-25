@@ -47,7 +47,9 @@ struct PackListsView: View {
                     .accessibilityElement(children: .combine)
                 }
                 .swipeActions {
-                    Button("Löschen", systemImage: "trash") { deleting = list }.tint(Color.dangerFill)
+                    Button("Löschen", systemImage: "trash") {
+                        if let refusal = service.deletionRefusal(list) { errorText = refusal.message } else { deleting = list }
+                    }.tint(Color.dangerFill)
                 }
             }
         }
@@ -300,7 +302,9 @@ struct PackListDetailView: View {
                 Menu {
                     if list.stateRaw == "draft" { Button("Neu berechnen", systemImage: "arrow.clockwise", action: recalc) }
                     if !finished { Button("Fertig", systemImage: "checkmark.seal") { confirmFinish = true } }
-                    Button("Packliste löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button("Packliste löschen", systemImage: "trash", role: .destructive) {
+                        if let refusal = service.deletionRefusal(list) { errorText = refusal.message } else { confirmDelete = true }
+                    }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel("Packlisten-Aktionen")
             }
