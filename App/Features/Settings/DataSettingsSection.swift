@@ -99,12 +99,7 @@ struct DuplicateProductsView: View {
     @Environment(\.modelContext) private var context
     @Query private var products: [Product]
     @State private var errorText: String?
-    @State private var pending: MergeRequest?
-
-    private struct MergeRequest {
-        let source: Product
-        let target: Product
-    }
+    @State private var pending: UUID?
 
     var body: some View {
         let service = BackupService(context: context)
@@ -118,22 +113,24 @@ struct DuplicateProductsView: View {
                     ForEach(group.dropFirst()) { source in
                         let target = group[0]
                         Button {
-                            pending = MergeRequest(source: source, target: target)
+                            pending = source.id
                         } label: {
                             Label("\(detail(target)) + \(detail(source)) zusammenführen", systemImage: "arrow.triangle.merge")
+                        }
+                        // On the row, so that the popover points at the pair that was tapped.
+                        .confirmationDialog("Produkte zusammenführen?",
+                                            isPresented: Binding(get: { pending == source.id }, set: { if !$0 { pending = nil } }),
+                                            titleVisibility: .visible) {
+                            Button("Zusammenführen") {
+                                do { try service.merge(source, into: target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
+                            }
+                            Button("Abbrechen", role: .cancel) {}
+                        } message: {
+                            Text("Aus den beiden Einträgen „\(target.displayName)“ wird einer: Der Bestand wird addiert, der zweite Eintrag kommt ins Archiv. Das lässt sich nicht rückgängig machen.")
                         }
                     }
                 }
             }
-        }
-        .confirmationDialog("Produkte zusammenführen?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
-                            titleVisibility: .visible, presenting: pending) { request in
-            Button("Zusammenführen") {
-                do { try service.merge(request.source, into: request.target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
-            }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { request in
-            Text("Aus den beiden Einträgen „\(request.target.displayName)“ wird einer: Der Bestand wird addiert, der zweite Eintrag kommt ins Archiv. Das lässt sich nicht rückgängig machen.")
         }
         .foilScreen()
         .navigationTitle("Doppelte Produkte")
