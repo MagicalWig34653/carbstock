@@ -5,6 +5,7 @@ import UserNotifications
 @main
 struct CarbStockApp: App {
     private let stores: Stores.Built
+    @State private var syncMonitor: SyncMonitor
 
     init() {
         // Tests and UI tests pass -CarbStockInMemory so nothing touches iCloud or the real store.
@@ -13,7 +14,11 @@ struct CarbStockApp: App {
         // Schema-Werkzeug (G1): nie auf dem echten Speicher.
         if CloudKitSchemaTool.isRequested(ProcessInfo.processInfo.arguments) { inMemory = true }
         #endif
+        // Before the container: it starts syncing as soon as it is built.
+        let monitor = SyncMonitor()
         stores = Stores.make(inMemory: inMemory)
+        monitor.mode = stores.syncMode
+        _syncMonitor = State(initialValue: monitor)
         FoilAppearance.apply()
         // Delegate only: asking for the permission happens in the settings switch (AC-N1).
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
@@ -30,10 +35,10 @@ struct CarbStockApp: App {
             if CloudKitSchemaTool.isRequested(ProcessInfo.processInfo.arguments) {
                 CloudKitSchemaToolView()
             } else {
-                RootView(syncMode: stores.syncMode)
+                RootView().environment(syncMonitor)
             }
             #else
-            RootView(syncMode: stores.syncMode)
+            RootView().environment(syncMonitor)
             #endif
         }
         .modelContainer(stores.container)

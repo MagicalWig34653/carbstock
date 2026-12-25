@@ -64,6 +64,7 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/data.xcresult" -collect-test-diagnostics never \
             -only-testing:CarbStockTests \
             -only-testing:CarbStockUITests/DataSettingsUITests/testDataSettings$name \
+            -only-testing:CarbStockUITests/DataSettingsUITests/testStates$name \
             -only-testing:CarbStockUITests/BackupRestoreUITests/testBackupAndRestore$name
       - name: Export screenshots
         if: always()

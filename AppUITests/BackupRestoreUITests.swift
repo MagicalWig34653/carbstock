@@ -112,6 +112,11 @@ final class BackupRestoreUITests: XCTestCase {
         save.tap()
         confirmReplace(app)
         XCTAssertTrue(filesDialog(app).waitForNonExistence(timeout: 15), "Sichern schließt den Dialog nicht")
+        let saved = app.alerts["Hinweis"]
+        XCTAssertTrue(saved.waitForExistence(timeout: 10), "Keine Meldung nach dem Export")
+        XCTAssertTrue(text(app, containing: "Die Sicherung wurde gespeichert.").exists)
+        shot(app, "30-sicherung-2-gespeichert", dark: dark)
+        saved.buttons["OK"].tap()
     }
 
     private func filesDialog(_ app: XCUIApplication) -> XCUIElement { app.navigationBars["FullDocumentManagerViewControllerNavigationBar"] }

@@ -198,7 +198,8 @@ final class BackupService {
                 context.insert(item)
             }
         }
-        try context.save()
+        // All or nothing: without the rollback, autosave could still store half of the file later.
+        do { try context.save() } catch { context.rollback(); throw error }
         return ImportResult(products: plan.products.count, batches: plan.batches.count, movements: plan.movements.count,
                             sessions: plan.sessions.count, template: plan.template.count, rates: rates,
                             shoppingItems: plan.shoppingItems.count, purchaseEvaluations: plan.purchaseEvaluations.count,
@@ -272,22 +273,27 @@ final class BackupService {
 
     /// Deletes every record of all stores. With CloudKit mirroring the deletions are propagated to the private database.
     func deleteAllData() throws {
-        // Record by record: a batch delete (`delete(model:)`) fails on a store on disk because of the relationships.
-        // Children first so nothing depends on a cascade that has not run yet.
-        try delete(StockMovement.self)
-        try delete(Batch.self)
-        try delete(Product.self)
-        try delete(ShoppingListItem.self)
-        try delete(PurchaseEvaluation.self)
-        try delete(PackListItem.self)
-        try delete(PackList.self)
-        try delete(TrainingSession.self)
-        try delete(WeeklyTemplateRecord.self)
-        try delete(CarbRateOverride.self)
-        // Imported workouts (Imports store) are local copies of Health data: they go too (AC-X6, AC-D3).
-        try delete(ImportedActivity.self)
-        try delete(ActivityPairDecision.self)
-        try context.save()
+        do {
+            // Record by record: a batch delete (`delete(model:)`) fails on a store on disk because of the relationships.
+            // Children first so nothing depends on a cascade that has not run yet.
+            try delete(StockMovement.self)
+            try delete(Batch.self)
+            try delete(Product.self)
+            try delete(ShoppingListItem.self)
+            try delete(PurchaseEvaluation.self)
+            try delete(PackListItem.self)
+            try delete(PackList.self)
+            try delete(TrainingSession.self)
+            try delete(WeeklyTemplateRecord.self)
+            try delete(CarbRateOverride.self)
+            // Imported workouts (Imports store) are local copies of Health data: they go too (AC-X6, AC-D3).
+            try delete(ImportedActivity.self)
+            try delete(ActivityPairDecision.self)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
         // Without this, opening "Fahrten" would read Health again on its own and bring the rides back.
         defaults.removeObject(forKey: ActivityService.connectedKey)
     }

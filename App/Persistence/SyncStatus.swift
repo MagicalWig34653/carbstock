@@ -63,39 +63,94 @@ struct SyncPresentation: Equatable {
     }
 }
 
-/// Fragt das iCloud-Konto nur ab, wenn die App mit iCloud läuft, und merkt sich die letzte Abgleichmeldung.
+/// What the delete button really removes, depending on where the data lives.
+enum DeleteHint {
+    static func text(mode: Stores.SyncMode, account: AccountState) -> String {
+        let base = "Löscht Vorrat, Buchungen, Einkaufsliste und Trainingsdaten auf diesem Gerät."
+        let end = "Das lässt sich nicht rückgängig machen."
+        guard mode == .iCloud else { return "\(base) \(end)" }
+        switch account {
+        case .available, .notChecked: return "\(base) Der Vorrat wird auch in deiner iCloud gelöscht. \(end)"
+        default: return "\(base) Ohne Zugriff auf iCloud bleibt eine frühere Kopie in iCloud erhalten. \(end)"
+        }
+    }
+}
+
+/// Lives as long as the app: listens to the sync events from launch on and keeps the last result across restarts.
 @MainActor @Observable
 final class SyncMonitor {
     private(set) var account: AccountState = .notChecked
     private(set) var lastSync: Date?
     private(set) var lastError: String?
 
-    private let mode: Stores.SyncMode
-    private var observer: NSObjectProtocol?
+    /// Set once the container exists; the observer is registered before that so no early event is missed.
+    var mode: Stores.SyncMode = .inMemory
 
-    init(mode: Stores.SyncMode) {
-        self.mode = mode
-    }
+    private static let lastSyncKey = "sync.lastSync"
+    private static let failedKey = "sync.lastFailed"
+    private static let failureText = "Der letzte Abgleich ist fehlgeschlagen. Die App versucht es später erneut. Prüfe deine Internetverbindung und den freien iCloud-Speicher."
 
-    func start() async {
-        guard mode == .iCloud else { return }
-        account = AccountState((try? await CKContainer(identifier: Stores.cloudContainerID).accountStatus()) ?? .couldNotDetermine)
-        guard observer == nil else { return }
+    private let defaults: UserDefaults
+    @ObservationIgnored private var observer: NSObjectProtocol?
+    #if DEBUG
+    /// UI tests only: show an iCloud state that an unsigned simulator build cannot reach.
+    @ObservationIgnored private var preview: String?
+    #endif
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        lastSync = defaults.object(forKey: Self.lastSyncKey) as? Date
+        lastError = defaults.bool(forKey: Self.failedKey) ? Self.failureText : nil
         observer = NotificationCenter.default.addObserver(forName: NSPersistentCloudKitContainer.eventChangedNotification,
                                                           object: nil, queue: .main) { [weak self] note in
             let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
                 as? NSPersistentCloudKitContainer.Event
-            let finished = event?.endDate
-            let failure = event?.error
+            guard let finished = event?.endDate else { return }
+            let failed = event?.error != nil
+            let countsAsSync = event?.type != .setup
             Task { @MainActor [weak self] in
-                guard let self, let finished else { return }
-                if failure == nil { self.lastSync = finished; self.lastError = nil }
-                else { self.lastError = "Der letzte Abgleich ist fehlgeschlagen. Die App versucht es später erneut." }
+                self?.record(finished: finished, failed: failed, countsAsSync: countsAsSync)
             }
+        }
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-CarbStockSyncPreview"), i + 1 < args.count { preview = args[i + 1] }
+        #endif
+    }
+
+    func record(finished: Date, failed: Bool, countsAsSync: Bool) {
+        lastError = failed ? Self.failureText : nil
+        defaults.set(failed, forKey: Self.failedKey)
+        if !failed && countsAsSync {
+            lastSync = finished
+            defaults.set(finished, forKey: Self.lastSyncKey)
         }
     }
 
-    var presentation: SyncPresentation {
-        .make(mode: mode, account: account, lastSync: lastSync, lastError: lastError)
+    func refreshAccount() async {
+        guard mode == .iCloud else { return }
+        #if DEBUG
+        if preview != nil { return }
+        #endif
+        account = AccountState((try? await CKContainer(identifier: Stores.cloudContainerID).accountStatus()) ?? .couldNotDetermine)
     }
+
+    /// Mode and account as shown, including the DEBUG preview.
+    var shown: (mode: Stores.SyncMode, account: AccountState, lastSync: Date?) {
+        #if DEBUG
+        switch preview {
+        case "active": return (.iCloud, .available, .now.addingTimeInterval(-7200))
+        case "noAccount": return (.iCloud, .noAccount, nil)
+        default: break
+        }
+        #endif
+        return (mode, account, lastSync)
+    }
+
+    var presentation: SyncPresentation {
+        let state = shown
+        return .make(mode: state.mode, account: state.account, lastSync: state.lastSync, lastError: lastError)
+    }
+
+    var deleteHint: String { DeleteHint.text(mode: shown.mode, account: shown.account) }
 }

@@ -20,6 +20,7 @@ enum CountText {
         return """
         Importiert: \(products(r.products)), \(batches(r.batches)), \(movements(r.movements)), \(sessions(r.sessions)).
         Einkaufsliste: \(r.shoppingItems), Verlauf: \(r.purchaseEvaluations), Packlisten: \(r.packLists).
+        Wochenvorlage: \(r.template), Carbs/h-Werte: \(r.rates).
         """
     }
 }

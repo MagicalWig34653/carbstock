@@ -4,7 +4,6 @@ import SwiftUI
 /// The five main tabs; settings sit behind the gear button of the inventory.
 struct RootView: View {
     @Query(sort: [SortDescriptor(\Product.createdAt), SortDescriptor(\Product.name)]) private var products: [Product]
-    let syncMode: Stores.SyncMode
     @Environment(\.modelContext) private var context
     // Observed so the badge follows every booking.
     @Query private var movements: [StockMovement]
@@ -18,7 +17,7 @@ struct RootView: View {
     var body: some View {
         let attention = UseFirstSections(InventoryService(context: context).useFirst()).attentionCount
         TabView(selection: $router.selectedTab) {
-            Tab("Bestand", systemImage: "archivebox.fill", value: AppTab.inventory) { InventoryListView(syncMode: syncMode) }
+            Tab("Bestand", systemImage: "archivebox.fill", value: AppTab.inventory) { InventoryListView() }
             Tab("Zuerst", systemImage: "clock.fill", value: AppTab.useFirst) { UseFirstView() }
                 .badge(attention)
             Tab("Bedarf", systemImage: "chart.bar.fill", value: AppTab.demand) { DemandView() }
@@ -72,12 +71,13 @@ struct PlaceholderView: View {
 }
 
 struct SettingsPlaceholderView: View {
-    let syncMode: Stores.SyncMode
     var onClose: (() -> Void)?
+    /// Result of export, import or delete. Shown by the list, so it does not depend on a row being on screen.
+    @State private var message: String?
     var body: some View {
         NavigationStack {
             List {
-                DataSettingsSection(syncMode: syncMode)
+                DataSettingsSection(message: $message)
                 ReminderSettingsSection()
                 FoilSection("Hinweis") {
                     Text("Carbs/h-Werte sind Planungs-Voreinstellungen, keine medizinische oder ernährungsberatende Empfehlung.")
@@ -86,6 +86,9 @@ struct SettingsPlaceholderView: View {
             }
             .foilScreen()
             .navigationTitle("Einstellungen")
+            .alert("Hinweis", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(message ?? "") }
             .toolbar {
                 if let onClose { ToolbarItem(placement: .confirmationAction) { Button("Fertig", action: onClose) } }
             }

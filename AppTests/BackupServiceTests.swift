@@ -259,4 +259,31 @@ import Testing
         let bad = SyncPresentation.make(mode: .iCloud, account: .available, lastSync: now, lastError: "Fehler")
         #expect(bad.isProblem && bad.detail == "Fehler")
     }
+
+    // The state survives closing the settings and restarting the app.
+    @Test @MainActor func monitorRemembersSyncAndFailure() {
+        let suite = "sync-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let done = Date(timeIntervalSince1970: 1_800_000_000)
+
+        let first = SyncMonitor(defaults: defaults)
+        first.record(finished: done, failed: false, countsAsSync: true)
+        #expect(SyncMonitor(defaults: defaults).lastSync == done)
+
+        first.record(finished: done.addingTimeInterval(60), failed: true, countsAsSync: true)
+        let reopened = SyncMonitor(defaults: defaults)
+        #expect(reopened.lastError != nil && reopened.lastSync == done)
+
+        // A successful setup clears the failure but is no synced change.
+        reopened.record(finished: done.addingTimeInterval(120), failed: false, countsAsSync: false)
+        let last = SyncMonitor(defaults: defaults)
+        #expect(last.lastError == nil && last.lastSync == done)
+    }
+
+    @Test func deleteHintOnlyPromisesWhatHappens() {
+        #expect(DeleteHint.text(mode: .iCloud, account: .available).contains("auch in deiner iCloud"))
+        #expect(!DeleteHint.text(mode: .localOnly(reason: "x"), account: .notChecked).contains("iCloud"))
+        #expect(DeleteHint.text(mode: .iCloud, account: .noAccount).contains("in iCloud erhalten"))
+    }
 }

@@ -3,7 +3,6 @@ import SwiftData
 import SwiftUI
 
 struct InventoryListView: View {
-    let syncMode: Stores.SyncMode
     @Environment(\.modelContext) private var context
     @Query(sort: \Product.name) private var products: [Product]
 
@@ -133,7 +132,7 @@ struct InventoryListView: View {
             }
             .sheet(isPresented: $showingHelper) { InventoryHelperView() }
             .sheet(isPresented: $showingSettings) {
-                SettingsPlaceholderView(syncMode: syncMode, onClose: { showingSettings = false })
+                SettingsPlaceholderView(onClose: { showingSettings = false })
             }
         }
     }
