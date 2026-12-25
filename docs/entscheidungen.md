@@ -47,3 +47,11 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Entscheidung: `ci.yml` hat den von Hand gestarteten Job „Review pictures“ (`gh workflow run ci.yml`). Er fährt `ReviewPicturesUITests` auf einem iPhone-Simulator von GitHub, hell und dunkel, und legt die Bilder als Artefakte `review-pictures-light`/`-dark` ab.
 - Grund: Ansehen ohne Simulator am Mac. Ohne Start von Hand läuft der Job nicht, der Test überspringt sich ohne Zielordner.
 - Runner: `macos-26` mit dem neuesten Xcode des Images, Simulator iPhone 17 Pro. Anders als die Vorlage aus todo-apple (`xcode-27`), weil dessen Runner am 24.12. über 50 Minuten keinen Job annahmen.
+
+## 2026-12-25: M7 ohne iCloud-Key-Value-Speicher (O-24 bleibt offen)
+- Entscheidung: Kein `SettingsStore` mit `NSUbiquitousKeyValueStore`. Er kommt mit der ersten Einstellung, die abgeglichen werden soll.
+- Grund: Es gibt keine solche Einstellung. Farbschwellen, Horizont und Reserve haben keine Oberfläche; Carbs/h und Erinnerungen sind bewusst gerätelokal. Der Speicher hätte keinen Nutzer. Bestätigt den Stand vom 23.11.
+
+## 2026-12-25: Zusammenführen fragt nach
+- Entscheidung: „Doppelte Produkte“ zeigt die Bestände beider Einträge und führt erst nach einer Rückfrage zusammen.
+- Grund: Der Schritt lässt sich nicht rückgängig machen und wurde bisher mit einem Tipp ausgelöst.
