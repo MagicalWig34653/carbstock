@@ -26,8 +26,10 @@ jobs:
   pictures:
     name: App tests and review pictures (${{ matrix.look }})
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app
     strategy:
       fail-fast: false
       matrix:
@@ -44,12 +46,10 @@ jobs:
       - name: Tests
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          # The newest Xcode of this image.
-          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           xcodebuild -version
           xcodegen generate
           runtime="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
-          device="$(xcrun simctl create ci-device 'iPhone 17 Pro' "$runtime")"
+          device="$(xcrun simctl create ci-device 'iPhone 18 Pro' "$runtime")"
           # Booted up front: the test runner stalls and crashes on a simulator that is still doing its first boot.
           xcrun simctl bootstatus "$device" -b
           xcrun simctl ui "$device" appearance ${{ matrix.look }}
