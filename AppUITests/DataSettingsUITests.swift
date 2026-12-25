@@ -87,7 +87,9 @@ final class DataSettingsUITests: XCTestCase {
         XCTAssertTrue(merge.waitForNonExistence(timeout: 5), "Gruppe bleibt nach dem Zusammenführen stehen")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Fertig"].tap()
-        XCTAssertTrue(text(app, containing: "36 Stk").waitForExistence(timeout: 5), "Bestände wurden nicht addiert")
+        // The row is one combined element, not a plain static text.
+        let total = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '36 Stk'")).firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 5), "Bestände wurden nicht addiert")
         shot(app, "40-4-bestand-zusammen", dark: dark)
 
         // Delete all: the dialog can be dismissed without loss.

@@ -145,6 +145,10 @@ final class BackupRestoreUITests: XCTestCase {
         shot(app, "30-sicherung-3-auswaehlen", dark: dark)
         file.tap()
         first(app, ["Öffnen", "Open"], timeout: 3)?.tap()
+        // A freshly shown picker can swallow the first tap (seen on the CI simulator): tap the thumbnail once more.
+        if !app.alerts.firstMatch.waitForExistence(timeout: 5) && file.exists {
+            file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
     }
 
     private func check(dark: Bool) {
