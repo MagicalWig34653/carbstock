@@ -47,7 +47,7 @@ final class DisabledMinusUITests: XCTestCase {
         let plus = app.steppers.firstMatch.buttons.element(boundBy: 1)
         XCTAssertTrue(plus.waitForExistence(timeout: 5))
 
-        XCTAssertFalse(minus.isEnabled)
+        XCTAssertFalse(minus.isEnabled, app.steppers.firstMatch.debugDescription)
         attach(app, "\(name)-1-menge-1", dark: dark)
         let off = try ink(of: minus)
         let enabledPlus = try ink(of: plus)

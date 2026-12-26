@@ -159,6 +159,17 @@ struct ProductDraft: Equatable, Sendable {
     var source = ""
     var barcode = ""
 
+    init() {}
+
+    /// The current master data of a product, to edit it.
+    init(_ product: Product) {
+        name = product.name; brand = product.brand ?? ""; flavor = product.flavor ?? ""
+        hasCaffeine = product.hasCaffeine; hasLactate = product.hasLactate
+        category = product.category; baseUnit = product.baseUnit; portionAmount = product.portionAmount
+        carbsPerPortionG = product.carbsPerPortionG; glucoseFructoseRatio = product.glucoseFructoseRatio
+        barcode = product.barcode ?? ""
+    }
+
     /// Pieces always have a portion of 1; only powder takes a portion size in g.
     var effectivePortion: Double { baseUnit == .piece ? 1 : portionAmount }
 

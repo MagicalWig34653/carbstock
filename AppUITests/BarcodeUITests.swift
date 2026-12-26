@@ -65,9 +65,17 @@ final class BarcodeUITests: XCTestCase {
         app.textFields.matching(NSPredicate(format: "placeholderValue == %@", placeholder)).firstMatch
     }
 
-    /// Zeile „Barcode“ im Produktdetail (ein Knopf, dessen Beschriftung den Wert enthält).
+    /// Zeile „Barcode“ im Produktdetail (nur Anzeige; die Beschriftung enthält den Wert).
     private func barcodeRow(_ app: XCUIApplication, _ value: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", value)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Barcode' AND label CONTAINS %@", value)).firstMatch
+    }
+
+    private func editBarcode(_ app: XCUIApplication, delete: Int, add: String) {
+        app.buttons["Bearbeiten"].tap()
+        let field = app.textFields["productBarcode"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Bearbeiten öffnet nicht")
+        retype(field, delete: delete, add: add, app: app)
+        app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()
     }
 
     private func gone(_ element: XCUIElement, timeout: TimeInterval = 3) -> Bool {
@@ -137,8 +145,8 @@ final class BarcodeUITests: XCTestCase {
         reveal(discard, app)
         shot(app, "40-barcode-4-vorschlag", dark: dark)
         // Vor der Bestätigung steht nichts in den Feldern.
-        let name = field("Name (Pflicht)", app)
-        let brand = field("Marke (optional)", app)
+        let name = app.textFields["Name"]
+        let brand = app.textFields["Marke"]
         let carbs = field("z. B. 25", app)
         reveal(name, app)
         XCTAssertTrue(isEmpty(name), "Name vor der Bestätigung übernommen: \(String(describing: name.value))")
@@ -213,7 +221,7 @@ final class BarcodeUITests: XCTestCase {
         shot(app, "40-barcode-9b-hinweis-weg", dark: dark)
         retype(app.textFields["productBarcode"], delete: 0, add: "1", app: app)
         XCTAssertTrue(text(app, containing: "steht schon an").waitForExistence(timeout: 5), "Hinweis kommt nicht zurück")
-        try type("Zweites Gel", into: app.textFields["Name (Pflicht)"], app: app)
+        try type("Zweites Gel", into: app.textFields["Name"], app: app)
         try type("20", into: app.textFields["z. B. 25"], app: app)
         XCTAssertTrue(app.buttons["Sichern"].isEnabled, "Doppelter Code darf nicht sperren")
         app.buttons["Sichern"].tap()
@@ -230,17 +238,11 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "auch bei").waitForExistence(timeout: 5), "Hinweis im Detail fehlt")
         shot(app, "40-barcode-11-doppelt-detail", dark: dark)
 
-        // Barcode am vorhandenen Produkt entfernen und wieder setzen.
-        barcodeRow(app, "3830081921591").tap()
-        XCTAssertTrue(app.navigationBars["Barcode scannen"].waitForExistence(timeout: 5))
-        let remove = app.buttons["Barcode entfernen"]
-        reveal(remove, app)
-        remove.tap()
+        // Barcode am vorhandenen Produkt entfernen und wieder setzen: beides über „Bearbeiten“.
+        editBarcode(app, delete: 13, add: "")
         XCTAssertTrue(barcodeRow(app, "Keiner").waitForExistence(timeout: 5), "Barcode nicht entfernt")
         XCTAssertFalse(text(app, containing: "auch bei").exists)
-        barcodeRow(app, "Keiner").tap()
-        try type("4006381333931", into: app.textFields["barcodeInput"], app: app)
-        app.buttons["Übernehmen"].tap()
+        editBarcode(app, delete: 0, add: "4006381333931")
         XCTAssertTrue(barcodeRow(app, "4006381333931").waitForExistence(timeout: 5), "Neuer Barcode fehlt im Detail")
         shot(app, "40-barcode-12-detail-geaendert", dark: dark)
     }
@@ -297,7 +299,7 @@ final class BarcodeUITests: XCTestCase {
 
         // Von Hand weiter.
         retype(app.textFields["productBarcode"], delete: 0, add: "1", app: app)
-        try type("Handgel", into: app.textFields["Name (Pflicht)"], app: app)
+        try type("Handgel", into: app.textFields["Name"], app: app)
         try type("30", into: app.textFields["z. B. 25"], app: app)
         app.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["Handgel"].waitForExistence(timeout: 5))
@@ -335,7 +337,7 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertFalse(text(app, containing: "Nicht gefunden").exists)
         XCTAssertFalse(text(app, containing: "nicht erreichbar").exists)
         XCTAssertEqual(app.textFields["productBarcode"].value as? String, "4006381333931")
-        XCTAssertTrue(isEmpty(field("Name (Pflicht)", app)))
+        XCTAssertTrue(isEmpty(app.textFields["Name"]))
         shot(app, "43-abbruch-3-nach-ablauf", dark: dark)
     }
 

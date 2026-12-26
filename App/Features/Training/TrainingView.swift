@@ -28,6 +28,7 @@ struct TrainingView: View {
 
     @State private var editing: TrainingSession?
     @State private var adding = false
+    @State private var deleting: TrainingSession?
     @State private var errorText: String?
 
     private var service: TrainingService { TrainingService(context: context) }
@@ -85,6 +86,8 @@ struct TrainingView: View {
             }
             .sheet(isPresented: $adding) { SessionFormView(session: nil) }
             .sheet(item: $editing) { SessionFormView(session: $0) }
+            .removalAlert($deleting, title: { _ in "Session löschen?" }, button: { _ in "Löschen" },
+                          message: { Self.deleteMessage($0) }) { model in run { try service.delete(model) } }
             .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(errorText ?? "") }
@@ -101,10 +104,16 @@ struct TrainingView: View {
                     if info.status != .planned { Button("Geplant", systemImage: "arrow.uturn.backward") { set(.planned, model) }.tint(Color(hex: FoilColor.blue.baseHex)) }
                 }
                 .swipeActions(edge: .trailing) {
-                    Button("Löschen", systemImage: "trash", role: .destructive) { run { try service.delete(model) } }.tint(Color.dangerFill)
+                    Button("Löschen", systemImage: "trash") { deleting = model }.tint(Color.dangerFill)
                     if info.status != .skipped { Button("Ausgefallen", systemImage: "xmark") { set(.skipped, model) }.tint(Color.actionFill) }
                 }
         }
+    }
+
+    static func deleteMessage(_ s: TrainingSession) -> String {
+        let name = s.title ?? SessionType(rawValue: s.typeRaw)?.title ?? "Session"
+        let day = CalendarDay(isoString: s.day).map { " am \(Fmt.date($0))" } ?? ""
+        return "„\(name)“\(day) wird gelöscht. Das lässt sich nicht rückgängig machen."
     }
 
     private func set(_ status: SessionStatus, _ s: TrainingSession) { run { try service.setStatus(status, on: s) } }
@@ -152,8 +161,15 @@ struct SessionFormView: View {
     @State private var loaded = false
     @State private var customRate = false
     @State private var errorText: String?
+    @State private var status: SessionStatus = .planned
+    /// What the form showed when it opened; anything else is input that must not get lost.
+    @State private var initial: (draft: SessionDraft, status: SessionStatus)?
+    @State private var askDiscard = false
+    @State private var confirmDelete = false
 
     private var service: TrainingService { TrainingService(context: context) }
+
+    private var hasChanges: Bool { initial.map { $0.draft != draft || $0.status != status } ?? false }
 
     var body: some View {
         let userRates = service.userRates()
@@ -167,6 +183,11 @@ struct SessionFormView: View {
                     Stepper(value: $draft.durationMinutes, in: TrainingLimits.durationMinutes, step: 15) {
                         LabeledContent("Dauer", value: Fmt.duration(minutes: draft.durationMinutes))
                     }.foilControl()
+                    if session != nil {
+                        Picker("Status", selection: $status) {
+                            ForEach(SessionStatus.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
+                    }
                 }
                 FoilSection {
                     Toggle("Eigener Wert für diese Session", isOn: $customRate)
@@ -183,24 +204,42 @@ struct SessionFormView: View {
                     Text("Der Wert der Art lässt sich unter „Carbs pro Stunde“ ändern. Ein eigener Wert gilt nur für diese Session.")
                 }
                 FoilSection("Notiz") {
-                    TextField("Titel (z. B. So-Langfahrt)", text: $draft.title).seamField()
-                    TextField("Notiz", text: $draft.note, axis: .vertical).seamField()
+                    LabeledTextField("Titel", prompt: "z. B. So-Langfahrt", text: $draft.title)
+                    LabeledTextField("Notiz", prompt: "optional", text: $draft.note, axis: .vertical)
+                }
+                if session != nil {
+                    FoilSection {
+                        Button("Session löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                            .foregroundStyle(Color.danger)
+                    }
                 }
                 if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
+            .keyboardDoneToolbar()
             .foilScreen()
             .navigationTitle(session == nil ? "Neue Session" : "Session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { if hasChanges { askDiscard = true } else { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) { Button("Sichern", action: save).disabled(!draft.problems.isEmpty) }
             }
             .onAppear {
                 guard !loaded else { return }
                 loaded = true
-                if let session { draft = SessionDraft(session) }
+                if let session {
+                    draft = SessionDraft(session)
+                    status = SessionStatus(rawValue: session.statusRaw) ?? .planned
+                }
                 customRate = draft.carbsPerHourOverride != nil
+                initial = (draft, status)
             }
+            .discardGuard(hasChanges, asking: $askDiscard) { dismiss() }
+            .alert("Session löschen?", isPresented: $confirmDelete) {
+                Button("Löschen", role: .destructive) { delete() }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { Text("Die Session wird gelöscht. Das lässt sich nicht rückgängig machen.") }
             .onChange(of: customRate) { _, on in
                 if !on { draft.carbsPerHourOverride = nil } else if draft.carbsPerHourOverride == nil {
                     draft.carbsPerHourOverride = DemandCalculator.carbsPerHour(type: draft.type, userRates: userRates)
@@ -220,8 +259,21 @@ struct SessionFormView: View {
 
     private func save() {
         do {
-            if let session { try service.update(session, with: draft) } else { try service.addSession(draft) }
+            if let session {
+                try service.update(session, with: draft)
+                if status != initial?.status { try service.setStatus(status, on: session) }
+            } else {
+                try service.addSession(draft)
+            }
             dismiss()
         } catch { errorText = "Das Eintragen hat nicht geklappt. Bitte prüfe Dauer und Wert." }
+    }
+
+    private func delete() {
+        guard let session else { return }
+        do {
+            try service.delete(session)
+            dismiss()
+        } catch { errorText = "Löschen hat nicht geklappt." }
     }
 }

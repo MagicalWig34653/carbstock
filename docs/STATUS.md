@@ -1,6 +1,8 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 24.12.2026
+**Stand:** 25.12.2026
+
+**HIG-Befunde (25.12.):** Produkt und Charge bearbeitbar, Rückfrage vor Verwerfen, Löschen und Zusammenführen, Aktionen auch ohne Wischen, dauerhafte Feldbeschriftungen, tippbare Buchungsmengen. Entscheidungen in `docs/entscheidungen.md`, E2E in `AppUITests/HigFixesUITests.swift`.
 
 **App-Symbol (24.12., Karte C704E22F):** neues Symbol (hell, dunkel, getönt), TestFlight-Build 6 intern, in App Store Connect VALID, „Was testen“ gesetzt, keine externe Prüfung eingereicht. Am Gerät ungeprüft.
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.

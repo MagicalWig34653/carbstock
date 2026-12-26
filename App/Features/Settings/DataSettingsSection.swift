@@ -55,7 +55,24 @@ struct DataSettingsSection: View {
             Button("Sicherung exportieren", systemImage: "square.and.arrow.up") {
                 do { exportFile = BackupFile(data: try service.exportData()); exporting = true } catch { message = "Der Export hat nicht geklappt." }
             }
+                // Each presentation sits on one row: on a section it is attached to every row and may not open.
+                .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: "CarbStock-Sicherung") { result in
+                    if case .failure = result { message = "Die Sicherung konnte nicht gespeichert werden." }
+                }
             Button("Sicherung importieren", systemImage: "square.and.arrow.down") { importing = true }
+                .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+                    guard case .success(let url) = result else { return }
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    guard let data = try? Data(contentsOf: url) else { message = "Die Datei konnte nicht gelesen werden."; return }
+                    do {
+                        let r = try service.importBackup(data)
+                        message = CountText.importSummary(r)
+                    } catch let f as BackupService.Failure { message = f.message } catch { message = "Der Import hat nicht geklappt." }
+                }
+                .alert("Hinweis", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: { Text(message ?? "") }
             NavigationLink { DuplicateProductsView() } label: { Label("Doppelte Produkte", systemImage: "square.on.square") }
         } header: { SectionTitle("Daten") } footer: {
             Text("Die Sicherung ist eine JSON-Datei mit Vorrat, Buchungen, Einkaufsliste, Einkaufsverlauf, Sessions, Wochenvorlage und Packlisten. Ein Import fügt nur hinzu, was fehlt.")
@@ -64,33 +81,17 @@ struct DataSettingsSection: View {
         FoilSection {
             Button("Alle Daten löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 .foregroundStyle(Color.danger)
+                .confirmationDialog("Wirklich alle Daten löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Alle Daten löschen", role: .destructive) {
+                        do { try service.deleteAllData(); message = "Alle Daten wurden gelöscht." } catch { message = "Das Löschen hat nicht geklappt." }
+                    }
+                    Button("Abbrechen", role: .cancel) {}
+                } message: {
+                    Text("Exportiere vorher eine Sicherung, wenn du die Daten behalten willst.")
+                }
         } footer: {
-            Text("Löscht Vorrat, Buchungen und Trainingsdaten auf diesem Gerät und in deiner iCloud. Das lässt sich nicht rückgängig machen.")
+            Text("Löscht Vorrat, Buchungen, Einkaufsliste und Trainingsdaten auf diesem Gerät und in deiner iCloud. Das lässt sich nicht rückgängig machen.")
         }
-        .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: "CarbStock-Sicherung") { result in
-            if case .failure = result { message = "Die Sicherung konnte nicht gespeichert werden." }
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            guard case .success(let url) = result else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url) else { message = "Die Datei konnte nicht gelesen werden."; return }
-            do {
-                let r = try service.importBackup(data)
-                message = CountText.importSummary(r)
-            } catch let f as BackupService.Failure { message = f.message } catch { message = "Der Import hat nicht geklappt." }
-        }
-        .confirmationDialog("Wirklich alle Daten löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Alle Daten löschen", role: .destructive) {
-                do { try service.deleteAllData(); message = "Alle Daten wurden gelöscht." } catch { message = "Das Löschen hat nicht geklappt." }
-            }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Exportiere vorher eine Sicherung, wenn du die Daten behalten willst.")
-        }
-        .alert("Hinweis", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(message ?? "") }
     }
 }
 
@@ -99,6 +100,7 @@ struct DuplicateProductsView: View {
     @Environment(\.modelContext) private var context
     @Query private var products: [Product]
     @State private var errorText: String?
+    @State private var pending: UUID?
 
     var body: some View {
         let service = BackupService(context: context)
@@ -108,13 +110,24 @@ struct DuplicateProductsView: View {
                 ContentUnavailableView { FoilEmptyLabel("Keine Doppelten") } description: { Text("Produkte mit gleichem Namen und gleicher Marke erscheinen hier.").font(.foil(.subheadline)) }
             }
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
-                FoilSection(group.first?.name ?? "") {
+                FoilSection([group.first?.displayName, group.first?.brand].compactMap { $0 }.joined(separator: ", ")) {
                     ForEach(group.dropFirst()) { source in
                         let target = group[0]
                         Button {
-                            do { try service.merge(source, into: target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
+                            pending = source.id
                         } label: {
-                            Label("In „\(target.displayName)“ (\(Self.detail(target))) zusammenführen", systemImage: "arrow.triangle.merge")
+                            Label("\(detail(target)) + \(detail(source)) zusammenführen", systemImage: "arrow.triangle.merge")
+                        }
+                        // On the row, so that the popover points at the pair that was tapped.
+                        .confirmationDialog("Produkte zusammenführen?",
+                                            isPresented: Binding(get: { pending == source.id }, set: { if !$0 { pending = nil } }),
+                                            titleVisibility: .visible) {
+                            Button("Zusammenführen") {
+                                do { try service.merge(source, into: target) } catch { errorText = (error as? BackupService.Failure)?.message ?? "Das hat nicht geklappt." }
+                            }
+                            Button("Abbrechen", role: .cancel) {}
+                        } message: {
+                            Text("Aus den beiden Einträgen „\(target.displayName)“ wird einer: Der Bestand wird addiert, der zweite Eintrag kommt ins Archiv. Das lässt sich nicht rückgängig machen.")
                         }
                     }
                 }
@@ -127,8 +140,7 @@ struct DuplicateProductsView: View {
         } message: { Text(errorText ?? "") }
     }
 
-    private static func detail(_ p: Product) -> String {
-        let parts: [String?] = [p.brand, p.flavor, p.hasCaffeine ? "mit Koffein" : nil, p.hasLactate ? "mit Laktat" : nil, p.category.title]
-        return parts.compactMap { $0 }.joined(separator: ", ")
+    private func detail(_ p: Product) -> String {
+        "\(Fmt.quantity(InventoryService(context: context).stock(of: p), unit: p.baseUnit)) (\(p.category.title))"
     }
 }

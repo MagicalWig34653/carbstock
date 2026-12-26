@@ -255,9 +255,12 @@ import Testing
     @Test func setFlavorTrimsClearsAndKeepsStock() throws {
         let p = try gel()
         let before = service.stock(of: p)
-        try service.setFlavor("  Zitrone ", on: p)
+        var d = ProductDraft(p)
+        d.flavor = "  Zitrone "
+        try service.update(p, with: d)
         #expect(p.flavor == "Zitrone" && p.displayName.hasSuffix(" · Zitrone") && service.stock(of: p) == before)
-        try service.setFlavor("   ", on: p)
+        d.flavor = "   "
+        try service.update(p, with: d)
         #expect(p.flavor == nil && p.displayName == p.name)
     }
 
@@ -266,11 +269,17 @@ import Testing
         let p = try gel()
         let before = service.stock(of: p)
         #expect(!p.hasCaffeine && !p.hasLactate)
-        try service.setAdditives(caffeine: true, lactate: false, on: p)
+        func setAdditives(caffeine: Bool, lactate: Bool) throws {
+            var d = ProductDraft(p)
+            d.hasCaffeine = caffeine
+            d.hasLactate = lactate
+            try service.update(p, with: d)
+        }
+        try setAdditives(caffeine: true, lactate: false)
         #expect(p.hasCaffeine && !p.hasLactate && p.displayName.hasSuffix(" · mit Koffein") && service.stock(of: p) == before)
-        try service.setAdditives(caffeine: true, lactate: true, on: p)
+        try setAdditives(caffeine: true, lactate: true)
         #expect(p.displayName.hasSuffix(" · mit Koffein · mit Laktat"))
-        try service.setAdditives(caffeine: false, lactate: false, on: p)
+        try setAdditives(caffeine: false, lactate: false)
         #expect(p.displayName == p.name)
     }
 

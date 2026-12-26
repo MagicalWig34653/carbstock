@@ -11,6 +11,8 @@ final class InventoryService {
         case quantityNotPositive
         case wrongMovementType
         case noBatch
+        /// The unit can only change while nothing has been booked (bookings are counted in it).
+        case unitLocked
         /// Not enough usable (not expired, not archived) stock; `shortfall` base units could not be served.
         case insufficientStock(shortfall: Int)
     }
@@ -104,6 +106,44 @@ final class InventoryService {
                                      idempotencyKey: IdempotencyKey.purchase(batchID: batch.id)))
         product.updatedAt = now()
         return batch
+    }
+
+    // MARK: Editing
+
+    /// Master data of an existing product. Quantity and batch fields of the draft are ignored; bookings stay untouched.
+    func update(_ product: Product, with draft: ProductDraft) throws {
+        let problems = draft.problems
+        guard problems.isEmpty else { throw Failure.invalid(problems) }
+        guard draft.baseUnit == product.baseUnit || !hasBookings(product) else { throw Failure.unitLocked }
+        let barcode = try Self.normalisedBarcode(draft.barcode)
+        let brand = draft.brand.trimmingCharacters(in: .whitespaces)
+        product.name = draft.name.trimmingCharacters(in: .whitespaces)
+        product.brand = brand.isEmpty ? nil : brand
+        product.flavor = Flavor.normalised(draft.flavor)
+        product.categoryRaw = draft.category.rawValue
+        product.baseUnitRaw = draft.baseUnit.rawValue
+        product.portionAmount = draft.effectivePortion
+        product.carbsPerPortionG = draft.carbsPerPortionG
+        product.glucoseFructoseRatio = draft.glucoseFructoseRatio
+        product.hasCaffeine = draft.category == .gel && draft.hasCaffeine
+        product.hasLactate = draft.category == .gel && draft.hasLactate
+        product.barcode = barcode
+        product.updatedAt = now()
+        try context.save()
+    }
+
+    /// Price, best-before, purchase day and source of a batch. The quantity comes from bookings and is not editable.
+    func updateBatch(_ batch: Batch, totalPriceCents: Int?, expiry: CalendarDay?, purchaseDay: CalendarDay,
+                     source: String) throws {
+        if let totalPriceCents, totalPriceCents < 0 { throw Failure.invalid([.priceNegative]) }
+        let trimmed = source.trimmingCharacters(in: .whitespaces)
+        batch.totalPriceCents = totalPriceCents
+        batch.expiryDay = expiry?.isoString
+        batch.purchaseDay = purchaseDay.isoString
+        batch.source = trimmed.isEmpty ? nil : trimmed
+        batch.updatedAt = now()
+        batch.product?.updatedAt = now()
+        try context.save()
     }
 
     // MARK: Booking
@@ -301,24 +341,9 @@ final class InventoryService {
         batch.updatedAt = now()
         try context.save()
     }
-
-    /// Geschmack eines vorhandenen Produkts setzen oder entfernen (leer = kein Geschmack).
-    func setFlavor(_ flavor: String, on product: Product) throws {
-        product.flavor = Flavor.normalised(flavor)
-        product.updatedAt = now()
-        try context.save()
-    }
 }
 
 extension InventoryService {
-    /// Koffein- und Laktatzusatz eines vorhandenen Produkts setzen (Ja/Nein, keine Mengen).
-    func setAdditives(caffeine: Bool, lactate: Bool, on product: Product) throws {
-        product.hasCaffeine = caffeine
-        product.hasLactate = lactate
-        product.updatedAt = now()
-        try context.save()
-    }
-
     /// Merkt den eigenen Katalog-Beitrag am Produkt, damit das Detail ihn später zeigt (Spec 4.8).
     func recordCatalogContribution(_ record: CatalogContribution, on product: Product) throws {
         product.catalogContributedAt = record.date

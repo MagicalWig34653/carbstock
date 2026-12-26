@@ -124,6 +124,26 @@ import Testing
         #expect(backup.document().products.isEmpty)
     }
 
+    // AC-D3 on a store on disk: the in-memory test above did not see that a batch delete fails there.
+    @Test func deleteAllWorksOnDisk() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let schema = Schema(Stores.inventoryTypes + Stores.trainingTypes + Stores.importTypes)
+        let configuration = ModelConfiguration(schema: schema, url: folder.appending(path: "test.store"), cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        retainedContainers.append(container)
+        let context = container.mainContext
+        let d = day
+        let backup = BackupService(context: context)
+        try seed(InventoryService(context: context, today: { d }), TrainingService(context: context, today: { d }))
+        try backup.deleteAllData()
+        #expect(try context.fetch(FetchDescriptor<Product>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<Batch>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<StockMovement>()).isEmpty)
+        #expect(try context.fetch(FetchDescriptor<TrainingSession>()).isEmpty)
+    }
+
     // Geschmacksrichtungen: Export, Import, Doppelerkennung
     @Test func flavorSurvivesExportImportAndOldBackupsStillImport() throws {
         let (_, inv, _, backup) = make()

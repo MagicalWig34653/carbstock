@@ -8,8 +8,6 @@ import VisionKit
 struct BarcodeScanView: View {
     /// Beschriftung des Knopfs unter der Handeingabe.
     var submitLabel = "Suchen"
-    /// Nur beim vorhandenen Produkt: den gespeicherten Code entfernen.
-    var onRemove: (() -> Void)?
     let onCode: (Barcode) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -26,7 +24,7 @@ struct BarcodeScanView: View {
             Form {
                 FoilSection { camera }
                 FoilSection("Nummer von Hand") {
-                    TextField("EAN, UPC oder GTIN", text: $typed).seamField()
+                    LabeledTextField("Nummer", prompt: "EAN, UPC oder GTIN", text: $typed)
                         .keyboardType(.numberPad)
                         .accessibilityIdentifier("barcodeInput")
                         .onChange(of: typed) { problem = nil }
@@ -35,15 +33,6 @@ struct BarcodeScanView: View {
                     }
                     Button(submitLabel) { submit() }
                         .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                if let onRemove {
-                    FoilSection {
-                        Button("Barcode entfernen", systemImage: "trash", role: .destructive) {
-                            onRemove()
-                            dismiss()
-                        }
-                        .foregroundStyle(Color.danger)
-                    }
                 }
             }
             .keyboardDoneToolbar()

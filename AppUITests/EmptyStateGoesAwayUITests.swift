@@ -54,7 +54,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
 
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5), "Produktformular öffnet nicht")
-        try type("UI-Testgel", into: app.textFields["Name (Pflicht)"], app: app)
+        try type("UI-Testgel", into: app.textFields["Name"], app: app)
         try type("25", into: app.textFields["z. B. 25"], app: app)
         shot(app, "01-bestand-2-waehrend", dark: dark)
         app.buttons["Sichern"].tap()
@@ -86,10 +86,10 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 10))
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
-        try type("UI-Testgel", into: app.textFields["Name (Pflicht)"], app: app)
+        try type("UI-Testgel", into: app.textFields["Name"], app: app)
         try type("25", into: app.textFields["z. B. 25"], app: app)
         // Mit Menge entsteht eine Buchung: „Archivieren“ legt das Produkt dann ins Archiv, statt es zu löschen.
-        try type("3", into: app.textFields["optional"].firstMatch, app: app)
+        try type("3", into: app.textFields["Menge (Stück)"], app: app)
         app.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["UI-Testgel"].waitForExistence(timeout: 5))
         app.staticTexts["UI-Testgel"].tap()
@@ -143,6 +143,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Training: Sessionzeile fehlt")
         row.swipeLeft()
         app.buttons["Löschen"].tap()
+        app.alerts["Session löschen?"].buttons["Löschen"].tap()
         XCTAssertTrue(app.staticTexts["Noch keine Sessions"].waitForExistence(timeout: 5), "Training: Leerzustand kommt nach dem Löschen nicht zurück")
         shot(app, "05-training-4-geloescht", dark: dark)
     }
@@ -175,6 +176,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Training: Sessionzeile fehlt")
         row.swipeLeft()
         app.buttons["Löschen"].tap()
+        app.alerts["Session löschen?"].buttons["Löschen"].tap()
         XCTAssertTrue(app.staticTexts["Noch keine Sessions"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Bedarf"].tap()
         XCTAssertTrue(app.staticTexts["Bedarf unbekannt"].waitForExistence(timeout: 5), "Bedarf: Leerzustand kommt nach dem Löschen nicht zurück")

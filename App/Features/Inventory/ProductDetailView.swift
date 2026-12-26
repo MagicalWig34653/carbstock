@@ -14,9 +14,8 @@ struct ProductDetailView: View {
     @State private var bookingBatch: Batch?
     @State private var confirmArchive = false
     @State private var errorText: String?
-    @State private var editingFlavor = false
-    @State private var flavorText = ""
-    @State private var editingBarcode = false
+    @State private var editing = false
+    @State private var editingBatch: Batch?
 
     private var service: InventoryService { InventoryService(context: context) }
     private var today: CalendarDay { Fmt.today() }
@@ -36,35 +35,17 @@ struct ProductDetailView: View {
                 }
                 LabeledContent(product.baseUnit == .gram ? "Carbs je Portion (\(Fmt.grams(product.portionAmount)))" : "Carbs je Stück",
                                value: Fmt.grams(product.carbsPerPortionG))
-                Button {
-                    flavorText = product.flavor ?? ""
-                    editingFlavor = true
-                } label: {
-                    LabeledContent("Geschmack") {
-                        Text(product.flavor ?? "Keiner").foregroundStyle(product.flavor == nil ? Color.muted : Color.ink)
-                    }
-                    .contentShape(Rectangle()) // ganze Zeile tippbar, nicht nur der Text
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Geschmack ändern")
-                Button { editingBarcode = true } label: {
-                    LabeledContent("Barcode") {
-                        Text(product.barcode ?? "Keiner").foregroundStyle(product.barcode == nil ? Color.muted : Color.ink)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Barcode scannen oder eingeben")
+                LabeledContent("Geschmack", value: product.flavor ?? "Keiner")
+                LabeledContent("Barcode", value: product.barcode ?? "Keiner")
+                    .accessibilityElement(children: .combine)
                 let others = service.barcodeOwners(product.barcode ?? "", except: product)
                 if !others.isEmpty {
                     HintLabel("Barcode auch bei \(ProductBarcodeSection.list(others.map(\.displayName)))",
                               systemImage: "square.on.square")
                 }
                 if product.category == .gel {
-                    Toggle("Mit Koffein", isOn: Binding(get: { product.hasCaffeine },
-                        set: { v in run { try service.setAdditives(caffeine: v, lactate: product.hasLactate, on: product) } }))
-                    Toggle("Mit Laktat", isOn: Binding(get: { product.hasLactate },
-                        set: { v in run { try service.setAdditives(caffeine: product.hasCaffeine, lactate: v, on: product) } }))
+                    LabeledContent("Koffein", value: product.hasCaffeine ? "Ja" : "Nein")
+                    LabeledContent("Laktat", value: product.hasLactate ? "Ja" : "Nein")
                 }
                 if let r = product.glucoseFructoseRatio {
                     LabeledContent("Glukose : Fruktose", value: "1 : \(r.formatted())")
@@ -84,7 +65,9 @@ struct ProductDetailView: View {
                 ForEach(batches) { batch in
                     BatchRow(batch: batch, product: product, stock: ledger.quantity(ofBatch: batch.id), today: today,
                              onTap: { bookingBatch = batch },
-                             onCorrect: { run { try service.correctNegative(batch) } })
+                             onCorrect: { run { try service.correctNegative(batch) } },
+                             onEdit: { editingBatch = batch },
+                             onArchive: { run { try service.setArchived(!batch.isArchived, batch: batch) } })
                         .swipeActions {
                             Button(batch.isArchived ? "Wiederherstellen" : "Archivieren",
                                    systemImage: batch.isArchived ? "arrow.uturn.backward" : "archivebox") {
@@ -110,18 +93,11 @@ struct ProductDetailView: View {
         .foilScreen()
         .navigationTitle(product.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .alert("Geschmack", isPresented: $editingFlavor) {
-            TextField("z. B. Zitrone", text: $flavorText).seamField()
-            Button("Sichern") { run { try service.setFlavor(flavorText, on: product) } }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { Text("Leer lassen, wenn das Produkt keinen Geschmack hat.") }
-        .sheet(isPresented: $editingBarcode) {
-            BarcodeScanView(submitLabel: "Übernehmen",
-                            onRemove: product.barcode == nil ? nil : { run { try self.service.setBarcode("", on: product) } }) { code in
-                run { try self.service.setBarcode(code.digits, on: product) }
-                editingBarcode = false
-            }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { Button("Bearbeiten") { editing = true } }
         }
+        .sheet(isPresented: $editing) { ProductFormView(editing: product) }
+        .sheet(item: $editingBatch) { AddBatchView(product: product, editing: $0) }
         .sheet(isPresented: $addingBatch) { AddBatchView(product: product) }
         .sheet(item: $bookingBatch) { BookingSheet(batch: $0, product: product) }
         .confirmationDialog(booked ? "Produkt archivieren?" : "Produkt endgültig löschen?",
@@ -193,11 +169,14 @@ private struct BatchRow: View {
     let today: CalendarDay
     let onTap: () -> Void
     let onCorrect: () -> Void
+    let onEdit: () -> Void
+    let onArchive: () -> Void
 
     var body: some View {
         let status = ExpiryBadge.of(batch.expiryDay.flatMap(CalendarDay.init(isoString:)), today: today)
         let per100 = batch.info.flatMap { PriceMetrics.pricePer100gCarbs(batch: $0, product: product.info) }
         VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 8) {
             Button(action: onTap) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -220,6 +199,18 @@ private struct BatchRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Öffnet die Buchung für diese Charge")
+            // The same actions without swiping.
+            Menu {
+                Button("Charge bearbeiten", systemImage: "pencil", action: onEdit)
+                Button(batch.isArchived ? "Charge wiederherstellen" : "Charge archivieren",
+                       systemImage: batch.isArchived ? "arrow.uturn.backward" : "archivebox", action: onArchive)
+            } label: {
+                Image(systemName: "ellipsis.circle").foregroundStyle(Color.ink)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Aktionen für Charge")
+            .accessibilityIdentifier("batchActions")
+            }
             if stock < 0 {
                 Label("Bestand \(stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Color.danger).font(.foil(.subheadline))
@@ -230,38 +221,62 @@ private struct BatchRow: View {
     }
 }
 
+/// "Neue Charge", or "Charge ändern" with everything but the quantity (that only changes by booking).
 struct AddBatchView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     let product: Product
-    @State private var input = BatchInput()
+    let editing: Batch?
+    @State private var input: BatchInput
+    @State private var initial: BatchInput
     @State private var failed = false
+    @State private var askDiscard = false
+
+    init(product: Product, editing: Batch? = nil) {
+        self.product = product
+        self.editing = editing
+        let start = editing.map(BatchInput.init) ?? BatchInput()
+        _input = State(initialValue: start)
+        _initial = State(initialValue: start)
+    }
+
+    private var hasChanges: Bool { input != initial }
 
     var body: some View {
         NavigationStack {
             Form {
-                BatchFieldsSection(input: $input, unit: product.baseUnit)
+                BatchFieldsSection(input: $input, unit: product.baseUnit, showsQuantity: editing == nil)
                 if failed { Text("Die Charge konnte nicht gesichert werden.").foregroundStyle(Color.danger) }
             }
             .keyboardDoneToolbar()
             .foilScreen()
-            .navigationTitle("Neue Charge")
+            // "Charge bearbeiten" is cut off between the two buttons.
+            .navigationTitle(editing == nil ? "Neue Charge" : "Charge ändern")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { if hasChanges { askDiscard = true } else { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern") {
-                        do {
-                            try InventoryService(context: context).addBatch(
-                                to: product, quantity: input.quantity ?? 0, totalPriceCents: input.priceCents,
-                                purchaseDay: input.purchaseDay, expiry: input.expiryDay, source: input.source)
-                            dismiss()
-                        } catch { failed = true }
-                    }
-                    .disabled((input.quantity ?? 0) <= 0)
+                    Button("Sichern") { save() }.disabled(editing == nil && (input.quantity ?? 0) <= 0)
                 }
             }
+            .discardGuard(hasChanges, asking: $askDiscard) { dismiss() }
         }
+    }
+
+    private func save() {
+        let service = InventoryService(context: context)
+        do {
+            if let editing {
+                try service.updateBatch(editing, totalPriceCents: input.priceCents, expiry: input.expiryDay,
+                                        purchaseDay: input.purchaseDay, source: input.source)
+            } else {
+                try service.addBatch(to: product, quantity: input.quantity ?? 0, totalPriceCents: input.priceCents,
+                                     purchaseDay: input.purchaseDay, expiry: input.expiryDay, source: input.source)
+            }
+            dismiss()
+        } catch { failed = true }
     }
 }
 
@@ -286,24 +301,25 @@ struct BookingSheet: View {
     let batch: Batch
     let product: Product
     @State private var kind: Kind = .consume
-    @State private var quantity = 1
+    @State private var quantity: Int? = 1
     @State private var failed = false
+    @State private var askDiscard = false
+
+    private var amount: Int { quantity ?? 0 }
+    private var hasInput: Bool { quantity != 1 || kind != .consume }
 
     private var isOutflow: Bool { kind == .consume || kind == .discard || kind == .adjustDown }
 
     var body: some View {
         let available = max(0, InventoryService(context: context).stock(of: batch))
-        let tooMuch = isOutflow && quantity > available
+        let tooMuch = isOutflow && amount > available
         NavigationStack {
             Form {
                 FoilSection {
                     Picker("Art", selection: $kind) {
                         ForEach(Kind.allCases) { Text($0.title).tag($0) }
                     }
-                    Stepper(value: $quantity, in: 1...100_000) {
-                        Text("Menge: \(Fmt.quantity(quantity, unit: product.baseUnit))")
-                    }.foilControl()
-                    .lockedMinus(quantity == 1)
+                    QuantityRow(quantity: $quantity, range: 1...100_000, unit: product.baseUnit)
                     if tooMuch {
                         HintLabel("In dieser Charge sind nur \(Fmt.quantity(available, unit: product.baseUnit)).",
                                   systemImage: "exclamationmark.circle")
@@ -316,9 +332,13 @@ struct BookingSheet: View {
             .navigationTitle("Buchen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Buchen") { book() }.disabled(tooMuch) }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { if hasInput { askDiscard = true } else { dismiss() } }
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Buchen") { book() }.disabled(tooMuch || amount < 1) }
             }
+            .keyboardDoneToolbar()
+            .discardGuard(hasInput, asking: $askDiscard) { dismiss() }
         }
         .presentationDetents([.medium])
     }
@@ -327,11 +347,11 @@ struct BookingSheet: View {
         let service = InventoryService(context: context)
         do {
             switch kind {
-            case .consume: try service.book(.consume, quantity: quantity, on: batch)
-            case .discard: try service.book(.discard, quantity: quantity, on: batch)
-            case .inflow: try service.book(.return, quantity: quantity, on: batch)
-            case .adjustDown: try service.adjust(by: -quantity, on: batch)
-            case .adjustUp: try service.adjust(by: quantity, on: batch)
+            case .consume: try service.book(.consume, quantity: amount, on: batch)
+            case .discard: try service.book(.discard, quantity: amount, on: batch)
+            case .inflow: try service.book(.return, quantity: amount, on: batch)
+            case .adjustDown: try service.adjust(by: -amount, on: batch)
+            case .adjustUp: try service.adjust(by: amount, on: batch)
             }
             dismiss()
         } catch { failed = true }
