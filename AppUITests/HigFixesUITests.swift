@@ -123,13 +123,13 @@ final class HigFixesUITests: XCTestCase {
 
         tap(firstBatchMenu())
         tap(app.buttons["Charge bearbeiten"])
-        appears(app.navigationBars["Charge bearbeiten"])
+        appears(app.navigationBars["Charge ändern"])
         XCTAssertFalse(app.textFields["Menge (Stück)"].exists, "The booked quantity must not be editable")
         type("9,99", into: app.textFields["Gesamtpreis (€)"], replacing: true)
         closeKeyboard()
         shot("b1-edit-batch")
-        app.navigationBars["Charge bearbeiten"].buttons["Sichern"].tap()
-        gone(app.navigationBars["Charge bearbeiten"])
+        app.navigationBars["Charge ändern"].buttons["Sichern"].tap()
+        gone(app.navigationBars["Charge ändern"])
         tap(firstBatchMenu())
         tap(app.buttons["Charge bearbeiten"])
         XCTAssertEqual(app.textFields["Gesamtpreis (€)"].value as? String, "9,99")
@@ -354,6 +354,7 @@ final class HigFixesUITests: XCTestCase {
         app.buttons["Packliste löschen"].tap()
         let refusal = app.alerts["Aktion nicht möglich"]
         appears(refusal)
+        shot("h3-packlist-refusal")
         XCTAssertFalse(app.alerts["Packliste löschen?"].exists)
         refusal.buttons["OK"].tap()
         let putBack = app.buttons["Rest zurücklegen"].firstMatch

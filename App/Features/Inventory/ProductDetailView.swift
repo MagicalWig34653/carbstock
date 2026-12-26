@@ -221,7 +221,7 @@ private struct BatchRow: View {
     }
 }
 
-/// "Neue Charge", or "Charge bearbeiten" with everything but the quantity (that only changes by booking).
+/// "Neue Charge", or "Charge ändern" with everything but the quantity (that only changes by booking).
 struct AddBatchView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -250,7 +250,8 @@ struct AddBatchView: View {
             }
             .keyboardDoneToolbar()
             .foilScreen()
-            .navigationTitle(editing == nil ? "Neue Charge" : "Charge bearbeiten")
+            // "Charge bearbeiten" is cut off between the two buttons.
+            .navigationTitle(editing == nil ? "Neue Charge" : "Charge ändern")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
