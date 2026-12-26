@@ -166,6 +166,23 @@ final class HigFixesUITests: XCTestCase {
         gone(merge)
     }
 
+    func testDeleteAllDataAsksFirst() {
+        app.buttons["Einstellungen"].tap()
+        tap(app.buttons["Alle Daten löschen"])
+        let question = app.staticTexts["Wirklich alle Daten löschen?"]
+        appears(question, "Deleting everything does not ask")
+        shot("h3-delete-all")
+        // A tap outside (or "Abbrechen", where the system shows it) keeps the data.
+        if app.buttons["Abbrechen"].exists {
+            app.buttons["Abbrechen"].tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
+        }
+        gone(question)
+        app.buttons["Fertig"].tap()
+        appears(app.staticTexts["Energy Gel 100"].firstMatch, "Cancelling deleted the data")
+    }
+
     // MARK: H-1
 
     func testProductAndBatchSheetsAsk() {
