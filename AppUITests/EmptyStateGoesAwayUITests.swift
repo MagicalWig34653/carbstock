@@ -89,7 +89,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         try type("UI-Testgel", into: app.textFields["Name"], app: app)
         try type("25", into: app.textFields["z. B. 25"], app: app)
         // Mit Menge entsteht eine Buchung: „Archivieren“ legt das Produkt dann ins Archiv, statt es zu löschen.
-        try type("3", into: app.textFields["optional"].firstMatch, app: app)
+        try type("3", into: app.textFields["Menge (Stück)"], app: app)
         app.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["UI-Testgel"].waitForExistence(timeout: 5))
         app.staticTexts["UI-Testgel"].tap()

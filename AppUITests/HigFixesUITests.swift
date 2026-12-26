@@ -26,7 +26,7 @@ final class HigFixesUITests: XCTestCase {
     }
 
     private func appears(_ element: XCUIElement, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 8), "Missing: \(element) \(message)", file: file, line: line)
+        XCTAssertTrue(element.waitForExistence(timeout: 8), "Missing: \(element) \(message)\n\(app.debugDescription)", file: file, line: line)
     }
 
     private func gone(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
@@ -48,9 +48,12 @@ final class HigFixesUITests: XCTestCase {
     }
 
     private func type(_ value: String, into field: XCUIElement, replacing: Bool = false) {
+        // A field further down can sit under the keyboard of the one before.
+        closeKeyboard()
         reveal(field)
         appears(field)
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        // The very end of a right-aligned field, so that the cursor lands behind the old value.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -1, dy: 0)).tap()
         if replacing, let old = field.value as? String {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
         }
