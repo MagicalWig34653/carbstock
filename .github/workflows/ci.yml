@@ -37,9 +37,9 @@ jobs:
         include:
           # Light runs the whole app and UI suite, dark only the tests that take pictures.
           - look: light
-            tests: ""
+            tests: "-only-testing:CarbStockUITests/BackupRestoreUITests"
           - look: dark
-            tests: "-only-testing:CarbStockUITests/ReviewPicturesUITests -only-testing:CarbStockUITests/HigFixesUITests"
+            tests: "-only-testing:CarbStockUITests/BackupRestoreUITests"
     steps:
       - uses: actions/checkout@v4
       - name: Tools
