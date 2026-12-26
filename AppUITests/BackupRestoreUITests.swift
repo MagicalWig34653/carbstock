@@ -22,7 +22,11 @@ final class BackupRestoreUITests: XCTestCase {
 
     private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
         var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 8 { app.swipeUp(); swipes += 1 }
+        // Behind the floating tab bar an element counts as hittable, but the tap does not reach it.
+        while !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 100) && swipes < 8 {
+            app.swipeUp(velocity: .slow)
+            swipes += 1
+        }
     }
 
     private func type(_ app: XCUIApplication, in field: XCUIElement, _ value: String) {
