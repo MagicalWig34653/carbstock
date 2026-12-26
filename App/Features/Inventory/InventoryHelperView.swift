@@ -13,6 +13,20 @@ struct InventoryHelperView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var mode: Mode = .count
+    // Kept here, not in the two modes, so that switching "Zählen"/"Erstaufnahme" loses nothing.
+    @State private var intake = Intake()
+    @State private var count = Count()
+    @State private var askClose = false
+
+    private var hasBegunBatch: Bool { intake.quantity != nil || (intake.hasExpiry && intake.recorded.isEmpty) }
+    private var hasInput: Bool { !count.counts.isEmpty || hasBegunBatch }
+
+    /// Names only what would be lost.
+    private var closeMessage: String {
+        if count.counts.isEmpty { "Die angefangene Charge ist noch nicht gebucht." }
+        else if hasBegunBatch { "Gezählte Werte und eine angefangene Charge sind noch nicht gebucht." }
+        else { "Die gezählten Werte sind noch nicht gebucht." }
+    }
 
     var body: some View {
         NavigationStack {
@@ -23,41 +37,51 @@ struct InventoryHelperView: View {
                 .pickerStyle(.segmented)
                 .padding([.horizontal, .top])
                 switch mode {
-                case .intake: IntakeView()
-                case .count: CountView()
+                case .intake: IntakeView(input: $intake)
+                case .count: CountView(input: $count)
                 }
             }
             .keyboardDoneToolbar()
             .foilScreen()
             .navigationTitle("Inventur")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Schließen") { if hasInput { askClose = true } else { dismiss() } }
+                }
+            }
+            .discardGuard(hasInput, asking: $askClose, title: "Inventur schließen?",
+                          message: closeMessage) { dismiss() }
         }
     }
 }
 
 // MARK: Erstaufnahme
 
+private struct Intake {
+    var selected: UUID?
+    var quantity: Int?
+    var hasExpiry = false
+    var expiry = Calendar.current.date(byAdding: .month, value: 6, to: .now) ?? .now
+    var recorded: [String] = []
+}
+
 private struct IntakeView: View {
+    @Binding var input: Intake
     @Environment(\.modelContext) private var context
     @Query(sort: \Product.name) private var allProducts: [Product]
 
-    @State private var selected: UUID?
-    @State private var quantity: Int?
-    @State private var hasExpiry = false
-    @State private var expiry = Calendar.current.date(byAdding: .month, value: 6, to: .now) ?? .now
-    @State private var recorded: [String] = []
     @State private var showingNewProduct = false
     @State private var idsBeforeNew: Set<UUID> = []
     @State private var errorText: String?
 
     private var products: [Product] { allProducts.filter { !$0.isArchived } }
-    private var product: Product? { products.first { $0.id == selected } }
+    private var product: Product? { products.first { $0.id == input.selected } }
 
     var body: some View {
         Form {
             FoilSection {
-                Picker("Produkt", selection: $selected) {
+                Picker("Produkt", selection: $input.selected) {
                     Text("Wählen").tag(UUID?.none)
                     ForEach(products) { Text($0.displayName).tag(UUID?.some($0.id)) }
                 }
@@ -71,21 +95,22 @@ private struct IntakeView: View {
 
             if let product {
                 FoilSection("Charge") {
-                    LabeledContent(product.baseUnit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                        TextField("Pflicht", value: $quantity, format: .number).seamField()
+                    let label = product.baseUnit == .gram ? "Menge (g)" : "Menge (Stück)"
+                    LabeledContent(label) {
+                        NumberField(label, prompt: "Pflicht", value: $input.quantity)
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                     }
-                    Toggle("Mit MHD", isOn: $hasExpiry)
-                    if hasExpiry { DatePicker("MHD", selection: $expiry, displayedComponents: .date).foilControl() }
+                    Toggle("Mit MHD", isOn: $input.hasExpiry)
+                    if input.hasExpiry { DatePicker("MHD", selection: $input.expiry, displayedComponents: .date).foilControl() }
                     Button("Charge erfassen", systemImage: "checkmark") { record(product) }
-                        .disabled((quantity ?? 0) <= 0)
+                        .disabled((input.quantity ?? 0) <= 0)
                     if let errorText { Text(errorText).foregroundStyle(Color.danger).font(.foil(.footnote)) }
                 }
             }
 
-            if !recorded.isEmpty {
+            if !input.recorded.isEmpty {
                 FoilSection("Gerade erfasst") {
-                    ForEach(Array(recorded.enumerated()), id: \.offset) { _, line in Text(line) }
+                    ForEach(Array(input.recorded.enumerated()), id: \.offset) { _, line in Text(line) }
                 }
             }
         }
@@ -93,12 +118,13 @@ private struct IntakeView: View {
     }
 
     private func record(_ product: Product) {
-        let day = hasExpiry ? CalendarDay(expiry, in: .current) : nil
+        let day = input.hasExpiry ? CalendarDay(input.expiry, in: .current) : nil
+        let quantity = input.quantity ?? 0
         do {
-            try InventoryService(context: context).addBatch(to: product, quantity: quantity ?? 0, expiry: day)
-            recorded.insert("\(product.displayName): \(Fmt.quantity(quantity ?? 0, unit: product.baseUnit)) · "
+            try InventoryService(context: context).addBatch(to: product, quantity: quantity, expiry: day)
+            input.recorded.insert("\(product.displayName): \(Fmt.quantity(quantity, unit: product.baseUnit)) · "
                             + (day.map { "MHD \(Fmt.date($0))" } ?? "ohne MHD"), at: 0)
-            quantity = nil
+            input.quantity = nil
             errorText = nil
         } catch {
             errorText = "Das hat nicht geklappt. Bitte versuche es noch einmal."
@@ -106,7 +132,7 @@ private struct IntakeView: View {
     }
 
     private func selectNewProduct() {
-        if let new = allProducts.first(where: { !idsBeforeNew.contains($0.id) }) { selected = new.id }
+        if let new = allProducts.first(where: { !idsBeforeNew.contains($0.id) }) { input.selected = new.id }
     }
 }
 
@@ -118,13 +144,17 @@ private struct CountSummary {
     var notCounted: Int
 }
 
+private struct Count {
+    var counts: [UUID: Int] = [:]
+    var summary: CountSummary?
+}
+
 private struct CountView: View {
+    @Binding var input: Count
     @Environment(\.modelContext) private var context
     @Query(sort: \Product.name) private var allProducts: [Product]
 
-    @State private var counts: [UUID: Int] = [:]
     @State private var confirming = false
-    @State private var summary: CountSummary?
     @State private var errorText: String?
 
     private var service: InventoryService { InventoryService(context: context) }
@@ -133,9 +163,9 @@ private struct CountView: View {
     var body: some View {
         let ledger = service.ledger()
         let rows = products.map { ($0, service.stock(of: $0, ledger: ledger)) }
-        let differing = rows.filter { p, stock in counts[p.id].map { $0 != stock } ?? false }
+        let differing = rows.filter { p, stock in input.counts[p.id].map { $0 != stock } ?? false }
         Form {
-            if let summary {
+            if let summary = input.summary {
                 summarySection(summary)
             } else {
                 FoilSection {
@@ -167,7 +197,7 @@ private struct CountView: View {
     }
 
     private func binding(_ id: UUID) -> Binding<Int?> {
-        Binding(get: { counts[id] }, set: { counts[id] = $0 })
+        Binding(get: { input.counts[id] }, set: { input.counts[id] = $0 })
     }
 
     @ViewBuilder private func summarySection(_ s: CountSummary) -> some View {
@@ -180,7 +210,7 @@ private struct CountView: View {
             if s.notCounted > 0 { Text("\(s.notCounted) nicht gezählt").foregroundStyle(Color.muted) }
         }
         FoilSection {
-            Button("Weiter zählen", systemImage: "arrow.counterclockwise") { summary = nil }
+            Button("Weiter zählen", systemImage: "arrow.counterclockwise") { input.summary = nil }
         }
     }
 
@@ -189,7 +219,7 @@ private struct CountView: View {
         var unchanged = 0
         do {
             for (product, stock) in rows {
-                guard let counted = counts[product.id] else { continue }
+                guard let counted = input.counts[product.id] else { continue }
                 if counted == stock { unchanged += 1; continue }
                 let booked = try service.applyCount(counted, to: product)
                 if !booked.isEmpty { adjusted.append((product.displayName, counted - stock, product.baseUnit)) }
@@ -198,8 +228,8 @@ private struct CountView: View {
             errorText = "Das hat nicht geklappt. Bitte versuche es noch einmal."
             return
         }
-        summary = CountSummary(adjusted: adjusted, unchanged: unchanged, notCounted: rows.count - counts.count)
-        counts = [:]
+        input.summary = CountSummary(adjusted: adjusted, unchanged: unchanged, notCounted: rows.count - input.counts.count)
+        input.counts = [:]
         errorText = nil
     }
 }
@@ -217,10 +247,11 @@ private struct CountRow: View {
                 Text(product.displayName).font(.foil(.headline))
             }
             Text("Erwartet: \(Fmt.quantity(stock, unit: product.baseUnit))").font(.foil(.subheadline)).foregroundStyle(Color.muted)
-            HStack {
-                TextField("Gezählt", value: $counted, format: .number).seamField()
-                    .keyboardType(.numberPad)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Gezählt")
+                NumberField("Gezählt, \(product.displayName)", prompt: "Anzahl", value: $counted)
                     .accessibilityLabel("Gezählt, \(product.displayName)")
+                    .keyboardType(.numberPad)
                 if let counted {
                     Text(Self.differenceText(counted - stock)).font(.foil(.subheadline)).monospacedDigit()
                 }

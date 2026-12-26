@@ -10,6 +10,7 @@ struct WeeklyTemplateView: View {
 
     @State private var editing: TemplateTarget?
     @State private var errorText: String?
+    @State private var deleting: WeeklyTemplateRecord?
 
     private var service: TrainingService { TrainingService(context: context) }
 
@@ -32,7 +33,7 @@ struct WeeklyTemplateView: View {
                                 TemplateRow(entry: e, today: today, userRates: userRates)
                             }
                             .buttonStyle(.plain)
-                            .swipeActions { Button("Löschen", systemImage: "trash", role: .destructive) { delete(r) }.tint(Color.dangerFill) }
+                            .swipeActions { Button("Löschen", systemImage: "trash") { deleting = r }.tint(Color.dangerFill) }
                         }
                     }
                     Button("Eintrag hinzufügen", systemImage: "plus") { editing = TemplateTarget(record: nil, weekday: index) }
@@ -43,6 +44,9 @@ struct WeeklyTemplateView: View {
         .navigationTitle("Wochenvorlage")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $editing) { TemplateFormView(target: $0) }
+        .removalAlert($deleting, title: { _ in "Eintrag löschen?" }, button: { _ in "Löschen" },
+                      message: { "Der Eintrag für \(Weekday.name($0.weekdayIndex)) wird aus der Wochenvorlage gelöscht. Das lässt sich nicht rückgängig machen." },
+                      remove: delete)
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorText ?? "") }
@@ -106,8 +110,14 @@ struct TemplateFormView: View {
     @State private var customRate = false
     @State private var hasEnd = false
     @State private var errorText: String?
+    /// What the form showed when it opened; anything else is input that must not get lost.
+    @State private var initial: TemplateDraft?
+    @State private var askDiscard = false
+    @State private var confirmDelete = false
 
     private var service: TrainingService { TrainingService(context: context) }
+
+    private var hasChanges: Bool { initial.map { $0 != draft } ?? false }
 
     var body: some View {
         let userRates = service.userRates()
@@ -142,13 +152,21 @@ struct TemplateFormView: View {
                 if draft.problems.contains(.endBeforeStart) {
                     FoilSection { Text("Das Ende liegt vor dem Beginn.").foregroundStyle(Color.danger) }
                 }
+                if target.record != nil {
+                    FoilSection {
+                        Button("Eintrag löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                            .foregroundStyle(Color.danger)
+                    }
+                }
                 if let errorText { FoilSection { Text(errorText).foregroundStyle(Color.danger) } }
             }
             .foilScreen()
             .navigationTitle(target.record == nil ? "Neuer Eintrag" : "Eintrag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") { if hasChanges { askDiscard = true } else { dismiss() } }
+                }
                 ToolbarItem(placement: .confirmationAction) { Button("Sichern", action: save).disabled(!draft.problems.isEmpty) }
             }
             .onAppear {
@@ -158,7 +176,13 @@ struct TemplateFormView: View {
                 else { draft = TemplateDraft(weekdayIndex: target.weekday, validFrom: Fmt.today()) }
                 customRate = draft.carbsPerHourOverride != nil
                 hasEnd = draft.validUntil != nil
+                initial = draft
             }
+            .discardGuard(hasChanges, asking: $askDiscard) { dismiss() }
+            .alert("Eintrag löschen?", isPresented: $confirmDelete) {
+                Button("Löschen", role: .destructive) { delete() }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { Text("Der Eintrag wird aus der Wochenvorlage gelöscht. Das lässt sich nicht rückgängig machen.") }
             .onChange(of: customRate) { _, on in
                 if !on { draft.carbsPerHourOverride = nil } else if draft.carbsPerHourOverride == nil {
                     draft.carbsPerHourOverride = DemandCalculator.carbsPerHour(type: draft.type, userRates: userRates)
@@ -188,5 +212,13 @@ struct TemplateFormView: View {
             if let record = target.record { try service.update(record, with: draft) } else { try service.addTemplateEntry(draft) }
             dismiss()
         } catch { errorText = "Das Eintragen hat nicht geklappt. Bitte prüfe die Angaben." }
+    }
+
+    private func delete() {
+        guard let record = target.record else { return }
+        do {
+            try service.delete(record)
+            dismiss()
+        } catch { errorText = "Löschen hat nicht geklappt." }
     }
 }

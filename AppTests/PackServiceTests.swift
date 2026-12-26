@@ -164,8 +164,10 @@ import Testing
         try tv7Stock()
         let list = try pack.create(tv7Draft())
         try pack.setPacked(true, item: try item(list, .gel))
+        #expect(pack.deletionRefusal(list) == .hasPackedItems) // said before the UI asks to delete
         #expect(throws: PackService.Failure.hasPackedItems) { try pack.delete(list) }
         try pack.setPacked(false, item: try item(list, .gel))
+        #expect(pack.deletionRefusal(list) == nil)
         try pack.delete(list)
         #expect(pack.lists().isEmpty)
     }

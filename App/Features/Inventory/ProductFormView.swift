@@ -2,7 +2,8 @@ import CarbStockCore
 import SwiftData
 import SwiftUI
 
-/// "Produkt anlegen": product + first batch in one go (spec 4.1).
+/// "Produkt anlegen": product + first batch in one go (spec 4.1). "Produkt bearbeiten" is the same form without
+/// the batch; batches are edited on their row in the product.
 struct ProductFormView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -24,12 +25,36 @@ struct ProductFormView: View {
     /// Nach dem Sichern: Angebot, das neue Produkt zum gemeinsamen Katalog beizutragen.
     @State private var offered: Product?
     private let unknownBarcode: Bool
+    private let editing: Product?
+    /// What the form showed when it opened; anything else is input that must not get lost.
+    @State private var initial: ProductDraft?
+    @State private var askDiscard = false
 
     /// `barcode` kommt vorbelegt, wenn das Formular aus einem Scan geöffnet wird.
     init(barcode: String = "", unknownBarcode: Bool = false) {
         _barcode = State(initialValue: barcode)
         self.unknownBarcode = unknownBarcode
+        editing = nil
     }
+
+    init(editing product: Product) {
+        let d = ProductDraft(product)
+        _name = State(initialValue: d.name)
+        _brand = State(initialValue: d.brand)
+        _flavor = State(initialValue: d.flavor)
+        _hasCaffeine = State(initialValue: d.hasCaffeine)
+        _hasLactate = State(initialValue: d.hasLactate)
+        _category = State(initialValue: d.category)
+        _baseUnit = State(initialValue: d.baseUnit)
+        _portion = State(initialValue: d.baseUnit == .gram ? d.portionAmount : nil)
+        _carbs = State(initialValue: d.carbsPerPortionG)
+        _ratio = State(initialValue: d.glucoseFructoseRatio)
+        _barcode = State(initialValue: d.barcode)
+        unknownBarcode = false
+        editing = product
+    }
+
+    private var hasChanges: Bool { initial.map { $0 != draft } ?? false }
 
     private var draft: ProductDraft {
         var d = ProductDraft()
@@ -74,15 +99,16 @@ struct ProductFormView: View {
     }
 
     private var form: some View {
-        Form {
+        let unitLocked = editing.map { InventoryService(context: context).hasBookings($0) } ?? false
+        return Form {
             ProductBarcodeSection(
                 barcode: $barcode, unknownBarcode: unknownBarcode,
-                owners: InventoryService(context: context).barcodeOwners(barcode, except: nil).map(\.displayName),
+                owners: InventoryService(context: context).barcodeOwners(barcode, except: editing).map(\.displayName),
                 baseUnit: baseUnit, apply: apply)
             FoilSection("Produkt") {
-                TextField("Name (Pflicht)", text: $name).seamField(missing: name.isEmpty)
-                TextField("Marke (optional)", text: $brand).seamField()
-                TextField("Geschmack (optional)", text: $flavor).seamField()
+                LabeledTextField("Name", prompt: "Pflicht", text: $name, missing: name.isEmpty)
+                LabeledTextField("Marke", prompt: "optional", text: $brand)
+                LabeledTextField("Geschmack", prompt: "optional", text: $flavor)
                 Picker("Kategorie", selection: $category) {
                     ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -93,24 +119,30 @@ struct ProductFormView: View {
                 Picker("Basiseinheit", selection: $baseUnit) {
                     ForEach(BaseUnit.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                .disabled(unitLocked)
+                if unitLocked {
+                    Text("Die Basiseinheit steht fest, weil schon Mengen gebucht sind.")
+                        .font(.foil(.footnote)).foregroundStyle(Color.muted)
+                }
                 if baseUnit == .gram {
                     LabeledContent("Portionsgröße (g)") {
-                        TextField("z. B. 40", value: $portion, format: .number).seamField()
+                        NumberField("Portionsgröße (g)", prompt: "z. B. 40", value: $portion)
                             .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                     }
                 }
-                LabeledContent(baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)") {
-                    TextField("z. B. 25", value: $carbs, format: .number).seamField()
+                let carbsLabel = baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)"
+                LabeledContent(carbsLabel) {
+                    NumberField(carbsLabel, prompt: "z. B. 25", value: $carbs)
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
                 LabeledContent("Fruktose je 1 Glukose") {
-                    TextField("optional, z. B. 0,8", value: $ratio, format: .number).seamField()
+                    NumberField("Fruktose je 1 Glukose", prompt: "optional, z. B. 0,8", value: $ratio)
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
             }
-            BatchFieldsSection(input: $batch, unit: baseUnit, quantityRequired: false)
+            if editing == nil { BatchFieldsSection(input: $batch, unit: baseUnit, quantityRequired: false) }
             let problems = draft.problems
-            if !problems.isEmpty, hasInput {
+            if !problems.isEmpty, hasChanges {
                 FoilSection("Noch nötig") {
                     ForEach(problems, id: \.self) { Label($0.message, systemImage: "exclamationmark.circle") }
                 }
@@ -119,20 +151,22 @@ struct ProductFormView: View {
         }
         .keyboardDoneToolbar()
         .foilScreen()
-        .navigationTitle("Produkt anlegen")
+        .navigationTitle(editing == nil ? "Produkt anlegen" : "Produkt bearbeiten")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Als Symbol (iOS-Standard für Blätter), sonst bleibt für „Produkt anlegen“ zu wenig Platz und der Titel wird gekürzt.
             ToolbarItem(placement: .cancellationAction) {
-                Button("Abbrechen", systemImage: "xmark", role: .cancel) { dismiss() }.labelStyle(.iconOnly)
+                Button("Abbrechen", systemImage: "xmark", role: .cancel) {
+                    if hasChanges { askDiscard = true } else { dismiss() }
+                }.labelStyle(.iconOnly)
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Sichern") { save() }.disabled(!draft.problems.isEmpty || saving)
             }
         }
+        .onAppear { if initial == nil { initial = draft } }
+        .discardGuard(hasChanges, asking: $askDiscard) { dismiss() }
     }
-
-    private var hasInput: Bool { !name.isEmpty || !barcode.isEmpty || carbs != nil || batch.quantity != nil }
 
     /// Bestätigter Vorschlag: nur die Felder, zu denen der Eintrag etwas sagt.
     private func apply(_ fill: SuggestionFill) {
@@ -144,6 +178,10 @@ struct ProductFormView: View {
 
     private func save() {
         do {
+            if let editing {
+                try InventoryService(context: context).update(editing, with: draft)
+                return dismiss()
+            }
             let product = try InventoryService(context: context).createProduct(draft)
             guard product.barcode != nil, let submitter = CatalogAccess.submitter else { return dismiss() }
             saving = true

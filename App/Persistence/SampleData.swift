@@ -36,6 +36,14 @@ enum SampleData {
         }
         var s = SessionDraft(day: today.adding(days: 2)); s.type = .vo2; s.durationMinutes = 75; s.title = "Intervalle"
         _ = try? training.addSession(s)
+
+        // One imported ride (`-CarbStockSampleRide`), so "Fahrten" has something to show without Health.
+        if ProcessInfo.processInfo.arguments.contains("-CarbStockSampleRide") {
+            _ = try? ActivityService(context: context).store([
+                ExternalActivity(source: .health, externalID: "sample-ride", start: Date.now.addingTimeInterval(-86_400),
+                                 movingSeconds: 5400, elapsedSeconds: 5400, sport: .cycling, title: "Feierabendrunde")
+            ])
+        }
     }
 }
 #endif

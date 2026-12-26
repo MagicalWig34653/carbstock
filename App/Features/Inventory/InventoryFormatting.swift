@@ -90,6 +90,16 @@ struct BatchInput: Equatable {
     var purchase = Date.now
     var source = ""
 
+    init() {}
+
+    /// The stored values of a batch, to edit them (quantity stays empty: it comes from bookings).
+    init(_ batch: Batch) {
+        priceEuro = batch.totalPriceCents.map { Double($0) / 100 }
+        if let day = batch.expiryDay.flatMap(CalendarDay.init(isoString:)) { hasExpiry = true; expiry = Fmt.date(from: day) }
+        if let day = CalendarDay(isoString: batch.purchaseDay) { purchase = Fmt.date(from: day) }
+        source = batch.source ?? ""
+    }
+
     var priceCents: Int? { priceEuro.map { Int(($0 * 100).rounded()) } }
     var expiryDay: CalendarDay? { hasExpiry ? CalendarDay(expiry, in: .current) : nil }
     var purchaseDay: CalendarDay { CalendarDay(purchase, in: .current) }
@@ -99,21 +109,30 @@ struct BatchFieldsSection: View {
     @Binding var input: BatchInput
     let unit: BaseUnit
     var quantityRequired = true
+    /// Editing a batch: no quantity field, the quantity is booked.
+    var showsQuantity = true
+
+    private var title: String {
+        !showsQuantity ? "Kauf" : quantityRequired ? "Menge und Kauf" : "Erste Charge (optional)"
+    }
 
     var body: some View {
-        FoilSection(quantityRequired ? "Menge und Kauf" : "Erste Charge (optional)") {
-            LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                TextField(quantityRequired ? "Pflicht" : "optional", value: $input.quantity, format: .number).seamField()
-                    .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+        FoilSection(title) {
+            if showsQuantity {
+                let label = unit == .gram ? "Menge (g)" : "Menge (Stück)"
+                LabeledContent(label) {
+                    NumberField(label, prompt: quantityRequired ? "Pflicht" : "optional", value: $input.quantity)
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                }
             }
             LabeledContent("Gesamtpreis (€)") {
-                TextField("optional", value: $input.priceEuro, format: .number.precision(.fractionLength(0...2))).seamField()
+                NumberField("Gesamtpreis (€)", prompt: "optional", value: $input.priceEuro, fraction: 0...2)
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             Toggle("Mit MHD", isOn: $input.hasExpiry)
             if input.hasExpiry { DatePicker("MHD", selection: $input.expiry, displayedComponents: .date).foilControl() }
             DatePicker("Kaufdatum", selection: $input.purchase, displayedComponents: .date).foilControl()
-            TextField("Quelle (z. B. Shop, Aktion)", text: $input.source).seamField()
+            LabeledTextField("Quelle", prompt: "z. B. Shop, Aktion", text: $input.source)
         }
     }
 }

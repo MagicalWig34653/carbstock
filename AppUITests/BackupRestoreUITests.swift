@@ -58,8 +58,8 @@ final class BackupRestoreUITests: XCTestCase {
         app.buttons["Liste"].tap()
         app.buttons["Eintrag hinzufügen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Zur Einkaufsliste"].waitForExistence(timeout: 5))
-        type(app, in: app.textFields["Text (z. B. Gel Sorte X)"], entry)
-        type(app, in: app.textFields["Pflicht"], "3")
+        type(app, in: app.textFields["Text"], entry)
+        type(app, in: app.textFields["Menge (Stück)"], "3")
         closeKeyboard(app)
         app.navigationBars["Zur Einkaufsliste"].buttons["Hinzufügen"].tap()
         XCTAssertTrue(text(app, containing: entry).waitForExistence(timeout: 5))
@@ -67,8 +67,10 @@ final class BackupRestoreUITests: XCTestCase {
         app.buttons["Entscheiden"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Produkt'")).firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Energy Gel'")).firstMatch.tap()
-        type(app, in: app.textFields["Pflicht"], "20")
-        type(app, in: app.textFields.matching(NSPredicate(format: "placeholderValue == 'optional'")).element(boundBy: 0), "30")
+        type(app, in: app.textFields["Menge (Stück)"], "20")
+        // The keyboard would cover the price field below.
+        closeKeyboard(app)
+        type(app, in: app.textFields["Preis (€)"], "30")
         closeKeyboard(app)
         let save = app.buttons["Im Verlauf sichern"]
         scroll(app, to: save)
@@ -104,7 +106,7 @@ final class BackupRestoreUITests: XCTestCase {
     private func saveInFiles(_ app: XCUIApplication, dark: Bool) {
         guard let save = first(app, ["Sichern", "Speichern", "Save", "Bewegen", "Move"], timeout: 15) else {
             attachTree(app, "dialog-sichern")
-            return XCTFail("Dateien-Dialog zum Sichern erscheint nicht")
+            return XCTFail("Dateien-Dialog zum Sichern erscheint nicht\n\(app.debugDescription)")
         }
         shot(app, "30-sicherung-1-sichern", dark: dark)
         save.tap()
@@ -143,6 +145,10 @@ final class BackupRestoreUITests: XCTestCase {
         shot(app, "30-sicherung-3-auswaehlen", dark: dark)
         file.tap()
         first(app, ["Öffnen", "Open"], timeout: 3)?.tap()
+        // A freshly shown picker can swallow the first tap (seen on the CI simulator): tap the thumbnail once more.
+        if !app.alerts.firstMatch.waitForExistence(timeout: 5) && file.exists {
+            file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        }
     }
 
     private func check(dark: Bool) {

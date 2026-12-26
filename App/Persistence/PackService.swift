@@ -182,11 +182,15 @@ final class PackService {
         try context.save()
     }
 
+    /// Why the list cannot be deleted, so the UI can say so instead of promising the deletion first.
+    func deletionRefusal(_ list: PackList) -> Failure? {
+        guard list.stateRaw != "done" else { return nil }
+        let ledger = inventory.ledger()
+        return (list.items ?? []).contains { ledger.isPacked(itemID: $0.id) } ? .hasPackedItems : nil
+    }
+
     func delete(_ list: PackList) throws {
-        if list.stateRaw != "done" {
-            let ledger = inventory.ledger()
-            if (list.items ?? []).contains(where: { ledger.isPacked(itemID: $0.id) }) { throw Failure.hasPackedItems }
-        }
+        if let refusal = deletionRefusal(list) { throw refusal }
         // Bookings stay (they are immutable); only the list disappears.
         context.delete(list)
         try context.save()

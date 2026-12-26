@@ -48,7 +48,7 @@ final class CareRoundUITests: XCTestCase {
     private func formAndDelete(dark: Bool) {
         let app = launch(dark: dark, sampleData: false)
         app.buttons["Produkt anlegen"].firstMatch.tap()
-        let name = app.textFields["Name (Pflicht)"]
+        let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
         name.typeText("Testgel")

@@ -63,13 +63,6 @@ extension InventoryService {
         return products(with: code).filter { !$0.isArchived && $0.id != product?.id }
     }
 
-    /// Barcode eines vorhandenen Produkts setzen oder entfernen (leer = keiner).
-    func setBarcode(_ text: String, on product: Product) throws {
-        product.barcode = try Self.normalisedBarcode(text)
-        product.updatedAt = Date.now
-        try context.save()
-    }
-
     nonisolated static func normalisedBarcode(_ text: String) throws(Barcode.Failure) -> String? {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : try Barcode(text).digits
     }

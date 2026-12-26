@@ -4,9 +4,8 @@ import SwiftUI
 
 /// Verlauf der bewerteten Angebote (`PurchaseEvaluation`, Spec 5.7): Snapshot mit Urteil und Begründungszeilen.
 struct PurchaseHistoryView: View {
-    @Environment(\.modelContext) private var context
     @Query(sort: \PurchaseEvaluation.createdAt, order: .reverse) private var evaluations: [PurchaseEvaluation]
-    @State private var errorText: String?
+    let askRemoval: (ShoppingRemoval) -> Void
 
     var body: some View {
         Group {
@@ -19,7 +18,9 @@ struct PurchaseHistoryView: View {
                     ForEach(evaluations) { e in
                         NavigationLink { PurchaseEvaluationDetailView(evaluation: e) } label: { HistoryRow(evaluation: e) }
                             .swipeActions {
-                                Button("Löschen", systemImage: "trash", role: .destructive) { remove(e) }.tint(Color.dangerFill)
+                                Button("Löschen", systemImage: "trash") {
+                                    askRemoval(.evaluation(e, name: e.offer?.productName ?? "Angebot"))
+                                }.tint(Color.dangerFill)
                             }
                     }
                 } footer: {
@@ -27,13 +28,6 @@ struct PurchaseHistoryView: View {
                 }
             }
         }
-        .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(errorText ?? "") }
-    }
-
-    private func remove(_ e: PurchaseEvaluation) {
-        do { try PurchaseService(context: context).remove(e) } catch { errorText = "Löschen hat nicht geklappt." }
     }
 }
 
@@ -67,7 +61,9 @@ private struct HistoryRow: View {
 struct PurchaseEvaluationDetailView: View {
     @Environment(\.modelContext) private var context
     let evaluation: PurchaseEvaluation
+    @Environment(\.dismiss) private var dismiss
     @State private var errorText: String?
+    @State private var confirmDelete = false
 
     var body: some View {
         let offer = evaluation.offer
@@ -97,6 +93,10 @@ struct PurchaseEvaluationDetailView: View {
                 Text("Die Entscheidung setzt nur du. „Gekauft“ entsteht über die Einkaufsliste oder den Entscheider und bucht den Bestand.")
             }
             FoilSection {
+                Button("Eintrag löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    .foregroundStyle(Color.danger)
+            }
+            FoilSection {
                 Text("Stand vom \(evaluation.createdAt.formatted(date: .abbreviated, time: .shortened)). Spätere Änderungen an Bestand oder Training ändern diesen Verlaufseintrag nicht.")
                     .font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
@@ -104,9 +104,20 @@ struct PurchaseEvaluationDetailView: View {
         .foilScreen()
         .navigationTitle(offer?.productName ?? "Angebot")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Verlaufseintrag löschen?", isPresented: $confirmDelete) {
+            Button("Löschen", role: .destructive) { delete() }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { Text("Der Eintrag wird gelöscht. Der Bestand bleibt, wie er ist.") }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(errorText ?? "") }
+    }
+
+    private func delete() {
+        do {
+            try PurchaseService(context: context).remove(evaluation)
+            dismiss()
+        } catch { errorText = "Löschen hat nicht geklappt." }
     }
 
     private func skip() {

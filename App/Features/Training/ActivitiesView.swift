@@ -89,7 +89,17 @@ struct ActivitiesView: View {
                     }
                 }
                 ForEach(grouping.groups.reversed()) { group in
-                    GroupRow(group: group)
+                    HStack(spacing: 8) {
+                        GroupRow(group: group)
+                        // The same as swiping the row.
+                        let hidden = group.primary.isIgnored
+                        Button { run { try service.setIgnored(!hidden, group: group) } } label: {
+                            Image(systemName: hidden ? "eye" : "eye.slash").foregroundStyle(Color.ink)
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(hidden ? "Fahrt einblenden" : "Fahrt ausblenden")
+                    }
                         .swipeActions {
                             if group.primary.isIgnored {
                                 Button("Einblenden", systemImage: "eye") { run { try service.setIgnored(false, group: group) } }.tint(Color.positiveFill)

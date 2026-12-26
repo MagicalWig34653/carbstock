@@ -40,10 +40,10 @@ final class PurchaseVerdictUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Urteil"].exists, "Urteil erscheint ohne Eingabe")
 
         // Zahlen eingeben: Menge, dann Gesamtpreis.
-        let quantity = app.textFields["Pflicht"]
+        let quantity = app.textFields["Menge (Stück)"]
         XCTAssertTrue(quantity.waitForExistence(timeout: 5), "Mengenfeld fehlt")
         enter(app, in: quantity, "20")
-        let price = app.textFields.matching(NSPredicate(format: "placeholderValue == 'optional'")).element(boundBy: 0)
+        let price = app.textFields["Preis (€)"]
         enter(app, in: price, "30")
         let done = app.buttons["keyboardDone"]
         if done.waitForExistence(timeout: 5) { done.tap() }

@@ -33,7 +33,7 @@ struct ProductBarcodeSection: View {
 
     var body: some View {
         FoilSection {
-            TextField("Barcode (optional)", text: $barcode).seamField()
+            LabeledTextField("Barcode", prompt: "optional", text: $barcode)
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("productBarcode")
                 .onChange(of: barcode) {

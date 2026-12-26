@@ -5,7 +5,14 @@ import SwiftUI
 /// Kauf-Entscheider (Spec 4.4): Angebot eingeben, Urteil mit Begründung lesen. Das Urteil ist ein Gedankenspiel:
 /// Es ändert nie den Bestand. Erst „Gekauft“ (nach Bestätigung) legt Charge und Kaufbuchung an.
 struct OfferDeciderView: View {
-    private enum Done: Equatable { case saved, listed, bought, skipped }
+    enum Done: Equatable { case saved, listed, bought, skipped }
+
+    /// Lives in `ShoppingView`: a half-typed offer survives switching to "Liste" or "Verlauf".
+    struct Input {
+        var draft = OfferDraft()
+        var evaluationID = UUID()
+        var done: Done?
+    }
 
     @Environment(\.modelContext) private var context
     // Observed so the verdict follows bookings, sessions and rates.
@@ -15,9 +22,7 @@ struct OfferDeciderView: View {
     @Query private var templates: [WeeklyTemplateRecord]
     @Query private var rates: [CarbRateOverride]
 
-    @State private var draft = OfferDraft()
-    @State private var evaluationID = UUID()
-    @State private var done: Done?
+    @Binding var input: Input
     @State private var boughtDraft: BoughtDraft?
     @State private var errorText: String?
 
@@ -25,13 +30,13 @@ struct OfferDeciderView: View {
     private var selectable: [Product] {
         products.filter { !$0.isArchived }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
-    private var selected: Product? { draft.existingProductID.flatMap { id in products.first { $0.id == id } } }
-    private var unit: BaseUnit { selected?.baseUnit ?? draft.newProduct.baseUnit }
-    private var hasInput: Bool { draft.existingProductID != nil || !draft.newProduct.name.isEmpty || draft.quantity != nil }
+    private var selected: Product? { input.draft.existingProductID.flatMap { id in products.first { $0.id == id } } }
+    private var unit: BaseUnit { selected?.baseUnit ?? input.draft.newProduct.baseUnit }
+    private var hasInput: Bool { input.draft.existingProductID != nil || !input.draft.newProduct.name.isEmpty || input.draft.quantity != nil }
 
     var body: some View {
-        let problems = draft.problems()
-        let assessed = problems.isEmpty ? (try? service.assess(draft, id: evaluationID)) : nil
+        let problems = input.draft.problems()
+        let assessed = problems.isEmpty ? (try? service.assess(input.draft, id: input.evaluationID)) : nil
         Group {
             productSection
             offerSection
@@ -49,16 +54,16 @@ struct OfferDeciderView: View {
                 FoilSection { Text("Für dieses Angebot konnte kein Urteil berechnet werden.").foregroundStyle(Color.muted) }
             }
         }
-        .onChange(of: draft) { _, _ in
+        .onChange(of: input.draft) { _, _ in
             // Neue Eingabe = neue Bewertung: alte Rückmeldung weg, neuer Verlaufseintrag beim nächsten Sichern.
-            evaluationID = UUID()
-            done = nil
+            input.evaluationID = UUID()
+            input.done = nil
         }
         .sheet(item: Binding(get: { boughtDraft.map(BoughtTarget.init) }, set: { if $0 == nil { boughtDraft = nil } })) { target in
             BoughtSheet(title: "Gekauft", initial: target.draft, products: selectable) { confirmed in
-                guard let assessed = try? service.assess(draft, id: evaluationID) else { throw PurchaseService.Failure.notBuyable }
+                guard let assessed = try? service.assess(input.draft, id: input.evaluationID) else { throw PurchaseService.Failure.notBuyable }
                 try service.markBought(assessed, with: confirmed)
-                done = .bought
+                input.done = .bought
             }
         }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
@@ -76,14 +81,14 @@ struct OfferDeciderView: View {
 
     private var productSection: some View {
         FoilSection {
-            Picker("Produkt", selection: $draft.existingProductID) {
+            Picker("Produkt", selection: $input.draft.existingProductID) {
                 Text("Neues Produkt").tag(UUID?.none)
                 ForEach(selectable) { Text($0.displayName).tag(UUID?.some($0.id)) }
             }
             if let selected {
                 LabeledContent("Carbs", value: "\(selected.carbsPerPortionG.formatted()) g je \(selected.baseUnit == .gram ? "Portion" : "Stück")")
             } else {
-                NewProductFields(draft: $draft.newProduct)
+                NewProductFields(draft: $input.draft.newProduct)
             }
         } header: { SectionTitle("Produkt") } footer: {
             Text("Wähle ein Produkt aus deinem Bestand oder gib ein neues ein. Es wird erst beim Kauf angelegt.")
@@ -92,44 +97,46 @@ struct OfferDeciderView: View {
 
     private var offerSection: some View {
         FoilSection("Angebot") {
-            LabeledContent(unit == .gram ? "Menge (g)" : "Menge (Stück)") {
-                TextField("Pflicht", value: $draft.quantity, format: .number).seamField()
+            let quantityLabel = unit == .gram ? "Menge (g)" : "Menge (Stück)"
+            LabeledContent(quantityLabel) {
+                NumberField(quantityLabel, prompt: "Pflicht", value: $input.draft.quantity)
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             }
-            Picker("Preis als", selection: $draft.priceMode) {
+            Picker("Preis als", selection: $input.draft.priceMode) {
                 Text("Gesamtpreis").tag(OfferPriceMode.total)
                 Text(unit == .gram ? "Preis je kg" : "Stückpreis").tag(OfferPriceMode.perUnit)
             }
             .pickerStyle(.segmented)
-            LabeledContent(draft.priceMode == .total ? "Preis (€)" : (unit == .gram ? "Preis je kg (€)" : "Preis je Stück (€)")) {
-                TextField("optional", value: $draft.priceEuro, format: .number.precision(.fractionLength(0...3))).seamField()
+            let priceLabel = input.draft.priceMode == .total ? "Preis (€)" : (unit == .gram ? "Preis je kg (€)" : "Preis je Stück (€)")
+            LabeledContent(priceLabel) {
+                NumberField(priceLabel, prompt: "optional", value: $input.draft.priceEuro, fraction: 0...3)
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             LabeledContent("Versand (€)") {
-                TextField("optional", value: $draft.shippingEuro, format: .number.precision(.fractionLength(0...2))).seamField()
+                NumberField("Versand (€)", prompt: "optional", value: $input.draft.shippingEuro, fraction: 0...2)
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
             }
             LabeledContent("Rabatt") {
                 HStack {
-                    TextField("optional", value: $draft.discountValue, format: .number.precision(.fractionLength(0...2))).seamField()
+                    NumberField("Rabatt", prompt: "optional", value: $input.draft.discountValue, fraction: 0...2)
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                    Picker("Rabattart", selection: $draft.discountKind) {
+                    Picker("Rabattart", selection: $input.draft.discountKind) {
                         Text("%").tag(OfferDiscountKind.percent)
                         Text("€").tag(OfferDiscountKind.euro)
                     }
                     .labelsHidden().pickerStyle(.menu)
                 }
             }
-            ExpiryFields(expiry: $draft.expiry, title: "MHD des Angebots")
+            ExpiryFields(expiry: $input.draft.expiry, title: "MHD des Angebots")
         }
     }
 
     private var horizonSection: some View {
         FoilSection {
-            Stepper(value: $draft.horizonWeeks, in: OfferLimits.horizonWeeks) {
-                Text("Kaufhorizont: \(CountText.weeks(draft.horizonWeeks))")
+            Stepper(value: $input.draft.horizonWeeks, in: OfferLimits.horizonWeeks) {
+                Text("Kaufhorizont: \(CountText.weeks(input.draft.horizonWeeks))")
             }.foilControl()
-            Toggle("Schnäppchenregel", isOn: $draft.bargainRule)
+            Toggle("Schnäppchenregel", isOn: $input.draft.bargainRule)
         } header: { SectionTitle("Bewertung") } footer: {
             Text("Der Bestand soll für den Kaufhorizont reichen. Mit der Schnäppchenregel kann ein Preis weit unter deinem Median auch dann zum Kauf raten, wenn der Bestand reicht. Sie ist standardmäßig aus.")
         }
@@ -154,13 +161,13 @@ struct OfferDeciderView: View {
 
     private func actionsSection(_ a: PurchaseService.Assessed) -> some View {
         FoilSection {
-            if let done {
+            if let done = input.done {
                 Label(doneText(done), systemImage: "checkmark.circle.fill").foregroundStyle(Color.positive)
             } else {
                 if a.recommendedQuantity != nil {
                     Button("Auf die Einkaufsliste", systemImage: "cart.badge.plus") { perform { _ = try service.addToList(a); return .listed } }
                         .buttonStyle(FoilButtonStyle(kind: .primary, wide: true))
-                    Button("Gekauft …", systemImage: "checkmark.circle") { boughtDraft = a.boughtDraft(existingProductID: draft.existingProductID) }
+                    Button("Gekauft …", systemImage: "checkmark.circle") { boughtDraft = a.boughtDraft(existingProductID: input.draft.existingProductID) }
                         .buttonStyle(FoilButtonStyle(kind: .secondary, wide: true))
                 }
                 Button("Im Verlauf sichern", systemImage: "clock.arrow.circlepath") { perform { try service.saveEvaluation(a); return .saved } }
@@ -183,6 +190,6 @@ struct OfferDeciderView: View {
     }
 
     private func perform(_ action: () throws -> Done) {
-        do { done = try action() } catch { errorText = "Das hat nicht geklappt. Bitte versuche es noch einmal." }
+        do { input.done = try action() } catch { errorText = "Das hat nicht geklappt. Bitte versuche es noch einmal." }
     }
 }
