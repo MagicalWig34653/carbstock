@@ -81,11 +81,14 @@ final class HigFixesUITests: XCTestCase {
         swipeSheetAway(title)
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(bar.exists && bar.isHittable, "\(title): swiping away discards the input", file: file, line: line)
+        shot("\(picture)-before")
         bar.buttons["Abbrechen"].tap()
         let alert = app.alerts["Eingaben verwerfen?"]
         appears(alert, "\(title): cancel does not ask", file: file, line: line)
         shot(picture)
         alert.buttons["Weiter bearbeiten"].tap()
+        gone(alert, file: file, line: line)
+        shot("\(picture)-after")
         XCTAssertTrue(bar.exists, "\(title): keeping the input closes the sheet", file: file, line: line)
         bar.buttons["Abbrechen"].tap()
         alert.buttons["Verwerfen"].tap()
@@ -149,6 +152,8 @@ final class HigFixesUITests: XCTestCase {
         app.buttons["Einstellungen"].tap()
         tap(app.buttons["Doppelte Produkte"])
         let merge = app.buttons.matching(NSPredicate(format: "label CONTAINS 'zusammenführen'")).firstMatch
+        reveal(merge)
+        shot("b2-merge-confirm-before")
         tap(merge)
         let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'nicht rückgängig'")).firstMatch
         appears(question, "Merging does not ask")
@@ -160,6 +165,7 @@ final class HigFixesUITests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
         }
         gone(question)
+        shot("b2-merge-confirm-after")
         XCTAssertTrue(merge.exists, "Cancelling merged anyway")
         merge.tap()
         app.buttons["Zusammenführen"].tap()
@@ -168,6 +174,8 @@ final class HigFixesUITests: XCTestCase {
 
     func testDeleteAllDataAsksFirst() {
         app.buttons["Einstellungen"].tap()
+        reveal(app.buttons["Alle Daten löschen"])
+        shot("h3-delete-all-before")
         tap(app.buttons["Alle Daten löschen"])
         let question = app.staticTexts["Wirklich alle Daten löschen?"]
         appears(question, "Deleting everything does not ask")
@@ -179,6 +187,7 @@ final class HigFixesUITests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
         }
         gone(question)
+        shot("h3-delete-all-after")
         app.buttons["Fertig"].tap()
         appears(app.staticTexts["Energy Gel 100"].firstMatch, "Cancelling deleted the data")
     }
@@ -260,11 +269,14 @@ final class HigFixesUITests: XCTestCase {
         swipeSheetAway("Inventur")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(app.navigationBars["Inventur"].isHittable, "Swiping away drops the counts")
+        shot("h2-close-inventory-before")
         app.navigationBars["Inventur"].buttons["Schließen"].tap()
         let alert = app.alerts["Inventur schließen?"]
         appears(alert, "Closing does not ask")
         shot("h2-close-inventory")
         alert.buttons["Weiter bearbeiten"].tap()
+        gone(alert)
+        shot("h2-close-inventory-after")
         XCTAssertEqual(counted.value as? String, "7")
         app.navigationBars["Inventur"].buttons["Schließen"].tap()
         alert.buttons["Verwerfen"].tap()
@@ -289,12 +301,14 @@ final class HigFixesUITests: XCTestCase {
 
     private func confirmDelete(_ title: String, button: String, picture: String, open: () -> Void,
                                file: StaticString = #filePath, line: UInt = #line) {
+        shot("\(picture)-before")
         open()
         let alert = app.alerts[title]
         appears(alert, "deletes without asking", file: file, line: line)
         shot(picture)
         alert.buttons["Abbrechen"].tap()
         gone(alert)
+        shot("\(picture)-after")
         open()
         app.alerts[title].buttons[button].tap()
     }
@@ -367,6 +381,7 @@ final class HigFixesUITests: XCTestCase {
         app.buttons["Als gepackt abhaken"].firstMatch.tap()
         appears(app.buttons["Gepackt, Haken entfernen"].firstMatch)
         // With ticked items the app says why it cannot delete, instead of asking first.
+        shot("h3-packlist-refusal-before")
         app.buttons["Packlisten-Aktionen"].tap()
         app.buttons["Packliste löschen"].tap()
         let refusal = app.alerts["Aktion nicht möglich"]
@@ -374,6 +389,8 @@ final class HigFixesUITests: XCTestCase {
         shot("h3-packlist-refusal")
         XCTAssertFalse(app.alerts["Packliste löschen?"].exists)
         refusal.buttons["OK"].tap()
+        gone(refusal)
+        shot("h3-packlist-refusal-after")
         let putBack = app.buttons["Rest zurücklegen"].firstMatch
         reveal(putBack)
         shot("h5-packlist-rows")
