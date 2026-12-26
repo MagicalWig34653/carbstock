@@ -55,7 +55,24 @@ struct DataSettingsSection: View {
             Button("Sicherung exportieren", systemImage: "square.and.arrow.up") {
                 do { exportFile = BackupFile(data: try service.exportData()); exporting = true } catch { message = "Der Export hat nicht geklappt." }
             }
+                // Each presentation sits on one row: on a section it is attached to every row and may not open.
+                .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: "CarbStock-Sicherung") { result in
+                    if case .failure = result { message = "Die Sicherung konnte nicht gespeichert werden." }
+                }
             Button("Sicherung importieren", systemImage: "square.and.arrow.down") { importing = true }
+                .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+                    guard case .success(let url) = result else { return }
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    guard let data = try? Data(contentsOf: url) else { message = "Die Datei konnte nicht gelesen werden."; return }
+                    do {
+                        let r = try service.importBackup(data)
+                        message = CountText.importSummary(r)
+                    } catch let f as BackupService.Failure { message = f.message } catch { message = "Der Import hat nicht geklappt." }
+                }
+                .alert("Hinweis", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: { Text(message ?? "") }
             NavigationLink { DuplicateProductsView() } label: { Label("Doppelte Produkte", systemImage: "square.on.square") }
         } header: { SectionTitle("Daten") } footer: {
             Text("Die Sicherung ist eine JSON-Datei mit Vorrat, Buchungen, Einkaufsliste, Einkaufsverlauf, Sessions, Wochenvorlage und Packlisten. Ein Import fügt nur hinzu, was fehlt.")
@@ -64,33 +81,17 @@ struct DataSettingsSection: View {
         FoilSection {
             Button("Alle Daten löschen", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 .foregroundStyle(Color.danger)
+                .confirmationDialog("Wirklich alle Daten löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button("Alle Daten löschen", role: .destructive) {
+                        do { try service.deleteAllData(); message = "Alle Daten wurden gelöscht." } catch { message = "Das Löschen hat nicht geklappt." }
+                    }
+                    Button("Abbrechen", role: .cancel) {}
+                } message: {
+                    Text("Exportiere vorher eine Sicherung, wenn du die Daten behalten willst.")
+                }
         } footer: {
             Text("Löscht Vorrat, Buchungen, Einkaufsliste und Trainingsdaten auf diesem Gerät und in deiner iCloud. Das lässt sich nicht rückgängig machen.")
         }
-        .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: "CarbStock-Sicherung") { result in
-            if case .failure = result { message = "Die Sicherung konnte nicht gespeichert werden." }
-        }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
-            guard case .success(let url) = result else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url) else { message = "Die Datei konnte nicht gelesen werden."; return }
-            do {
-                let r = try service.importBackup(data)
-                message = CountText.importSummary(r)
-            } catch let f as BackupService.Failure { message = f.message } catch { message = "Der Import hat nicht geklappt." }
-        }
-        .confirmationDialog("Wirklich alle Daten löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Alle Daten löschen", role: .destructive) {
-                do { try service.deleteAllData(); message = "Alle Daten wurden gelöscht." } catch { message = "Das Löschen hat nicht geklappt." }
-            }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Exportiere vorher eine Sicherung, wenn du die Daten behalten willst.")
-        }
-        .alert("Hinweis", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(message ?? "") }
     }
 }
 
