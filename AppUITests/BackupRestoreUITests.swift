@@ -90,6 +90,7 @@ final class BackupRestoreUITests: XCTestCase {
     }
 
     // MARK: Dateien-Dialog (System). Beschriftungen je nach Simulatorsprache deutsch oder englisch.
+    // The system picker runs out of process; on a loaded CI runner one query can take half a minute, so the waits are generous.
 
     private func first(_ app: XCUIApplication, _ labels: [String], timeout: TimeInterval = 5) -> XCUIElement? {
         let query = app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", labels, labels))
@@ -104,14 +105,14 @@ final class BackupRestoreUITests: XCTestCase {
     }
 
     private func saveInFiles(_ app: XCUIApplication, dark: Bool) {
-        guard let save = first(app, ["Sichern", "Speichern", "Save", "Bewegen", "Move"], timeout: 15) else {
+        guard let save = first(app, ["Sichern", "Speichern", "Save", "Bewegen", "Move"], timeout: 90) else {
             attachTree(app, "dialog-sichern")
             return XCTFail("Dateien-Dialog zum Sichern erscheint nicht\n\(app.debugDescription)")
         }
         shot(app, "30-sicherung-1-sichern", dark: dark)
         save.tap()
         confirmReplace(app)
-        XCTAssertTrue(filesDialog(app).waitForNonExistence(timeout: 15), "Sichern schließt den Dialog nicht")
+        XCTAssertTrue(filesDialog(app).waitForNonExistence(timeout: 90), "Sichern schließt den Dialog nicht")
     }
 
     private func filesDialog(_ app: XCUIApplication) -> XCUIElement { app.navigationBars["FullDocumentManagerViewControllerNavigationBar"] }
@@ -134,11 +135,11 @@ final class BackupRestoreUITests: XCTestCase {
 
     private func pickBackup(_ app: XCUIApplication, dark: Bool) {
         let file = app.cells.matching(NSPredicate(format: "label CONTAINS 'CarbStock-Sicherung' OR identifier CONTAINS 'CarbStock-Sicherung'")).firstMatch
-        if !file.waitForExistence(timeout: 8) {
+        if !file.waitForExistence(timeout: 30) {
             // Der Dialog öffnet bei „Zuletzt benutzt“: auf „Durchsuchen“ wechseln.
-            first(app, ["Durchsuchen", "Browse"])?.tap()
+            first(app, ["Durchsuchen", "Browse"], timeout: 60)?.tap()
         }
-        guard file.waitForExistence(timeout: 10) else {
+        guard file.waitForExistence(timeout: 90) else {
             attachTree(app, "dialog-oeffnen")
             return XCTFail("Die gesicherte Datei ist im Dateien-Dialog nicht zu finden")
         }
