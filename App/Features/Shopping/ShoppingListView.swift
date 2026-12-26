@@ -5,19 +5,16 @@ import SwiftUI
 /// Einkaufsliste (Spec 4.4): geplante Käufe. „Gekauft“ legt nach Bestätigung Charge + Kaufbuchung an.
 struct ShoppingListView: View {
     @Environment(\.foilShelf) private var shelf
-    @Environment(\.modelContext) private var context
     @Query(sort: \ShoppingListItem.createdAt) private var items: [ShoppingListItem]
     @Query private var products: [Product]
 
     @Binding var adding: Bool
     /// The question before discarding or removing is asked by `ShoppingView`, which is always on screen.
+    /// The product of the last purchase; colours the falling pack.
+    let lastBought: UUID?
     let askRemoval: (ShoppingRemoval) -> Void
-    @State private var buying: ShoppingListItem?
+    let buy: (ShoppingListItem) -> Void
     @State private var fallen = 0
-    @State private var lastBought: UUID?
-
-    private var service: PurchaseService { PurchaseService(context: context) }
-    private var selectable: [Product] { products.filter { !$0.isArchived }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending } }
 
     var body: some View {
         let open = items.filter { $0.state == .open }
@@ -45,12 +42,6 @@ struct ShoppingListView: View {
             if new > old { fallen += 1 }
         }
         .overlay { FallingPack(trigger: fallen, color: shelf.foil(lastBought)) }
-        .sheet(item: $buying) { item in
-            BoughtSheet(title: "Gekauft", initial: BoughtDraft(item: item), products: selectable) { draft in
-                try service.markBought(item, with: draft)
-                lastBought = item.productID
-            }
-        }
     }
 
     private func name(_ item: ShoppingListItem) -> String {
@@ -86,7 +77,7 @@ struct ShoppingListView: View {
                     .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
             } else {
                 HStack(spacing: 8) {
-                    Button("Gekauft …", systemImage: "checkmark.circle") { buying = item }
+                    Button("Gekauft …", systemImage: "checkmark.circle") { buy(item) }
                         .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
                     Button("Verwerfen", systemImage: "xmark") { askRemoval(.drop(item, name: name(item))) }
                         .buttonStyle(FoilButtonStyle(kind: .secondary, small: true))
@@ -103,7 +94,7 @@ struct ShoppingListView: View {
             }
         }
         .swipeActions(edge: .leading) {
-            if isOpen { Button("Gekauft", systemImage: "checkmark") { buying = item }.tint(Color.positiveFill) }
+            if isOpen { Button("Gekauft", systemImage: "checkmark") { buy(item) }.tint(Color.positiveFill) }
         }
     }
 }
@@ -119,7 +110,7 @@ struct ShoppingEntryFormView: View {
 
     private var hasInput: Bool { draft != ShoppingEntryDraft() }
 
-    private var selectable: [Product] { products.filter { !$0.isArchived }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending } }
+    private var selectable: [Product] { products.selectable }
     private var unit: BaseUnit { draft.productID.flatMap { id in products.first { $0.id == id }?.baseUnit } ?? .piece }
 
     var body: some View {
@@ -173,4 +164,9 @@ struct ShoppingEntryFormView: View {
             errorText = "Der Eintrag konnte nicht gesichert werden."
         }
     }
+}
+
+extension [Product] {
+    /// Active products by name, for pickers.
+    var selectable: [Product] { filter { !$0.isArchived }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending } }
 }

@@ -38,7 +38,10 @@ final class HigFixesUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement) {
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        // At the very bottom edge an element counts as hittable but does not take the focus.
+        for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 100) {
+            app.swipeUp(velocity: .slow)
+        }
     }
 
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
@@ -486,6 +489,8 @@ final class HigFixesUITests: XCTestCase {
         shot("h6-new-product")
         app.navigationBars["Produkt anlegen"].buttons["Abbrechen"].tap()
         app.alerts["Eingaben verwerfen?"].buttons["Verwerfen"].tap()
+        // A tab tapped while the sheet is still closing is ignored.
+        gone(app.navigationBars["Produkt anlegen"])
 
         openTab("Einkauf")
         type("Angebotsgel", into: app.textFields["Name"])
@@ -499,6 +504,7 @@ final class HigFixesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Titel"].exists)
         shot("h6-session")
         app.navigationBars["Neue Session"].buttons["Abbrechen"].tap()
+        gone(app.navigationBars["Neue Session"])
 
         openTab("Bestand")
         openGel()

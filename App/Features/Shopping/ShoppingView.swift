@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 enum ShoppingSection: String, CaseIterable, Identifiable {
@@ -50,6 +51,9 @@ struct ShoppingView: View {
     @State private var offer = OfferDeciderView.Input()
     @State private var removal: ShoppingRemoval?
     @State private var errorText: String?
+    @State private var buying: ShoppingListItem?
+    @State private var lastBought: UUID?
+    @Query private var products: [Product]
     @Environment(\.modelContext) private var context
 
     var body: some View {
@@ -67,7 +71,8 @@ struct ShoppingView: View {
                 .listRowInsets(EdgeInsets())
                 switch section {
                 case .decide: OfferDeciderView(input: $offer)
-                case .list: ShoppingListView(adding: $addingEntry) { removal = $0 }
+                case .list:
+                    ShoppingListView(adding: $addingEntry, lastBought: lastBought, askRemoval: { removal = $0 }, buy: { buying = $0 })
                 case .history: PurchaseHistoryView { removal = $0 }
                 }
             }
@@ -82,6 +87,13 @@ struct ShoppingView: View {
                 }
             }
             .sheet(isPresented: $addingEntry) { ShoppingEntryFormView() }
+            // On the `List`: a sheet inside its sections is presented once per row and can fail to open.
+            .sheet(item: $buying) { item in
+                BoughtSheet(title: "Gekauft", initial: BoughtDraft(item: item), products: products.selectable) { draft in
+                    try PurchaseService(context: context).markBought(item, with: draft)
+                    lastBought = item.productID
+                }
+            }
             .removalAlert($removal, title: \.title, button: \.button, message: \.message, remove: remove)
             .alert("Aktion nicht möglich", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
                 Button("OK", role: .cancel) {}
