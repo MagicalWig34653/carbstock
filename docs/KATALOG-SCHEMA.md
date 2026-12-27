@@ -11,8 +11,8 @@ Satztypen statt eines Statusfelds:
 
 | Typ | Inhalt | Lesen | Anlegen | Ändern/Löschen |
 |---|---|---|---|---|
-| `CatalogSubmission` | ein Beitrag je Nutzer und Barcode (`<gtin>-<pseudonym>`): barcode, contributor, name, brand, baseUnit, portionAmount, carbsPerPortionG, submittedAt | Ersteller, `Admin` | angemeldete iCloud-Nutzer | Ersteller, `Admin` |
-| `CatalogEntry` | geprüfter, zusammengeführter Eintrag (`entry-<gtin>`): barcode, name, brand, baseUnit, portionAmount, carbsPerPortionG, confirmations, reviewedAt | **alle** | nur `Admin` | nur `Admin` |
+| `CatalogSubmission` | ein Beitrag je Nutzer und Barcode (`<gtin>-<pseudonym>`): barcode, contributor, name, brand, flavor, baseUnit, portionAmount, carbsPerPortionG, submittedAt | Ersteller, `Admin` | angemeldete iCloud-Nutzer | Ersteller, `Admin` |
+| `CatalogEntry` | geprüfter, zusammengeführter Eintrag (`entry-<gtin>`): barcode, name, brand, flavor, baseUnit, portionAmount, carbsPerPortionG, confirmations, reviewedAt | **alle** | nur `Admin` | nur `Admin` |
 
 Ablauf: Nutzer reicht ein (nicht öffentlich) → Prüfer lädt die Beiträge zu einem Barcode, `CatalogModeration.proposal` (Core) fasst
 sie zusammen (häufigster Wert, von N bestätigt) und markiert Auffälligkeiten (`singleContributor`, `disputed(Feld)`,
@@ -39,7 +39,7 @@ Dashboard (Security Roles) angelegt und dem Maintainer-Account zugewiesen; **ung
 diesen Container so verfügbar ist (vor dem Deploy in Development ausprobieren).
 
 ## Datenschutz
-Ein Beitrag enthält nur Produktstammdaten (Barcode, Name, Marke, Portion, Kohlenhydrate je Portion), keine Bestände, Preise,
+Ein Beitrag enthält nur Produktstammdaten (Barcode, Name, Marke, Geschmack, Portion, Kohlenhydrate je Portion), keine Bestände, Preise,
 Training oder Gesundheitsdaten. Die Kennung verknüpft Beiträge desselben Nutzers; sie lässt keinen Rückschluss auf die Person zu,
 ist aber öffentlich lesbar. Die Datenschutzerklärung und das App-Store-Datenschutzlabel müssen vor dem Release angepasst werden
 (neue öffentliche Daten, Nutzerinhalte); die Netzwerk-Regel in `CLAUDE.md` braucht eine neue Maintainer-Entscheidung, weil der
@@ -64,6 +64,28 @@ Katalog ein weiterer Dienst ist.
   `import-schema --validate` nur in Development. Export danach: `cloudkit/development-stand-2026-12-04.ckdb` (ersetzt den Stand
   vom 02.12.; Unterschied genau die zwei Zeilen). `scripts/pruefe-cloudkit-schema.py` meldet weiter „Schema stimmt überein“.
 - Production unberührt.
+
+## Nachtrag 27.12.2026: ein gemeinsamer Schema-Schritt (Development)
+Additiv, alles auf einmal, damit nach Production nur **einmal** veröffentlicht wird. Vollständiger Export:
+`cloudkit/development-stand-2026-12-27.ckdb` (ersetzt den Stand vom 04.12.).
+
+| Satztyp | Neue Felder |
+|---|---|
+| `CD_Product` (privat) | `CD_packColor`, `CD_flavorColor` (je mit `_ckAsset`), `CD_proteinPerPortionG`, `CD_caffeinePerPortionMg` |
+| `CatalogSubmission` | `flavor`, `category`, `proteinPerPortionG`, `caffeinePerPortionMg` |
+| `CatalogEntry` | wie `CatalogSubmission`, dazu `packColor`, `flavorColor` (Farben des Prüfers; die Farbwahl eines Nutzers wird nie gesendet) |
+
+Die App nutzt davon jetzt die Farben am Produkt und `flavor` im Katalog; der Rest wartet auf die Sortiments-Karte. Neue
+Kategorien (Recovery, Nahrungsergänzung) brauchen kein weiteres Feld: die Kategorie ist Text. Ältere App-Versionen lesen
+unbekannte Felder nicht und laufen weiter; ein Beitrag ohne Geschmack bleibt gültig.
+
+### Veröffentlichen nach Production (nur Lino, einmal)
+1. [CloudKit Console](https://icloud.developer.apple.com) öffnen → CloudKit Database → Container `iCloud.de.linolaske.carbstock`.
+2. Oben auf **Development** stehen, links **Deploy Schema Changes…** wählen.
+3. Die Liste prüfen: nur neue Felder, nichts gelöscht. Enthält sie auch `CatalogSubmission`, `CatalogEntry` und die Rolle `Admin`
+   (noch nie nach Production gebracht), geht der gemeinsame Katalog damit live; dafür vorher Datenschutztext und App-Store-Label
+   freigeben (`docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`).
+4. **Deploy** bestätigen und kurz Bescheid geben. Danach prüft `scripts/pruefe-cloudkit-schema.py --environment production`.
 
 ## Stufe 2 (App, nur gegen Development) und Stufe 3
 - **Gebaut (Commit siehe Karte):** `App/Persistence/CloudKitCatalog.swift` (Abfrage `CatalogEntry` per Record-Name, Beitrag
