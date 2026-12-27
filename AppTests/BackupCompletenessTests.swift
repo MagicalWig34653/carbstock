@@ -30,6 +30,7 @@ import Testing
 
         var gel = ProductDraft()
         gel.name = "Testgel"; gel.brand = "Erfunden"; gel.category = .gel; gel.carbsPerPortionG = 25; gel.quantity = 20
+        gel.flavor = "Kirsche"; gel.packColor = .picked(.custom(0x123456))
         let product = try inventory.createProduct(gel)
         var sessionDraft = SessionDraft(day: day.adding(days: 2)); sessionDraft.type = .long; sessionDraft.durationMinutes = 180
         _ = try training.addSession(sessionDraft)
@@ -94,7 +95,8 @@ import Testing
             try context.fetch(FetchDescriptor<T>()).map { fields($0).map(s).joined(separator: "|") }.sorted()
         }
         return [
-            "Product": try rows(Product.self) { [$0.id, $0.name, $0.brand, $0.createdAt, $0.updatedAt] },
+            "Product": try rows(Product.self) { [$0.id, $0.name, $0.brand, $0.flavor, $0.packColor, $0.flavorColor, $0.proteinPerPortionG,
+                 $0.caffeinePerPortionMg, $0.createdAt, $0.updatedAt] },
             "Batch": try rows(Batch.self) { [$0.id, $0.product?.id, $0.quantityPurchased, $0.source, $0.createdAt, $0.updatedAt] },
             "StockMovement": try rows(StockMovement.self) { [$0.id, $0.batch?.id, $0.typeRaw, $0.delta, $0.referenceID, $0.createdAt] },
             "TrainingSession": try rows(TrainingSession.self) { [$0.id, $0.day, $0.durationMinutes, $0.createdAt] },

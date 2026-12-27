@@ -31,6 +31,12 @@ final class Product {
     var glucoseFructoseRatio: Double?
     /// EAN/UPC/GTIN, normalisiert (`Barcode.digits`). Additiv ergänzt (optional): bestehende Datensätze bleiben gültig.
     var barcode: String?
+    /// Colour of the pack and of the flavour (`PackColor.storage`), `nil` = automatic. Additive: old records stay valid.
+    var packColor: String?
+    var flavorColor: String?
+    /// Fields of the one schema step for the next card (assortment); not filled yet.
+    var proteinPerPortionG: Double?
+    var caffeinePerPortionMg: Double?
     var isArchived: Bool = false
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
@@ -68,7 +74,9 @@ final class Product {
         ProductInfo(id: id, name: name, brand: brand, flavor: flavor, category: category, baseUnit: baseUnit,
                     portionAmount: portionAmount, carbsPerPortionG: carbsPerPortionG,
                     glucoseFructoseRatio: glucoseFructoseRatio, isArchived: isArchived,
-                    hasCaffeine: hasCaffeine, hasLactate: hasLactate, barcode: barcode)
+                    hasCaffeine: hasCaffeine, hasLactate: hasLactate, barcode: barcode, packColor: packColor,
+                    flavorColor: flavorColor, proteinPerPortionG: proteinPerPortionG,
+                    caffeinePerPortionMg: caffeinePerPortionMg)
     }
 
     var catalogContribution: CatalogContribution? {

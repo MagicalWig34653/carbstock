@@ -101,7 +101,7 @@ struct TrainingView: View {
                 .buttonStyle(.plain)
                 .swipeActions(edge: .leading) {
                     if info.status != .done { Button("Erledigt", systemImage: "checkmark") { set(.done, model) }.tint(Color.positiveFill) }
-                    if info.status != .planned { Button("Geplant", systemImage: "arrow.uturn.backward") { set(.planned, model) }.tint(Color(hex: FoilColor.blue.baseHex)) }
+                    if info.status != .planned { Button("Geplant", systemImage: "arrow.uturn.backward") { set(.planned, model) }.tint(Color(hex: PackHue.blue.hex)) }
                 }
                 .swipeActions(edge: .trailing) {
                     Button("Löschen", systemImage: "trash") { deleting = model }.tint(Color.dangerFill)

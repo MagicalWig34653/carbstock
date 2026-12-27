@@ -1,9 +1,11 @@
+import CarbStockCore
 import SwiftUI
 import Testing
 import UIKit
 @testable import CarbStock
 
-/// Text printed on a foil pack must stay readable (WCAG AA, 4.5:1) where the foil is lightest (sheen) and darkest (shade).
+/// The colours products wear (ink contrast is tested in CarbStockCore, `PackColorTests`), and muted text in the app.
+@MainActor
 @Suite struct FoilContrastTests {
     private func luminance(_ c: (Double, Double, Double)) -> Double {
         func lin(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
@@ -19,30 +21,27 @@ import UIKit
         (Double((hex >> 16) & 0xff) / 255, Double((hex >> 8) & 0xff) / 255, Double(hex & 0xff) / 255)
     }
 
-    private func mix(_ base: (Double, Double, Double), _ over: Double, _ alpha: Double) -> (Double, Double, Double) {
-        (base.0 * (1 - alpha) + over * alpha, base.1 * (1 - alpha) + over * alpha, base.2 * (1 - alpha) + over * alpha)
+    /// Sorts must be told apart: the first six products wear six different colours, and a new one repaints nothing.
+    @Test func shelfGivesTheFirstSixProductsDifferentColours() {
+        let products = (0..<9).map { ProductInfo(name: "P\($0)", category: .gel, baseUnit: .piece, carbsPerPortionG: 25) }
+        let six = PackShelf.assign(Array(products.prefix(6)))
+        #expect(Set(six.values.map(\.pack)).count == 6)
+        let nine = PackShelf.assign(products)
+        for p in products.prefix(6) { #expect(nine[p.id] == six[p.id]) }
     }
 
-    @Test(arguments: FoilColor.allCases)
-    func inkOnFoilMeetsAA(foil: FoilColor) {
-        let base = rgb(foil.baseHex)
-        let ink = rgb(foil.inkHex)
-        for (name, surface) in [("base", base), ("sheen", mix(base, 1, foil.sheen)), ("shade", mix(base, 0, FoilColor.shade))] {
-            #expect(ratio(ink, surface) >= 4.5, "\(foil) \(name): \(ratio(ink, surface))")
-        }
+    @Test func chosenColoursAndShapeReachTheShelf() {
+        let product = ProductInfo(name: "P", category: .jelly, baseUnit: .piece, carbsPerPortionG: 25,
+                                  packColor: "black", flavorColor: "#123456")
+        let plain = ProductInfo(name: "Q", category: .bar, baseUnit: .piece, carbsPerPortionG: 25, packColor: "white")
+        let shelf = PackShelf.assign([product, plain])
+        #expect(shelf[product.id] == PackLook(category: .jelly, pack: PackHue.black.hex, flavor: 0x123456))
+        #expect(shelf[plain.id] == PackLook(category: .bar, pack: PackHue.white.hex, flavor: PackHue.white.hex))
     }
 
-    @Test func greenFoilCarriesWhiteInk() {
-        #expect(FoilColor.green.inkHex == 0xffffff)
-    }
-
-    /// Sorts must be told apart: the first six products wear six different foils, and a new one repaints nothing.
-    @Test func shelfGivesTheFirstSixProductsDifferentFoils() {
-        let ids = (0..<9).map { _ in UUID() }
-        let six = FoilShelf.assign(Array(ids.prefix(6)))
-        #expect(Set(six.values).count == 6)
-        let nine = FoilShelf.assign(ids)
-        for id in ids.prefix(6) { #expect(nine[id] == six[id]) }
+    /// VoiceOver reads these names: each colour has its own.
+    @Test func everyColourHasItsOwnName() {
+        #expect(Set(PackHue.allCases.map(\.title)).count == 24)
     }
 
     /// Secondary text (brand, dates, hints) on ground and panel, both appearances.

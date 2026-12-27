@@ -158,6 +158,8 @@ struct ProductDraft: Equatable, Sendable {
     var purchaseDay: CalendarDay?
     var source = ""
     var barcode = ""
+    var packColor: PackColorChoice = .suggested
+    var flavorColor: PackColorChoice = .suggested
 
     init() {}
 
@@ -168,6 +170,8 @@ struct ProductDraft: Equatable, Sendable {
         category = product.category; baseUnit = product.baseUnit; portionAmount = product.portionAmount
         carbsPerPortionG = product.carbsPerPortionG; glucoseFructoseRatio = product.glucoseFructoseRatio
         barcode = product.barcode ?? ""
+        packColor = PackColorChoice(stored: product.packColor)
+        flavorColor = PackColorChoice(stored: product.flavorColor)
     }
 
     /// Pieces always have a portion of 1; only powder takes a portion size in g.

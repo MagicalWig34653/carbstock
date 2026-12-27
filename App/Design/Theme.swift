@@ -82,12 +82,12 @@ enum FoilAppearance {
 }
 
 extension EnvironmentValues {
-    /// Foil colour per product, set once at the root.
-    @Entry var foilShelf: [UUID: FoilColor] = [:]
+    /// Shape and colours per product, set once at the root.
+    @Entry var packShelf: [UUID: PackLook] = [:]
 }
 
-extension Dictionary where Key == UUID, Value == FoilColor {
-    func foil(_ id: UUID?) -> FoilColor { id.flatMap { self[$0] } ?? .orange }
+extension Dictionary where Key == UUID, Value == PackLook {
+    func look(_ id: UUID?) -> PackLook { id.flatMap { self[$0] } ?? PackLook() }
 }
 
 // MARK: Lists and forms

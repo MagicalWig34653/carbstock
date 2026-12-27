@@ -21,40 +21,41 @@ struct Serrated: Shape {
     }
 }
 
-/// The foil itself: base colour, sheen near the left edge, fold towards the right. `color == nil` is the empty shape
-/// a sold-out product leaves behind.
+/// A strip of foil in the colour of a pack: base colour, sheen near the left edge, fold towards the right.
 struct FoilSurface: View {
-    var color: FoilColor?
+    var look: PackLook
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if let color {
-            let sheen = Color.white.opacity(color.sheen)
-            let shade = Color.black.opacity(FoilColor.shade)
-            Color(hex: color.baseHex).overlay {
-                LinearGradient(stops: [
-                    .init(color: .clear, location: 0.06), .init(color: sheen, location: 0.15), .init(color: .clear, location: 0.26),
-                    .init(color: .clear, location: 0.58), .init(color: shade, location: 0.73), .init(color: sheen.opacity(0.6), location: 0.85),
-                    .init(color: shade.opacity(0.6), location: 0.96),
-                ], startPoint: .leading, endPoint: .trailing)
-            }
-        } else {
-            Color.fill
+        let style = look.style
+        let sheen = Color.white.opacity(style.sheen)
+        let shade = Color.black.opacity(style.shade)
+        Color(hex: look.pack).overlay {
+            LinearGradient(stops: [
+                .init(color: .clear, location: 0.06), .init(color: sheen, location: 0.15), .init(color: .clear, location: 0.26),
+                .init(color: .clear, location: 0.58), .init(color: shade, location: 0.73), .init(color: sheen.opacity(0.6), location: 0.85),
+                .init(color: shade.opacity(0.6), location: 0.96),
+            ], startPoint: .leading, endPoint: .trailing)
+        }
+        .overlay {
+            if style.needsOutline(onDark: colorScheme == .dark) { Rectangle().strokeBorder(Color.muted, lineWidth: 1) }
         }
     }
 }
 
-/// Small pack as a row mark.
+/// Small pack as a row mark, in the shape of its category.
 struct FoilMark: View {
-    var color: FoilColor?
+    var look: PackLook
+    /// The silhouette a sold-out product leaves behind.
+    var empty = false
     /// 1 = full colour, lower as the best-before date nears.
     var fade = 1.0
     var width: CGFloat = 36
 
     var body: some View {
-        FoilSurface(color: color)
+        PackArt(look: empty ? nil : look, category: look.category, emptyFill: .fill)
             .saturation(fade)
-            .clipShape(Serrated())
-            .frame(width: width, height: width * 1.45)
+            .frame(width: width, height: width * PackArt.size.height / PackArt.size.width)
             .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
             .accessibilityHidden(true)
     }
@@ -62,42 +63,30 @@ struct FoilMark: View {
 
 /// Large pack with its print: name on top, carbs at the bottom. Decoration; the same facts stand next to it as text.
 struct FoilPack: View {
-    var color: FoilColor?
+    var look: PackLook
+    var empty = false
     let name: String
     let number: String
     let caption: String
 
     var body: some View {
-        let ink = color.map { Color(hex: $0.inkHex) } ?? Color.muted
-        ZStack {
-            FoilSurface(color: color)
-            VStack(spacing: 0) { crimp; Spacer(); crimp }
-            VStack(alignment: .leading) {
-                Text(name).font(.custom(Kanit.display, fixedSize: 22)).lineLimit(3).minimumScaleFactor(0.6)
-                Spacer(minLength: 4)
-                Text(number).font(.custom(Kanit.display, fixedSize: 44)).lineLimit(1).minimumScaleFactor(0.5)
-                Text(caption).font(.custom(Kanit.medium, fixedSize: 14))
+        let area = look.printArea
+        PackArt(look: empty ? nil : look, category: look.category, big: true, emptyFill: .fill)
+            .frame(width: PackArt.size.width, height: PackArt.size.height)
+            .overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(name).font(.custom(Kanit.display, fixedSize: 16)).lineLimit(3).minimumScaleFactor(0.6)
+                    Spacer(minLength: 2)
+                    Text(number).font(.custom(Kanit.display, fixedSize: 34)).lineLimit(1).minimumScaleFactor(0.5)
+                        .foregroundStyle(empty ? Color.muted : Color(hex: look.numberInk))
+                    Text(caption).font(.custom(Kanit.medium, fixedSize: 11)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .foregroundStyle(empty ? Color.muted : Color(hex: look.printInk))
+                .frame(width: area.width, height: area.height, alignment: .leading)
+                .offset(x: area.minX, y: area.minY)
             }
-            .foregroundStyle(ink)
-            .padding(.horizontal, 12).padding(.top, 28).padding(.bottom, 22)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(width: 138, height: 214)
-        .clipShape(Serrated(teeth: 15, depth: 5))
-        .shadow(color: .black.opacity(0.35), radius: 8, y: 8)
-        .accessibilityHidden(true)
-    }
-
-    private var crimp: some View {
-        Canvas { context, size in
-            var x: CGFloat = 0
-            while x < size.width {
-                context.fill(Path(CGRect(x: x, y: 0, width: 1.5, height: size.height)), with: .color(.black.opacity(0.22)))
-                context.fill(Path(CGRect(x: x + 1.5, y: 0, width: 1.5, height: size.height)), with: .color(.white.opacity(0.3)))
-                x += 5
-            }
-        }
-        .frame(height: 14)
+            .shadow(color: .black.opacity(0.35), radius: 8, y: 8)
+            .accessibilityHidden(true)
     }
 }
 
@@ -108,7 +97,7 @@ struct FoilEmptyLabel: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            FoilMark(color: nil, width: 54)
+            FoilMark(look: PackLook(), empty: true, width: 54)
             Text(title).font(.foil(.title2)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -116,13 +105,13 @@ struct FoilEmptyLabel: View {
 
 /// Stock as stripes of foil, one per portion (capped).
 struct FoilStripes: View {
-    let colors: [FoilColor]
+    let looks: [PackLook]
 
     var body: some View {
         // Wraps like text: as many stripes per line as fit.
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 7, maximum: 9), spacing: 3, alignment: .leading)], alignment: .leading, spacing: 3) {
-            ForEach(Array(colors.enumerated()), id: \.offset) { _, color in
-                FoilSurface(color: color).frame(height: 22)
+            ForEach(Array(looks.enumerated()), id: \.offset) { _, look in
+                FoilSurface(look: look).frame(height: 22)
             }
         }
         .accessibilityHidden(true)
@@ -133,7 +122,7 @@ struct FoilStripes: View {
 struct JerseyPockets: View {
     struct Unit: Identifiable, Equatable {
         let id: String
-        let color: FoilColor
+        let look: PackLook
         let carbsG: Double
     }
 
@@ -147,7 +136,7 @@ struct JerseyPockets: View {
                 ZStack(alignment: .bottom) {
                     HStack(alignment: .bottom, spacing: -6) {
                         ForEach(pockets[i].prefix(3)) { unit in
-                            FoilMark(color: unit.color, width: 34)
+                            FoilMark(look: unit.look, width: 34)
                                 .offset(y: -62)
                                 .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
                         }

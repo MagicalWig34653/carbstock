@@ -76,6 +76,8 @@ final class InventoryService {
                               hasCaffeine: draft.category == .gel && draft.hasCaffeine,
                               hasLactate: draft.category == .gel && draft.hasLactate,
                               barcode: try Self.normalisedBarcode(draft.barcode))
+        product.packColor = draft.packColor.storage(flavor: product.flavor, current: nil)
+        product.flavorColor = draft.flavorColor.storage(flavor: product.flavor, current: nil)
         context.insert(product)
         if draft.quantity > 0 {
             try insertBatch(for: product, quantity: draft.quantity, totalPriceCents: draft.totalPriceCents,
@@ -128,6 +130,8 @@ final class InventoryService {
         product.hasCaffeine = draft.category == .gel && draft.hasCaffeine
         product.hasLactate = draft.category == .gel && draft.hasLactate
         product.barcode = barcode
+        product.packColor = draft.packColor.storage(flavor: product.flavor, current: product.packColor)
+        product.flavorColor = draft.flavorColor.storage(flavor: product.flavor, current: product.flavorColor)
         product.updatedAt = now()
         try context.save()
     }

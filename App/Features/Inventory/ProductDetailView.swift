@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct ProductDetailView: View {
-    @Environment(\.foilShelf) private var shelf
+    @Environment(\.packShelf) private var shelf
     @State private var torn = 0
     @State private var dropped = 0
     @Environment(\.modelContext) private var context
@@ -121,11 +121,11 @@ struct ProductDetailView: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 18))
         return layout {
-            FoilPack(color: summary.stock > 0 ? shelf.foil(product.id) : nil, name: product.name,
+            FoilPack(look: shelf.look(product.id), empty: summary.stock <= 0, name: product.name,
                      number: product.carbsPerPortionG.formatted(.number.precision(.fractionLength(0))),
                      caption: unit == .gram ? "g je Portion" : "g Carbs")
-                .tearOff(torn, color: shelf.foil(product.id), width: 138)
-                .dropIn(dropped, color: shelf.foil(product.id), width: 138)
+                .tearOff(torn, look: shelf.look(product.id), width: 138)
+                .dropIn(dropped, look: shelf.look(product.id), width: 138)
             VStack(alignment: .leading, spacing: 4) {
                 Text(summary.stock.formatted())
                     .font(.foilDisplay(62, relativeTo: .largeTitle))

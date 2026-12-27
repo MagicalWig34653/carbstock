@@ -235,7 +235,7 @@ private struct CountView: View {
 }
 
 private struct CountRow: View {
-    @Environment(\.foilShelf) private var shelf
+    @Environment(\.packShelf) private var shelf
     let product: Product
     let stock: Int
     @Binding var counted: Int?
@@ -243,7 +243,7 @@ private struct CountRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                FoilMark(color: shelf.foil(product.id), width: 22)
+                FoilMark(look: shelf.look(product.id), width: 22)
                 Text(product.displayName).font(.foil(.headline))
             }
             Text("Erwartet: \(Fmt.quantity(stock, unit: product.baseUnit))").font(.foil(.subheadline)).foregroundStyle(Color.muted)
