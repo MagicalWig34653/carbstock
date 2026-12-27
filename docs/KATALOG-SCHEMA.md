@@ -82,9 +82,8 @@ unbekannte Felder nicht und laufen weiter; ein Beitrag ohne Geschmack bleibt gü
 ### Veröffentlichen nach Production (nur Lino, einmal)
 1. [CloudKit Console](https://icloud.developer.apple.com) öffnen → CloudKit Database → Container `iCloud.de.linolaske.carbstock`.
 2. Oben auf **Development** stehen, links **Deploy Schema Changes…** wählen.
-3. Die Liste prüfen: nur neue Felder, nichts gelöscht. Enthält sie auch `CatalogSubmission`, `CatalogEntry` und die Rolle `Admin`
-   (noch nie nach Production gebracht), geht der gemeinsame Katalog damit live; dafür vorher Datenschutztext und App-Store-Label
-   freigeben (`docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`).
+3. Die Liste prüfen: nur neue Felder, nichts gelöscht. `CatalogSubmission`, `CatalogEntry` und die Rolle `Admin` stehen schon
+   in Production (nur lesend geprüft am 27.12.); dort kommen ebenfalls nur Felder dazu.
 4. **Deploy** bestätigen und kurz Bescheid geben. Danach prüft `scripts/pruefe-cloudkit-schema.py --environment production`.
 
 ## Stufe 2 (App, nur gegen Development) und Stufe 3
