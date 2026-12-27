@@ -64,3 +64,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - `sheet`, `fileExporter`, `fileImporter` und Rückfragen hängen an der Liste oder an einer einzelnen Zeile, nie an einer `Section` oder `Group`. Grund: Dort hängen sie an jeder Zeile einzeln; „Gekauft …“ und „Sicherung exportieren“ öffneten dann oft nicht.
 - Der Titel beim Bearbeiten einer Charge ist „Charge ändern“, weil „Charge bearbeiten“ zwischen den Knöpfen abgeschnitten wird.
 - TestFlight-Build 10, weil 9 in einem anderen offenen Zweig vergeben ist.
+
+## 2026-12-27: „Was testen“ und Nachweis für Build 10
+- „Was testen“ sagt beim Wegwischen: Das Blatt bleibt stehen, erst „Abbrechen“ fragt nach. Grund: Beim Wegwischen kommt keine Rückfrage; der alte Text hätte das als Fehler aussehen lassen.
+- Der Lauf gegen den echten lokalen Speicher ist ein einmaliger UI-Test ohne `-CarbStockInMemory` und liegt beim Nachweis, nicht im Repo. Grund: Er braucht eine frische Installation und gehört nicht in die CI.
