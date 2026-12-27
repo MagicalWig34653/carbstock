@@ -29,7 +29,7 @@ struct PackColorSection: View {
         } header: {
             SectionTitle("Farbe")
         } footer: {
-            Text("Automatisch: CarbStock wählt die Farbe, für den Geschmack die der Packung.")
+            Text("Ein neues Produkt bekommt die Farbe passend zum Geschmack. Automatisch: CarbStock wählt die Farbe, für den Geschmack die der Packung.")
         }
     }
 
@@ -85,6 +85,8 @@ private struct PackColorPicker: View {
     let flavor: String?
     /// Read on every render, so the preview follows the choice.
     let preview: () -> PackLook
+    /// Fewer, wider cells with larger text, so the names don't break inside a word.
+    @ScaledMetric(relativeTo: .caption) private var cellWidth: CGFloat = 76
 
     /// The hue that is in effect, whether picked or suggested.
     private var selected: PackHue? {
@@ -120,14 +122,19 @@ private struct PackColorPicker: View {
                 .accessibilityAddTraits(isAutomatic ? .isSelected : [])
             }
             FoilSection {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 6, alignment: .top)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: cellWidth), spacing: 6, alignment: .top)], spacing: 12) {
                     ForEach(PackHue.allCases, id: \.self) { hue in
                         cell(hue)
                     }
                 }
                 .padding(.vertical, 6)
-                ColorPicker("Eigene Farbe", selection: custom, supportsOpacity: false)
-                    .accessibilityValue(isCustom ? "ausgewählt" : "")
+                ColorPicker(selection: custom, supportsOpacity: false) {
+                    HStack {
+                        Text("Eigene Farbe")
+                        // The colour well always shows a colour, so the choice needs its own sign.
+                        if isCustom { Image(systemName: "checkmark").accessibilityLabel("ausgewählt") }
+                    }
+                }
             }
         }
         .foilScreen()

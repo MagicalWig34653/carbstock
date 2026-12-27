@@ -73,6 +73,8 @@ struct FoilPack: View {
         let area = look.printArea
         PackArt(look: empty ? nil : look, category: look.category, big: true, emptyFill: .fill)
             .frame(width: PackArt.size.width, height: PackArt.size.height)
+            // Before the print, so the letters cast no shadow of their own.
+            .shadow(color: .black.opacity(0.35), radius: 8, y: 8)
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(name).font(.custom(Kanit.display, fixedSize: 16)).lineLimit(3).minimumScaleFactor(0.6)
@@ -80,14 +82,13 @@ struct FoilPack: View {
                     Text(number).font(.custom(Kanit.display, fixedSize: 34)).lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(empty ? Color.muted : Color(hex: look.numberInk))
                         .frame(maxWidth: look.footWidth, alignment: .leading)
-                    Text(caption).font(.custom(Kanit.medium, fixedSize: 11)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(caption).font(.custom(Kanit.medium, fixedSize: 11)).lineLimit(2)
                         .frame(maxWidth: look.footWidth, alignment: .leading)
                 }
                 .foregroundStyle(empty ? Color.muted : Color(hex: look.printInk))
                 .frame(width: area.width, height: area.height, alignment: .leading)
                 .offset(x: area.minX, y: area.minY)
             }
-            .shadow(color: .black.opacity(0.35), radius: 8, y: 8)
             .accessibilityHidden(true)
     }
 }
