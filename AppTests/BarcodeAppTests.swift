@@ -615,8 +615,8 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
     @Test func theFingerprintCoversWhatIsSent() throws {
         let base = try #require(CatalogContribution.values(of: info))
         var flavor = info
-        flavor.flavor = "Zitrone" // Geschmack wird nicht gesendet.
-        #expect(CatalogContribution.values(of: flavor) == base)
+        flavor.flavor = "Zitrone"
+        #expect(CatalogContribution.values(of: flavor) != base)
         var brand = info
         brand.brand = "Andere"
         #expect(CatalogContribution.values(of: brand) != base)
