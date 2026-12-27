@@ -68,3 +68,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-27: „Was testen“ und Nachweis für Build 10
 - „Was testen“ sagt beim Wegwischen: Das Blatt bleibt stehen, erst „Abbrechen“ fragt nach. Grund: Beim Wegwischen kommt keine Rückfrage; der alte Text hätte das als Fehler aussehen lassen.
 - Der Lauf gegen den echten lokalen Speicher ist ein einmaliger UI-Test ohne `-CarbStockInMemory` und liegt beim Nachweis, nicht im Repo. Grund: Er braucht eine frische Installation und gehört nicht in die CI.
+
+## 2026-12-27 Macs gebündelt
+- Entscheidung: Macs only in started runs: push and pull request run the Linux check (`linux-check (…)`), Mac jobs run on `bundle/**` (started by the shared start queue, five Macs for all repos), at night, before a release or by hand.
+- Grund: Waits of up to 16 h at GitHub; nothing is merged without a green bundle run.
