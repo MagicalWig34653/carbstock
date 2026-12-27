@@ -1,6 +1,8 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 25.12.2026
+**Stand:** 27.12.2026
+
+**TestFlight-Build 10 (27.12.):** 0.1.0 (10) mit den HIG-Behebungen (Stand 3530d80) intern im Test, in App Store Connect VALID, extern zuweisbar (nicht eingereicht), „Was testen“ gesetzt. Am Gerät ungeprüft.
 
 **HIG-Befunde (25.12.):** Produkt und Charge bearbeitbar, Rückfrage vor Verwerfen, Löschen und Zusammenführen, Aktionen auch ohne Wischen, dauerhafte Feldbeschriftungen, tippbare Buchungsmengen. Entscheidungen in `docs/entscheidungen.md`, E2E in `AppUITests/HigFixesUITests.swift`.
 
@@ -13,7 +15,7 @@ Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderu
 - Tests 24.12.2026: 243 App-Tests grün; 52 UI-Tests grün (48 im vollen Lauf, 4 nach Anpassung der Tests im Wiederholungslauf).
 - Bewusst abweichend von der Vorlage: Systemschrift in Auswahl- und Datumsfeldern (entschieden 24.12.), dritte Textzeile im Bestand (siehe `docs/entscheidungen.md`).
 - Restarbeit 24.12.: „Nachschlagen“ in Schriftfarbe statt Rot, gesperrtes Minus bei Menge 1 sichtbar (`DisabledLookupButtonUITests`, `DisabledMinusUITests`).
-- TestFlight: Build 0.1.0 (8) signiert zu archivieren und nach dem Upload-Tor hochzuladen (wartet auf die Sichtung der Bilder); Build 7 wurde nie hochgeladen.
+- TestFlight: Build 7 und 8 wurden nie hochgeladen; die Gestaltung ist in Build 10 enthalten.
 
 ## Was steht (main)
 | Bereich | Stand | Nachweis |
