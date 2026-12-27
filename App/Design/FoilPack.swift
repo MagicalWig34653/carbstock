@@ -79,7 +79,9 @@ struct FoilPack: View {
                     Spacer(minLength: 2)
                     Text(number).font(.custom(Kanit.display, fixedSize: 34)).lineLimit(1).minimumScaleFactor(0.5)
                         .foregroundStyle(empty ? Color.muted : Color(hex: look.numberInk))
+                        .frame(maxWidth: look.footWidth, alignment: .leading)
                     Text(caption).font(.custom(Kanit.medium, fixedSize: 11)).lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(maxWidth: look.footWidth, alignment: .leading)
                 }
                 .foregroundStyle(empty ? Color.muted : Color(hex: look.printInk))
                 .frame(width: area.width, height: area.height, alignment: .leading)

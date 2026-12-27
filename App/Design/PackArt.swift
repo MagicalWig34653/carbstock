@@ -13,6 +13,9 @@ struct PackLook: Hashable, Sendable {
     /// The big number wears the flavour colour where it reads.
     var numberInk: UInt32 { category == .homemade ? PackArt.labelInk : style.numberHex(flavor: flavor) }
 
+    /// How far number and caption may run: on a drink the bottle stands to their right.
+    var footWidth: CGFloat { category == .drink ? 54 : printArea.width }
+
     /// Where the print sits on the pack, in the drawing's 138 × 200 units: clear of seals, glare and decoration.
     var printArea: CGRect {
         switch category {

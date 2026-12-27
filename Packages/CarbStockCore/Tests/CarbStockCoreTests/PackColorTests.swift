@@ -138,4 +138,10 @@ import Testing
             }
         }
     }
+
+    /// A flavour word hidden inside another word must not win.
+    @Test func wordsInsideOtherWordsDoNotDecide() {
+        #expect(PackHue.suggested(forFlavor: "Spearmint") == .green)
+        #expect(PackHue.suggested(forFlavor: "Piña Colada") == .mango)
+    }
 }
