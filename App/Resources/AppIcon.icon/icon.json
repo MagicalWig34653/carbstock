@@ -2,13 +2,13 @@
   "fill-specializations": [
     {
       "value": {
-        "solid": "srgb:0.08235,0.08235,0.10196,1.00000"
+        "solid": "srgb:1.00000,0.47843,0.10196,1.00000"
       }
     },
     {
       "appearance": "dark",
       "value": {
-        "solid": "srgb:0.01961,0.01961,0.02745,1.00000"
+        "solid": "srgb:0.10588,0.10588,0.13333,1.00000"
       }
     },
     {
@@ -22,53 +22,19 @@
     {
       "layers": [
         {
-          "name": "handle",
+          "name": "gel",
           "glass": false,
           "image-name-specializations": [
             {
-              "value": "handle.svg"
+              "value": "gel.svg"
             },
             {
               "appearance": "dark",
-              "value": "handle-dark.svg"
+              "value": "gel-dark.svg"
             },
             {
               "appearance": "tinted",
-              "value": "handle-tinted.svg"
-            }
-          ]
-        },
-        {
-          "name": "drawer",
-          "glass": false,
-          "image-name-specializations": [
-            {
-              "value": "drawer.svg"
-            },
-            {
-              "appearance": "dark",
-              "value": "drawer-dark.svg"
-            },
-            {
-              "appearance": "tinted",
-              "value": "drawer-tinted.svg"
-            }
-          ]
-        },
-        {
-          "name": "gels",
-          "glass": false,
-          "image-name-specializations": [
-            {
-              "value": "gels.svg"
-            },
-            {
-              "appearance": "dark",
-              "value": "gels-dark.svg"
-            },
-            {
-              "appearance": "tinted",
-              "value": "gels-tinted.svg"
+              "value": "gel-tinted.svg"
             }
           ]
         }

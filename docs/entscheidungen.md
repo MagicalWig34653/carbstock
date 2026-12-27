@@ -83,3 +83,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-27: Ein Schema-Schritt für Farben, Geschmack und Sortiment
 - Entscheidung: Auch die Felder der Sortiments-Karte (Kategorie und Koffein/Eiweiß im Katalog, Eiweiß/Koffein am Produkt) entstehen jetzt.
 - Grund: Lino soll nur einmal nach Production veröffentlichen; Felder sind dort nicht mehr änderbar.
+
+## 27.12.2026 – App-Symbol: gefülltes Gel
+
+- Entscheidung: `App/Resources/AppIcon.icon` ist das gefüllte Gel (schwarze Packung, gelbe Enden, weißer Tropfen) auf Orange, flach, mit dunkler und getönter Variante; löst die Schublade ab.
+- Grund: Linos Wahl („A“, 27.12.).
