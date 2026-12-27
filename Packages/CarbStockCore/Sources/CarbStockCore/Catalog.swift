@@ -11,17 +11,20 @@ public struct CatalogSubmission: Hashable, Sendable {
     public var contributor: String
     public var name: String
     public var brand: String?
+    public var flavor: String?
     public var baseUnit: BaseUnit
     public var portionAmount: Double
     public var carbsPerPortionG: Double
     public var submittedAt: Date
 
-    public init(barcode: Barcode, contributor: String, name: String, brand: String? = nil, baseUnit: BaseUnit = .piece,
+    public init(barcode: Barcode, contributor: String, name: String, brand: String? = nil, flavor: String? = nil,
+                baseUnit: BaseUnit = .piece,
                 portionAmount: Double, carbsPerPortionG: Double, submittedAt: Date) {
         self.barcode = barcode
         self.contributor = contributor
         self.name = name
         self.brand = brand
+        self.flavor = flavor
         self.baseUnit = baseUnit
         self.portionAmount = portionAmount
         self.carbsPerPortionG = carbsPerPortionG
@@ -49,8 +52,10 @@ public struct CatalogSubmission: Hashable, Sendable {
     public init?(product: ProductInfo, contributor: String, submittedAt: Date) {
         guard Self.missing(in: product).isEmpty, let code = try? Barcode(product.barcode ?? "") else { return nil }
         let brand = product.brand?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let flavor = product.flavor?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.init(barcode: code, contributor: contributor, name: product.name.trimmingCharacters(in: .whitespacesAndNewlines),
-                  brand: brand?.isEmpty == false ? brand : nil, baseUnit: product.baseUnit,
+                  brand: brand?.isEmpty == false ? brand : nil, flavor: flavor?.isEmpty == false ? flavor : nil,
+                  baseUnit: product.baseUnit,
                   portionAmount: product.baseUnit == .piece ? 1 : product.portionAmount,
                   carbsPerPortionG: product.carbsPerPortionG, submittedAt: submittedAt)
     }
@@ -70,6 +75,7 @@ public struct MergedCatalogEntry: Hashable, Sendable {
     public var barcode: Barcode
     public var name: Confirmed<String>
     public var brand: Confirmed<String>?
+    public var flavor: Confirmed<String>?
     /// Stück oder Gramm; Portion und Kohlenhydrate stammen nur aus Beiträgen dieser Einheit.
     public var baseUnit: Confirmed<BaseUnit>
     public var portionAmount: Confirmed<Double>
@@ -103,7 +109,9 @@ public enum CatalogMerge {
         else { return nil }
         let brand = vote(subs, key: { $0.brand.map(textKey).flatMap { $0.isEmpty ? nil : $0 } },
                          value: { $0.brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" })
-        return MergedCatalogEntry(barcode: target, name: name, brand: brand, baseUnit: unit, portionAmount: portion,
+        let flavor = vote(subs, key: { $0.flavor.map(textKey).flatMap { $0.isEmpty ? nil : $0 } },
+                          value: { $0.flavor?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" })
+        return MergedCatalogEntry(barcode: target, name: name, brand: brand, flavor: flavor, baseUnit: unit, portionAmount: portion,
                                   carbsPerPortionG: carbs, contributors: all.count)
     }
 
@@ -234,7 +242,7 @@ extension MergedCatalogEntry {
     /// Katalogeintrag als Vorschlag zum Bestätigen (wie bei Open Food Facts).
     public var suggestion: ProductSuggestion {
         // Bei Stück-Einträgen ist die Portion „1 Stück“, keine Gramm-Angabe.
-        ProductSuggestion(name: name.value, brand: brand?.value,
+        ProductSuggestion(name: name.value, brand: brand?.value, flavor: flavor?.value,
                           portionAmount: baseUnit.value == .gram ? portionAmount.value : nil,
                           carbsPerPortionG: carbsPerPortionG.value, portionUnit: baseUnit.value,
                           confirmations: carbsPerPortionG.confirmations)
@@ -315,6 +323,7 @@ public enum CatalogRecord {
             "carbsPerPortionG": entry.carbsPerPortionG.value, "confirmations": entry.name.confirmations,
         ]
         if let brand = entry.brand { f["brand"] = brand.value }
+        if let flavor = entry.flavor { f["flavor"] = flavor.value }
         return f
     }
 
@@ -326,6 +335,7 @@ public enum CatalogRecord {
             "submittedAt": submission.submittedAt,
         ]
         if let brand = submission.brand { f["brand"] = brand }
+        if let flavor = submission.flavor { f["flavor"] = flavor }
         return f
     }
 
@@ -339,8 +349,10 @@ public enum CatalogRecord {
               let n = fields["confirmations"] as? Int, n >= 1,
               let unit = (fields["baseUnit"] as? String).flatMap(BaseUnit.init(rawValue:)) else { return nil }
         let brand = (fields["brand"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        let flavor = (fields["flavor"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         return MergedCatalogEntry(barcode: code, name: .init(value: name, confirmations: n),
                                   brand: brand.map { .init(value: $0, confirmations: n) },
+                                  flavor: flavor.map { .init(value: $0, confirmations: n) },
                                   baseUnit: .init(value: unit, confirmations: n),
                                   portionAmount: .init(value: portion, confirmations: n),
                                   carbsPerPortionG: .init(value: carbs, confirmations: n), contributors: n)
