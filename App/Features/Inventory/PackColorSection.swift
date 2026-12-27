@@ -148,7 +148,8 @@ private struct PackColorPicker: View {
                     }
                     .padding(3)
                     .overlay { if on { Circle().strokeBorder(Color.ink, lineWidth: 2) } }
-                Text(hue.title).font(.foil(.caption)).foregroundStyle(Color.ink)
+                // A soft hyphen for the one name that is wider than its cell.
+                Text(hue == .currant ? "Johannis\u{AD}beere" : hue.title).font(.foil(.caption)).foregroundStyle(Color.ink)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 44)

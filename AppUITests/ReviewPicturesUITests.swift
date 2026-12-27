@@ -135,6 +135,10 @@ final class ReviewPicturesUITests: XCTestCase {
         type(app.textFields["Name"], "Testgel")
         type(app.textFields["Geschmack"], "Kirsche")
         type(app.textFields["z. B. 25"], "25")
+        // With stock, so the saved pack shows its colours and not the empty silhouette.
+        type(app.textFields["Menge (Stück)"], "3")
+        // Back up to the colour rows.
+        for _ in 0..<6 where !(row("Packungsfarbe").exists && row("Packungsfarbe").isHittable) { app.swipeDown() }
         says("Packungsfarbe", "Kirsche")
         says("Geschmacksfarbe", "Kirsche")
         try shot("12-colour-suggested")
