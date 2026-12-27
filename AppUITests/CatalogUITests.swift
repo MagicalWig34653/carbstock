@@ -45,6 +45,9 @@ final class CatalogUITests: XCTestCase {
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
+        if let folder = ProcessInfo.processInfo.environment["CARBSTOCK_SHOTS"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(a.name!).png"))
+        }
     }
 
     private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
@@ -148,7 +151,7 @@ final class CatalogUITests: XCTestCase {
     // MARK: 1. Treffer im Katalog (Stück-Produkt)
 
     private func checkCatalogHit(dark: Bool) throws {
-        let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nduranz|piece|1|40|3")
+        let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nduranz|piece|1|40|3|Zitrone")
         try lookUp(app, expect: "Energiegel Zitrone")
         XCTAssertFalse(app.staticTexts["NRGY Unit Gel"].exists, "Trotz Katalogtreffer Open Food Facts gefragt")
         XCTAssertTrue(text(app, containing: "Vorschlag aus dem gemeinsamen Katalog").exists, "Herkunft fehlt in der Überschrift")
@@ -167,6 +170,13 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "„Energiegel Zitrone“ ist gesichert").exists)
         XCTAssertTrue(app.buttons["contributeToCatalog"].exists)
         shot(app, "53-angebot-nach-anlegen", dark: dark)
+        // The flavour is part of what a contribution sends; cancelling sends nothing.
+        app.buttons["contributeToCatalog"].tap()
+        XCTAssertTrue(app.alerts.buttons["Beitragen"].waitForExistence(timeout: 5), "Confirmation is missing")
+        XCTAssertTrue(app.alerts.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Geschmack „Zitrone“"))
+            .firstMatch.exists, "Flavour is missing in the confirmation")
+        shot(app, "54-beitrag-mit-geschmack", dark: dark)
+        app.alerts.buttons["Abbrechen"].tap()
         app.buttons["Fertig"].tap()
         XCTAssertTrue(app.staticTexts["Energiegel Zitrone"].waitForExistence(timeout: 5), "Produkt fehlt im Bestand")
     }
