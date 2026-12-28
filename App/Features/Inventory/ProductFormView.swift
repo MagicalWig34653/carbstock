@@ -224,13 +224,14 @@ struct SodiumFields: View {
     let unit: BaseUnit
 
     var body: some View {
-        let label = unit == .gram ? "Natrium je Portion (mg)" : "Natrium je Stück (mg)"
+        // Short: a longer label is cut off next to the value.
+        let label = "Natrium (mg)"
         LabeledContent(label) {
-            NumberField(label, prompt: "leer = unbekannt", value: $sodium)
+            NumberField(label, prompt: "optional", value: $sodium)
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
         Toggle("Natriumbikarbonat (Bicarb)", isOn: $hasBicarbonate)
-        Text("0 mg heißt: ohne Elektrolyte. Kapseln ohne Kohlenhydrate bekommen bei Carbs eine 0.")
+        Text("Natrium je \(unit == .gram ? "Portion" : "Stück"): leer heißt unbekannt, 0 mg heißt ohne Elektrolyte. Kapseln ohne Kohlenhydrate bekommen bei Carbs eine 0.")
             .font(.foil(.footnote)).foregroundStyle(Color.muted)
     }
 }
