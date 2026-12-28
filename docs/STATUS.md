@@ -2,7 +2,7 @@
 
 **Stand:** 28.12.2026
 
-**Essensplan auf dem Karoo (28.12.):** Konzept mit Entscheidungen, Testfällen und Reihenfolge zum Bauen in `docs/konzept-karoo.md`; noch nichts gebaut, am Gerät nichts geprüft. Vor der Schema-Veröffentlichung vom 27.12. nach Production erst Stufe 1 (Natrium, Bicarb) abwarten, dann reicht eine.
+**Essensplan auf dem Karoo (28.12.):** Konzept mit Entscheidungen, Testfällen und Reihenfolge zum Bauen in `docs/konzept-karoo.md`; noch nichts gebaut, am Gerät nichts geprüft. Entschieden: Stufe 1 (Natrium, Bicarb) kommt vor der Schema-Veröffentlichung nach Production; die Karoo-App bekommt ein eigenes öffentliches Repo (`carbstock-karoo`).
 
 **Packungen und Farben (27.12., auf `main`; voller CI-Lauf 52148737189 grün):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog. Neue Schema-Felder sind nur in Development; **Lino veröffentlicht einmal nach Production** (`docs/KATALOG-SCHEMA.md`, Nachtrag 27.12.). Vorher kein TestFlight-Build mit diesem Stand.
 

@@ -84,8 +84,8 @@ Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesun
 ### 3.3 Planformat zwischen iPhone und Karoo
 
 JSON mit `formatVersion`; unbekannte Felder werden ignoriert. Es enthält alles, was der Karoo anzeigt (Name, Geschmack, Farben,
-Kategorie, Koffein, Carbs, Natrium), aber nicht die Route: Der Karoo nimmt seine eigene. Die Testfälle aus Abschnitt 4 liegen
-als JSON-Dateien im Repo und laufen in Swift **und** Kotlin **[Vorschlag]**. Eine spätere Uhr-App nutzt dasselbe Format.
+Kategorie, Koffein, Carbs, Natrium), aber nicht die Route: Der Karoo nimmt seine eigene. Die Testfälle aus Abschnitt 4 sind
+JSON-Dateien und laufen in Swift **und** Kotlin (Quelle und Kopie: Abschnitt 10). Eine spätere Uhr-App nutzt dasselbe Format.
 
 ## 4. Rechenregeln und Testfälle
 
@@ -226,19 +226,35 @@ Jede Stufe ist für sich prüfbar. Stufe 0 bis 5 zusammen ergeben die **erste Ve
 
 | Stufe | Inhalt | Fertig, wenn |
 |---|---|---|
-| **0 Proben am Karoo** | Die Punkte aus Abschnitt 11 mit einer kleinen Test-App. Installation nur nach Freigabe des Maintainers. | Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version |
+| **0 Proben am Karoo** | Repo `carbstock-karoo` anlegen, Test-App für die Punkte aus Abschnitt 11, Release mit APK, Update-Suche | Ein zweites Release kommt als Update auf dem Karoo an. Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version |
 | **1 Produkte** | Natrium, Bicarb, 0 g Carbs, Nahrungsergänzung, Zeichen, Katalog, Sicherung | Kapsel und elektrolytfreies Gel lassen sich anlegen, Schema steht in Development |
 | **2 Rechenkern** | Plan, Flaschen, Vorschlag, Soll und Ist, Verspätung, Planformat | K-1 bis K-12 und K-14 grün in `CarbStockCore` |
 | **3 Planen am iPhone** | Einrichtung, Routen-Import, Plan, Flaschen-Rechner, Reserve, Packliste, Hitzestufe von Hand | Beispielfahrt planen und packen, UI-Tests hell und dunkel |
-| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, alle Zustände im Emulator |
+| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, Kopie geprüft, alle Zustände im Emulator |
 | **5 Verbindung** | Koppeln, Plan senden, Protokoll holen, Rest zurücklegen | ganze Fahrt vom Planen bis zum Zurücklegen auf echten Geräten |
 | **6 Mehr am Karoo** | Punkte auf der Karte, Verbrauch, Nachprüfen der Temperatur | K-13 grün, Quelle für die Kurve im Dokument |
 | **7 Mehr am iPhone** | WeatherKit, Pläne wiederverwenden, Rückblick, Health-Zuordnung, Bild | je Funktion ein UI-Test |
 
-- **Stufe 1 zuerst und zügig:** Die Felder vom 27.12. sind laut `STATUS.md` noch nicht in Production. Kommen `sodiumPerPortionMg`
-  und `hasBicarbonate` vorher nach Development, reicht dem Maintainer **eine** Veröffentlichung.
+- **Stufe 1 kommt vor der Schema-Veröffentlichung** (entschieden 28.12.2026): Erst stehen `sodiumPerPortionMg` und
+  `hasBicarbonate` in Development, dann veröffentlicht der Maintainer sie zusammen mit den Feldern vom 27.12. nach Production.
 - Stufe 0, 1 und 2 hängen nicht voneinander ab. Stufe 4 braucht nur das Planformat aus Stufe 2.
-- Der Karoo-Teil liegt **[Vorschlag]** als Ordner `karoo/` in diesem Repo, damit Testfälle und Format nicht auseinanderlaufen.
+
+**Ort der Karoo-App** (entschieden 28.12.2026): ein eigenes öffentliches Repo, `magicalwig34653/carbstock-karoo`. Die iPhone-App,
+der Rechenkern und dieses Konzept bleiben hier.
+
+**Test-App und Updates:**
+- Auf den Karoo kommt sie erst, wenn sie auf GitHub liegt und eine APK an einem Release hängt, auch mit automatischem Update.
+  Dafür hat der Maintainer die Installation freigegeben.
+- Update-Suche: Die App nennt dem Karoo die Adresse einer `manifest.json` (karoo-ext, seit 1.1.1). Darin stehen Adresse der APK
+  und Versionsnummer; jedes Release erhöht `latestVersionCode`.
+- **[Vorschlag]** Die Test-App hat schon den endgültigen Paketnamen und Signaturschlüssel. So wird aus ihr per Update die
+  richtige App. Der Schlüssel liegt nie im Repo.
+
+**Gemeinsame Testfälle, eine Quelle:**
+- Die Quelle liegt bei den Tests von `CarbStockCore` (`Tests/CarbStockCoreTests/Fixtures`). Geändert wird nur dort, zuerst in Swift.
+- Das Karoo-Repo enthält eine Kopie mit dem Commit, aus dem sie stammt. Seine CI vergleicht die Kopie mit diesem Commit und
+  schlägt fehl, wenn sie abweicht.
+- Ändert sich das Planformat, steigt `formatVersion`. Der Karoo lehnt eine unbekannte Version mit einer klaren Meldung ab.
 
 **Spätere Versionen:** Drinks selbst mischen (Haushaltszucker, Maltodextrin, Salz in Gramm), Läufer, vielleicht eine Uhr-App statt
 Karoo (sie darf nicht verlangen, dass die Uhr dafür ein zweites Training aufzeichnet), Schluckgröße aus Füllständen lernen,
@@ -247,7 +263,7 @@ Pläne über iCloud abgleichen, Strava-Beschreibung über einen eigenen Zugang (
 ## 11. Belegt und ungeprüft
 
 Belegt heißt: im Quelltext oder in den Issues von [karoo-ext](https://github.com/hammerheadnav/karoo-ext) 1.1.10 (Vorabversion
-vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.**
+vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.** Die Proben laufen mit der Test-App aus Stufe 0.
 
 | Thema | Belegt | In Stufe 0 klären |
 |---|---|---|
@@ -258,5 +274,6 @@ vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.**
 | Beschreibung | Die Bibliothek kann sie nicht schreiben. Laut Maintainer gibt man sie nach dem Beenden der Fahrt am Karoo ein, und sie kommt in Strava an. | Geht Einfügen aus der Zwischenablage? Welcher `RideState` gilt auf diesem Bildschirm? |
 | Kalorien | Als „Calories from Power“ beschrieben. | Liefert der Karoo ohne Leistungsmesser etwas? |
 | Route | Verlauf, Höhe, Anstiege, Richtung und Abstand zum nächsten Abbiegen sind lesbar, dazu ein Feld „auf der Route“ (`ON_ROUTE`). | Welche Werte liefert `ON_ROUTE` beim Verlassen, auch ohne Abbiegehinweise? |
+| Updates | Der Karoo liest die Angaben aus der `manifest.json` der App (`KarooAppManifest`). | Findet er das nächste Release von selbst, wie schnell, und bleiben Einstellungen und Kopplung erhalten? |
 | Hotspot | – | Findet der Karoo den iPhone-Hotspot, und erreichen sich beide Geräte dort? |
 | WeatherKit | Laut Apple 500.000 Abrufe im Monat enthalten, stündliche Vorhersage für 10 Tage. | Reicht ein Ort aus der Route ohne Standortfreigabe (am iPhone prüfen)? |
