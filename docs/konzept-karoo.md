@@ -1,6 +1,6 @@
 # Essensplan auf dem Karoo – Konzept (Stand 28.12.2026)
 
-**Status: von Lino abgenommen am 28.12.2026**, mit einer Änderung: Die Route ist freiwillig (Abschnitt 5.1).
+**Status: vom Maintainer abgenommen am 28.12.2026**, mit einer Änderung: Die Route ist freiwillig (Abschnitt 5.1).
 
 Am iPhone planst du, was du auf einer Fahrt wann isst und trinkst. Der Karoo zeigt den Plan während der Fahrt, erinnert und
 zählt mit. Danach weiß CarbStock, was vom Vorrat weg ist.
