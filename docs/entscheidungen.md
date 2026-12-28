@@ -102,3 +102,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Gelände und Pausen nimmt der Vorschlag als fertige Zeitfenster entgegen; wie sie aus der Route entstehen (Steigung, Dauer je Abschnitt), kommt mit dem Routen-Import.
 - Ein Posten wird nur vorgeschlagen, solange mindestens die Hälfte seiner Carbs noch fehlt.
 - Trinkmomente verteilen die Schlucke aller Flaschen mit Inhalt gleichmäßig, eine Flasche nach der anderen.
+
+## 2026-12-27 Macs gebündelt
+- Entscheidung: Macs only in started runs: push and pull request run the Linux check (`linux-check (…)`), Mac jobs run on `bundle/**` (started by the shared start queue, five Macs for all repos), at night, before a release or by hand.
+- Grund: Waits of up to 16 h at GitHub; nothing is merged without a green bundle run.
