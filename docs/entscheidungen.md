@@ -88,3 +88,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 - Entscheidung: `App/Resources/AppIcon.icon` ist das gefüllte Gel (schwarze Packung, gelbe Enden, weißer Tropfen) auf Orange, flach, mit dunkler und getönter Variante; löst die Schublade ab.
 - Grund: Linos Wahl („A“, 27.12.).
+
+## 2026-12-27 Macs gebündelt
+- Entscheidung: Macs only in started runs: push and pull request run the Linux check (`linux-check (…)`), Mac jobs run on `bundle/**` (started by the shared start queue, five Macs for all repos), at night, before a release or by hand.
+- Grund: Waits of up to 16 h at GitHub; nothing is merged without a green bundle run.
