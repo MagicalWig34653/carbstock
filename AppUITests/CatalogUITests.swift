@@ -128,7 +128,13 @@ final class CatalogUITests: XCTestCase {
         reveal(apply, app)
         Thread.sleep(forTimeInterval: 1) // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
         let feedback = text(app, containing: "Vorschlag übernommen: „\(name)“")
-        XCTAssertTrue(tap(apply, until: feedback, timeout: 5), "Übernehmen wirkt nicht")
+        for _ in 0..<3 where apply.exists && apply.isHittable {
+            apply.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        // The feedback sits above the fold once the suggestion has collapsed.
+        sheetUp(app, until: feedback)
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5), "Übernehmen wirkt nicht")
         XCTAssertTrue(feedback.label.contains("\(carbs) g Kohlenhydrate"), "Rückmeldung ohne Kohlenhydrate: \(feedback.label)")
         let form = app.navigationBars["Produkt anlegen"]
         if let shotName {
@@ -160,8 +166,10 @@ final class CatalogUITests: XCTestCase {
         let confirmed = text(app, containing: "Von 3 Personen bestätigt")
         reveal(confirmed, app)
         XCTAssertTrue(confirmed.isHittable, "„von N bestätigt“ fehlt")
-        XCTAssertTrue(app.buttons["Vorschlag übernehmen"].exists)
         shot(app, "50-katalog-1-vorschlag-stueck", dark: dark)
+        // With the flavour row the button can start below the fold of the lazy list.
+        reveal(app.buttons["Vorschlag übernehmen"], app)
+        XCTAssertTrue(app.buttons["Vorschlag übernehmen"].isHittable, "„Vorschlag übernehmen“ fehlt")
         apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: "50-katalog-2-uebernommen")
 
         // Nach dem Sichern: Angebot zum Beitragen, freiwillig.

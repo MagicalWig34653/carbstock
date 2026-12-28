@@ -26,15 +26,16 @@ final class ReviewPicturesUITests: XCTestCase {
             XCTAssertTrue(element.waitForExistence(timeout: 30), "Missing: \(element)")
         }
 
-        let product = app.staticTexts["Energy Gel 100"].firstMatch
+        let product = app.staticTexts["Kurbel Gel 25"].firstMatch
         appears(product)
         try shot("01-inventory")
 
         product.tap()
         let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'von '")).firstMatch
-        appears(batch)
+        appears(app.buttons["Bearbeiten"])
         try shot("02-product")
-        for _ in 0..<4 where !batch.isHittable { app.swipeUp() }
+        // The batches sit below the fold, and a lazy list only builds them once scrolled to.
+        for _ in 0..<4 where !(batch.exists && batch.isHittable) { app.swipeUp() }
         batch.tap()
         appears(app.navigationBars["Buchen"])
         try shot("03-booking")
@@ -110,9 +111,9 @@ final class ReviewPicturesUITests: XCTestCase {
             app.navigationBars[title].buttons.firstMatch.tap()
         }
 
-        appears(app.staticTexts["Energy Gel 100"].firstMatch)
+        appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
         try shot("10-packs-inventory")
-        for (index, name) in ["Energy Gel 100", "Beta Fuel", "Riegel Salz", "Fruit Jelly", "Eigene Mischung"].enumerated() {
+        for (index, name) in ["Kurbel Gel 25", "Anstieg Mix", "Riegel Salz", "Fruit Jelly", "Eigene Mischung"].enumerated() {
             let product = app.staticTexts[name].firstMatch
             reach(product)
             product.tap()

@@ -23,7 +23,7 @@ final class CareRoundUITests: XCTestCase {
 
     private func overbooking(dark: Bool) {
         let app = launch(dark: dark, sampleData: true)
-        app.staticTexts["Energy Gel 100"].firstMatch.tap()
+        app.staticTexts["Kurbel Gel 25"].firstMatch.tap()
         let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'von '")).firstMatch
         for _ in 0..<4 where !batch.isHittable { app.swipeUp() }
         batch.tap()

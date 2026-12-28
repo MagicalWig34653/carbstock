@@ -11,14 +11,14 @@ enum SampleData {
         let today = CalendarDay(Date.now, in: .current)
 
         var gel = ProductDraft()
-        gel.name = "Energy Gel 100"; gel.brand = "Maurten"; gel.category = .gel; gel.carbsPerPortionG = 25
+        gel.name = "Kurbel Gel 25"; gel.brand = "Rennschmiede"; gel.category = .gel; gel.carbsPerPortionG = 25
         gel.glucoseFructoseRatio = 0.8; gel.quantity = 12; gel.totalPriceCents = 4200; gel.expiry = today.adding(months: 8)
         if let p = try? service.createProduct(gel) {
             _ = try? service.addBatch(to: p, quantity: 6, totalPriceCents: 2100, expiry: today.adding(days: 40), source: "Black Friday")
         }
 
         var powder = ProductDraft()
-        powder.name = "Beta Fuel"; powder.brand = "SiS"; powder.category = .drink; powder.baseUnit = .gram
+        powder.name = "Anstieg Mix"; powder.brand = "Windschatten"; powder.category = .drink; powder.baseUnit = .gram
         powder.portionAmount = 40; powder.carbsPerPortionG = 36; powder.quantity = 1000; powder.totalPriceCents = 2500
         powder.expiry = today.adding(months: 4)
         _ = try? service.createProduct(powder)
@@ -43,8 +43,8 @@ enum SampleData {
             _ = try? service.createProduct(capsule)
             for product in (try? context.fetch(FetchDescriptor<Product>())) ?? [] {
                 switch product.name {
-                case "Energy Gel 100": (product.packColor, product.flavorColor) = ("black", "orange")
-                case "Beta Fuel": (product.packColor, product.flavorColor) = ("navy", "yellow")
+                case "Kurbel Gel 25": (product.packColor, product.flavorColor) = ("black", "orange")
+                case "Anstieg Mix": (product.packColor, product.flavorColor) = ("navy", "yellow")
                 case "Riegel Salz": (product.packColor, product.flavorColor) = ("white", "caramel")
                 default: break
                 }

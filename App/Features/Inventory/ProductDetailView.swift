@@ -151,7 +151,7 @@ struct ProductDetailView: View {
             if new < old { torn += 1 } else { dropped += 1 }
         }
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 16, trailing: 8))
+        .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 26, trailing: 8))
     }
 
     static func sodiumText(_ mg: Double?) -> String {
