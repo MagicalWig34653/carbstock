@@ -1,5 +1,7 @@
 # Essensplan auf dem Karoo – Konzept (Stand 28.12.2026)
 
+**Vom Maintainer freigegeben am 28.12.2026.**
+
 Am iPhone planst du, was du auf einer Fahrt wann isst und trinkst. Der Karoo zeigt den Plan während der Fahrt, erinnert und
 zählt mit. Danach weiß CarbStock, was vom Vorrat weg ist.
 
