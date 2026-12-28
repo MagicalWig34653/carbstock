@@ -106,11 +106,12 @@ private func close(_ a: Double, _ b: Double, _ tolerance: Double = 0.001) -> Boo
     @Test func drinkMomentsEmptyTheBottlesEvenly() {
         let full = PlanBottle(volumeMl: 750, ingredients: [BottleIngredient(product(80), portions: 1)])
         let water = PlanBottle(volumeMl: 500)
-        let plan = FuelPlan(title: "d", durationMinutes: 240, carbsPerHourG: 80, bottles: [full, water, full])
+        let second = PlanBottle(volumeMl: 750, ingredients: full.ingredients)
+        let plan = FuelPlan(title: "d", durationMinutes: 240, carbsPerHourG: 80, bottles: [full, water, second])
         let moments = plan.drinkMoments()
         #expect(moments.reduce(0) { $0 + ($1.sips ?? 0) } == 50)
         #expect(moments.allSatisfy { $0.anchor.minute % 15 == 0 && $0.anchor.minute < 240 && $0.bottleID != water.id })
-        #expect(close(moments.reduce(0) { $0 + plan.carbsG(of: $1) }, 80, 0.001))
+        #expect(close(moments.reduce(0) { $0 + plan.carbsG(of: $1) }, 160, 0.001))
     }
 
     @Test func delay() throws {
