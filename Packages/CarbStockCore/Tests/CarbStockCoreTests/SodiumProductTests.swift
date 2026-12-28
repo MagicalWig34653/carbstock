@@ -129,4 +129,13 @@ import Testing
         b.hasBicarbonate = true
         #expect(!DuplicateProducts.canMerge(a, into: b))
     }
+
+    @Test func carbBreakdownHasNoEmptyCategoryForCapsules() {
+        let product = capsule()
+        let batch = BatchInfo(productID: product.id, purchaseDate: CalendarDay(year: 2026, month: 12, day: 1),
+                              quantityPurchased: 30)
+        let ledger = Ledger([Movement(batchID: batch.id, type: .purchase, delta: 30,
+                                      occurredAt: Date(timeIntervalSince1970: 0))])
+        #expect(StockBreakdown.carbsByCategory(products: [product], batches: [batch], ledger: ledger).isEmpty)
+    }
 }
