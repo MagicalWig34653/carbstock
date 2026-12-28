@@ -257,6 +257,6 @@ vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.**
 | Karte | `ShowSymbols` zeichnet Punkte, gleiche ID aktualisiert. Ein Punkt kann einen Knopf haben (`actionLabel`, `actionIntent`, neu in 1.1.10). Beim Näherkommen meldet sich der Karoo nicht (Issue 77). | Welche Karoo-Version zeigt den Knopf? Verschwinden Punkte mit `HideSymbols` (Issue 53, Behebung für 1.542.2080 angekündigt)? |
 | Beschreibung | Die Bibliothek kann sie nicht schreiben. Laut Maintainer gibt man sie nach dem Beenden der Fahrt am Karoo ein, und sie kommt in Strava an. | Geht Einfügen aus der Zwischenablage? Welcher `RideState` gilt auf diesem Bildschirm? |
 | Kalorien | Als „Calories from Power“ beschrieben. | Liefert der Karoo ohne Leistungsmesser etwas? |
-| Route | Verlauf, Höhe, Anstiege und Richtung sind lesbar, dazu ein Weg zurück zur Route. | Wie erkennt man „Route verlassen“, wenn der Karoo keinen Rückweg berechnet? |
+| Route | Verlauf, Höhe, Anstiege, Richtung und Abstand zum nächsten Abbiegen sind lesbar, dazu ein Feld „auf der Route“ (`ON_ROUTE`). | Welche Werte liefert `ON_ROUTE` beim Verlassen, auch ohne Abbiegehinweise? |
 | Hotspot | – | Findet der Karoo den iPhone-Hotspot, und erreichen sich beide Geräte dort? |
 | WeatherKit | Laut Apple 500.000 Abrufe im Monat enthalten, stündliche Vorhersage für 10 Tage. | Reicht ein Ort aus der Route ohne Standortfreigabe (am iPhone prüfen)? |
