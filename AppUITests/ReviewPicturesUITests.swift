@@ -26,7 +26,7 @@ final class ReviewPicturesUITests: XCTestCase {
             XCTAssertTrue(element.waitForExistence(timeout: 30), "Missing: \(element)")
         }
 
-        let product = app.staticTexts["Energy Gel 100"].firstMatch
+        let product = app.staticTexts["Kurbel Gel 25"].firstMatch
         appears(product)
         try shot("01-inventory")
 
@@ -110,9 +110,9 @@ final class ReviewPicturesUITests: XCTestCase {
             app.navigationBars[title].buttons.firstMatch.tap()
         }
 
-        appears(app.staticTexts["Energy Gel 100"].firstMatch)
+        appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
         try shot("10-packs-inventory")
-        for (index, name) in ["Energy Gel 100", "Beta Fuel", "Riegel Salz", "Fruit Jelly", "Eigene Mischung"].enumerated() {
+        for (index, name) in ["Kurbel Gel 25", "Anstieg Mix", "Riegel Salz", "Fruit Jelly", "Eigene Mischung"].enumerated() {
             let product = app.staticTexts[name].firstMatch
             reach(product)
             product.tap()

@@ -160,8 +160,10 @@ final class CatalogUITests: XCTestCase {
         let confirmed = text(app, containing: "Von 3 Personen bestätigt")
         reveal(confirmed, app)
         XCTAssertTrue(confirmed.isHittable, "„von N bestätigt“ fehlt")
-        XCTAssertTrue(app.buttons["Vorschlag übernehmen"].exists)
         shot(app, "50-katalog-1-vorschlag-stueck", dark: dark)
+        // With the flavour row the button can start below the fold of the lazy list.
+        reveal(app.buttons["Vorschlag übernehmen"], app)
+        XCTAssertTrue(app.buttons["Vorschlag übernehmen"].isHittable, "„Vorschlag übernehmen“ fehlt")
         apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: "50-katalog-2-uebernommen")
 
         // Nach dem Sichern: Angebot zum Beitragen, freiwillig.
