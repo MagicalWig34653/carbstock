@@ -245,11 +245,30 @@ Riegel und Gels zu je 40 g. Vorliebe: flach Riegel, vor dem Anstieg Gel.
 **Die gezeichneten Entwürfe** sind eine Vorlage. Zu ändern: Schluckmengen (dort 10 g je Schluck), Tauschen, Füllstand, Reserve,
 Wasserhinweis und die Zeichen für Koffein und „ohne Elektrolyte“.
 
+### 7.1 Strom sparen
+
+Vorgabe des Maintainers (28.12.2026): so stromsparend wie möglich. Das gilt schon für die Test-App.
+
+- **Rechnen:** kein eigener Sekundentakt. Den nächsten fälligen Posten einmal ausrechnen, neu nur bei Pause, Tausch oder
+  Bestätigung. Nur die Datenströme des Karoo abonnieren, die der Plan gerade braucht, und nach der Fahrt alle abmelden. Ohne
+  Plan oder ohne Fahrt läuft nichts.
+- **Anzeige:** keine Animationen, kein Dauerzeichnen. Neu gezeichnet wird nur bei geändertem Inhalt und sichtbarem Feld, bei
+  dunklem Bildschirm nie. Den Bildschirm weckt höchstens ein fälliger Posten.
+- **Prozessor und Funk:** keine Wachhalte-Sperre, kein eigenes GPS, kein Bluetooth, keine Netzsuche. Der Zugang fürs iPhone ist
+  nur auf der offenen Übertragungsseite an, mit Zeitgrenze, und während der Fahrt aus. Kein eigener Update-Takt.
+- **Speichern:** nur bei einem Ereignis, nicht im Takt.
+- **Verbrauch (Stufe 6):** nur in groben Abständen aus der Leistung rechnen, abschaltbar.
+- **Nachweis:** Zähler für Aufwachen, Zeichnen und Schreiben im Test mit festen Obergrenzen. Vor dem ersten Release mit
+  Fahrtfunktion prüft den Stromverbrauch jemand, der nicht gebaut hat, und es wird mit dem Maintainer am echten Karoo gemessen:
+  je 60 Minuten mit und ohne App. Ziel sind höchstens 0,5 % Akku je Stunde, Grenze 1 %. Vorher keine Aussage über den Verbrauch.
+- **In Stufe 0 klären:** Kommt ein Hinweis bei dunklem Bildschirm ohne Wachhalte-Sperre pünktlich an? Wie oft liefert der Karoo
+  Datenströme, und lässt sich das drosseln? Bleiben Felder auf verdeckten Seiten angemeldet?
+
 ## 8. Übertragung
 
 - Vorlage ist die Übertragung einer vorhandenen eigenen Karoo-Erweiterung: Der Karoo ist der Server, das iPhone verbindet sich. TLS 1.3, das
-  Zertifikat kommt aus dem QR-Code, danach verbindet sich nur das gekoppelte iPhone. Offen ist der Zugang nur, solange die
-  Karoo-App im Vordergrund ist.
+  Zertifikat kommt aus dem QR-Code, danach verbindet sich nur das gekoppelte iPhone. Offen ist der Zugang nur auf der
+  offenen Übertragungsseite der Karoo-App, mit Zeitgrenze und nie während der Fahrt (7.1).
 - Neu gegenüber der Vorlage: Das iPhone **schreibt** auch. Nötig sind Plan senden, Protokolle holen, Empfang bestätigen und
   Kopplung lösen. Der Karoo prüft Größe, Format und Version, bevor er einen Plan übernimmt.
 - Eine laufende Fahrt behält ihren Plan. Ein neuer Plan gilt ab der nächsten Fahrt.
@@ -279,13 +298,13 @@ Jede Stufe ist für sich prüfbar. Stufe 0 bis 5 zusammen ergeben die **erste Ve
 
 | Stufe | Inhalt | Fertig, wenn |
 |---|---|---|
-| **0 Proben am Karoo** | Repo `carbstock-karoo` anlegen, Test-App für die Punkte aus Abschnitt 11, Release mit APK, Update-Suche | Ein zweites Release kommt als Update auf dem Karoo an. Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version |
+| **0 Proben am Karoo** | Repo `carbstock-karoo` anlegen, Test-App für die Punkte aus Abschnitt 11, Release mit APK, Update-Suche | Ein zweites Release kommt als Update auf dem Karoo an. Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version. Die Fragen aus 7.1 sind beantwortet, die Strom-Zähler halten ihre Obergrenzen. |
 | **1 Produkte** | Natrium, Bicarb, 0 g Carbs, Nahrungsergänzung, Zeichen, Katalog, Sicherung | Kapsel und elektrolytfreies Gel lassen sich anlegen, Schema steht in Development |
 | **2 Rechenkern** | Plan, Flaschen, Vorschlag, Soll und Ist, Verspätung, Planformat | K-1 bis K-12 und K-14 bis K-16 grün in `CarbStockCore` |
 | **3 Planen am iPhone** | Einrichtung, Routen-Import, Planen ohne Route, Flaschen-Rechner, Reserve, Packliste, Hitzestufe von Hand | je eine Beispielfahrt mit und ohne Route planen und packen, UI-Tests hell und dunkel |
-| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, Kopie geprüft, alle Zustände im Emulator, auch ohne Route |
-| **5 Verbindung** | Koppeln, Plan senden, Protokoll holen, Rest zurücklegen | ganze Fahrt vom Planen bis zum Zurücklegen auf echten Geräten |
-| **6 Mehr am Karoo** | Punkte auf der Karte, Verbrauch, Nachprüfen der Temperatur | K-13 grün, Quelle für die Kurve im Dokument |
+| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, Kopie geprüft, alle Zustände im Emulator, auch ohne Route; Strom-Zähler unter festen Obergrenzen, Stromprüfung und Messung nach 7.1 vor dem Release |
+| **5 Verbindung** | Koppeln, Plan senden, Protokoll holen, Rest zurücklegen | ganze Fahrt vom Planen bis zum Zurücklegen auf echten Geräten; Zugang nur auf der Übertragungsseite, mit Zeitgrenze, während der Fahrt aus |
+| **6 Mehr am Karoo** | Punkte auf der Karte, Verbrauch, Nachprüfen der Temperatur | K-13 grün, Quelle für die Kurve im Dokument; Verbrauch in groben Abständen gerechnet und abschaltbar, Strom-Zähler unter den Obergrenzen |
 | **7 Mehr am iPhone** | WeatherKit, Pläne wiederverwenden, Rückblick, Health-Zuordnung, Bild | je Funktion ein UI-Test |
 
 - **Stufe 1 kommt vor der Schema-Veröffentlichung** (entschieden 28.12.2026): Erst stehen `sodiumPerPortionMg` und
