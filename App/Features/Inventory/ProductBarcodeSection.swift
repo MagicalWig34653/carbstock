@@ -12,6 +12,9 @@ struct ProductBarcodeSection: View {
     let baseUnit: BaseUnit
     let apply: (SuggestionFill) -> Void
 
+    /// The first row of the section, to scroll back to.
+    static let topID = "barcodeSectionTop"
+
     @State private var lookup = ProductLookupModel()
     @State private var scanning = false
     @State private var applied: String?
@@ -36,6 +39,7 @@ struct ProductBarcodeSection: View {
             LabeledTextField("Barcode", prompt: "optional", text: $barcode)
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("productBarcode")
+                .id(Self.topID)
                 .onChange(of: barcode) {
                     lookup.reset()
                     applied = nil
