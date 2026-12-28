@@ -31,6 +31,7 @@ Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesun
 | Reserve | Eigene Liste mit Produkten über den Plan hinaus, zum Beispiel für anderen Geschmack oder Koffein. |
 | Trinken | Schlucke bestätigen, dazu jederzeit den Füllstand antippen (voll, ¾, ½, ¼, leer). Die Schluckgröße gibt man vorher an. |
 | Trinkerinnerung | Der Karoo nennt gleich die Zahl der Schlucke („2 Schlucke“). Ein Tipp bestätigt, „+“ und „−“ ändern. Voreinstellung höchstens alle 15 Minuten, einstellbar. |
+| Trinkfrage | Geht von selbst auf, im unteren Drittel und für 10 Sekunden. In den Einstellungen abschaltbar. |
 | Wasser | Hinweis „Jetzt nur Wasser trinken“, zum Beispiel nach einem Gel. Keine Bestätigung. Das Wort „Nachspülen“ kommt nicht vor. |
 | Vorschlag | Entsteht automatisch (Abschnitt 5) und lässt sich vollständig ändern. |
 | Vorlieben | Je Situation: flach (Riegel), kurz vor dem Anstieg (Gel), Pause (Gel). Abfrage in der Einrichtung. |
@@ -179,9 +180,10 @@ Steigung auf die Strecke. Gibt es keine Route, entfallen Schritt 3 und 4, und al
   für sie: oben links „−“, oben rechts „+“, unten links „Nein“, unten rechts „Ja“. Sonst hält unten rechts das Training an, und
   unten links markiert eine Runde. Weg dafür: eine eigene Seite im Vordergrund, denn Tasten kommen dort als normale
   Android-Tastendrücke an. Beim Schließen gelten sie wieder wie gewohnt. Tippen auf den Bildschirm geht immer auch.
-- **Schutz vor Fehldruck [Vorschlag]:** Die Frage nimmt nur das untere Drittel ein und schließt sich nach 10 Sekunden von
-  selbst. In der ersten Sekunde wirken die Tasten nicht. Im Stand und kurz vor einem Abbiegehinweis erscheint sie nicht. Ohne
-  Antwort bleibt der Posten offen, er zählt nicht als „Nein“.
+- **Schutz vor Fehldruck:** In der ersten Sekunde wirken die Tasten nicht. Im Stand und kurz vor einem Abbiegen erscheint die
+  Frage nicht. Ohne Antwort bleibt der Posten offen, er zählt nicht als „Nein“.
+- **Rückfall:** Darf die Seite nicht von selbst aufgehen, öffnet ein Tipp auf das Feld sie, und die Tasten gelten dort. Kommen
+  auch dort keine Tasten an, bleibt das Tippen auf dem Bildschirm.
 - **Beim Essen genauso [Vorschlag]:** oben zwischen geplantem Produkt und Reserve wechseln, unten „Ja“ oder „Nein“.
 - **Zusatztasten [Vorschlag]:** „Gegessen“ und „Schluck“ als Aktionen für Tasten am Lenker.
 - **Karte:** Der Karoo rechnet die Punkte aus Kilometer und seiner eigenen Route. Ohne Route gibt es keine Punkte.
