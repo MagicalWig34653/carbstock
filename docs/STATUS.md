@@ -13,6 +13,8 @@
 **HIG-Befunde (25.12.):** Produkt und Charge bearbeitbar, Rückfrage vor Verwerfen, Löschen und Zusammenführen, Aktionen auch ohne Wischen, dauerhafte Feldbeschriftungen, tippbare Buchungsmengen. Entscheidungen in `docs/entscheidungen.md`, E2E in `AppUITests/HigFixesUITests.swift`.
 
 **App-Symbol (24.12., Karte C704E22F):** neues Symbol (hell, dunkel, getönt), TestFlight-Build 6 intern, in App Store Connect VALID, „Was testen“ gesetzt, keine externe Prüfung eingereicht. Am Gerät ungeprüft.
+**Essensplan, Rechenkern (28.12., Teil A):** `FuelPlan.swift` und `FuelSuggestion.swift` in `CarbStockCore` (Flaschen, Vorschlag, Soll/Ist, Verspätung, Salz/Bicarb, Planformat v1), K-1 bis K-12 und K-14 bis K-16 als gemeinsame JSON-Testfälle. Noch ohne Oberfläche und ohne Speicherung.
+
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
 ## Design „Folie“ (auf `main`)
