@@ -30,6 +30,7 @@ Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesun
 | Tauschen unterwegs | Am Karoo, gegen einen späteren Posten oder gegen die Reserve. |
 | Reserve | Eigene Liste mit Produkten über den Plan hinaus, zum Beispiel für anderen Geschmack oder Koffein. |
 | Trinken | Schlucke bestätigen, dazu jederzeit den Füllstand antippen (voll, ¾, ½, ¼, leer). Die Schluckgröße gibt man vorher an. |
+| Trinkerinnerung | Der Karoo nennt gleich die Zahl der Schlucke („2 Schlucke“). Ein Tipp bestätigt, „+“ und „−“ ändern. Voreinstellung höchstens alle 15 Minuten, einstellbar. |
 | Wasser | Hinweis „Jetzt nur Wasser trinken“, zum Beispiel nach einem Gel. Keine Bestätigung. Das Wort „Nachspülen“ kommt nicht vor. |
 | Vorschlag | Entsteht automatisch (Abschnitt 5) und lässt sich vollständig ändern. |
 | Vorlieben | Je Situation: flach (Riegel), kurz vor dem Anstieg (Gel), Pause (Gel). Abfrage in der Einrichtung. |
@@ -112,9 +113,8 @@ Soll = Summe der Posten, die bis jetzt dran waren, samt geplanter Schlucke. Ist 
 | K-6: dieselbe Flasche bei ¼ mit 2 Gels je 45 g aufgefüllt | 180 g in 750 ml, 7,2 g je Schluck |
 | K-7: 80 g in 500 ml, Schluck 30 ml | 4,8 g je Schluck |
 
-**Trinkmomente [Vorschlag]:** K-7 zeigt, dass Erinnern bei jedem Schluck zu oft wäre: Für 40 g je Stunde wären es gut
-8 Schlucke. Der Karoo erinnert deshalb höchstens alle 15 Minuten und nennt die Zahl („2 Schlucke“). Ein Tipp bestätigt sie,
-„+“ und „−“ ändern sie.
+**Trinkmomente:** K-7 zeigt, dass Erinnern bei jedem Schluck zu oft wäre: Für 40 g je Stunde wären es gut 8 Schlucke. Der Karoo
+fasst sie deshalb zusammen. Der Abstand ist einstellbar (Voreinstellung 15 Minuten), die Zahl der Schlucke folgt daraus.
 
 ### 4.3 Verspätung
 
@@ -175,6 +175,14 @@ Steigung auf die Strecke. Gibt es keine Route, entfallen Schritt 3 und 4, und al
 - **Tauschen, Füllstand, Reserve, zusätzlich essen:** eigene Seite der App, geöffnet durch Tippen auf das Produkt oder die Flasche.
 - **Getauscht** kommt das ersetzte Produkt in die Reserve. Tauschen zwei Posten den Platz, bleibt die Gesamtmenge gleich.
 - **Zurücknehmen [Vorschlag]:** Jede Bestätigung lässt sich auf dieser Seite zurücknehmen, weil man sich beim Fahren vertippt.
+- **Tasten am Gerät (Idee des Maintainers) [Ungeprüft]:** Solange die Trinkfrage offen ist, gelten die vier Tasten des Karoo
+  für sie: oben links „−“, oben rechts „+“, unten links „Nein“, unten rechts „Ja“. Sonst hält unten rechts das Training an, und
+  unten links markiert eine Runde. Weg dafür: eine eigene Seite im Vordergrund, denn Tasten kommen dort als normale
+  Android-Tastendrücke an. Beim Schließen gelten sie wieder wie gewohnt. Tippen auf den Bildschirm geht immer auch.
+- **Schutz vor Fehldruck [Vorschlag]:** Die Frage nimmt nur das untere Drittel ein und schließt sich nach 10 Sekunden von
+  selbst. In der ersten Sekunde wirken die Tasten nicht. Im Stand und kurz vor einem Abbiegehinweis erscheint sie nicht. Ohne
+  Antwort bleibt der Posten offen, er zählt nicht als „Nein“.
+- **Beim Essen genauso [Vorschlag]:** oben zwischen geplantem Produkt und Reserve wechseln, unten „Ja“ oder „Nein“.
 - **Zusatztasten [Vorschlag]:** „Gegessen“ und „Schluck“ als Aktionen für Tasten am Lenker.
 - **Karte:** Der Karoo rechnet die Punkte aus Kilometer und seiner eigenen Route. Ohne Route gibt es keine Punkte.
 - **Passt die geladene Route nicht zum Plan** (andere Länge, umgekehrte Richtung), läuft der Plan nach Zeit, und der Karoo sagt es.
@@ -245,6 +253,7 @@ vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.**
 |---|---|---|
 | Tippen im Feld | Eine vorhandene eigene Karoo-Erweiterung nutzt Tasten im Feld und öffnet daraus eine eigene Seite. | Bleibt das lange Drücken des Karoo nutzbar? |
 | Hinweis | `InRideAlert` hat keinen Knopf. | Erscheint er auf jeder Seite, auch auf der Karte? |
+| Tasten am Gerät | Die Bibliothek kann Tasten auslösen, aber nicht abfangen. Zwei fremde offene Erweiterungen werten auf ihren eigenen Seiten alle vier aus (`KEYCODE_NAVIGATE_PREVIOUS`, `KEYCODE_NAVIGATE_NEXT`, `KEYCODE_BACK`, `KEYCODE_NAVIGATE_IN`). | Darf die Seite während der Fahrt von selbst erscheinen? Bleiben Pause und Runde dabei wirklich aus? Läuft die Aufzeichnung weiter, und bleibt die Fahrtseite darüber sichtbar? |
 | Karte | `ShowSymbols` zeichnet Punkte, gleiche ID aktualisiert. Ein Punkt kann einen Knopf haben (`actionLabel`, `actionIntent`, neu in 1.1.10). Beim Näherkommen meldet sich der Karoo nicht (Issue 77). | Welche Karoo-Version zeigt den Knopf? Verschwinden Punkte mit `HideSymbols` (Issue 53, Behebung für 1.542.2080 angekündigt)? |
 | Beschreibung | Die Bibliothek kann sie nicht schreiben. Laut Maintainer gibt man sie nach dem Beenden der Fahrt am Karoo ein, und sie kommt in Strava an. | Geht Einfügen aus der Zwischenablage? Welcher `RideState` gilt auf diesem Bildschirm? |
 | Kalorien | Als „Calories from Power“ beschrieben. | Liefert der Karoo ohne Leistungsmesser etwas? |
