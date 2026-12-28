@@ -2,28 +2,26 @@ import XCTest
 
 /// End-to-end checks of the HIG blockers and high findings: edit, confirm before loss,
 /// actions without swiping, permanent field labels, typed booking quantities.
-/// With `TEST_RUNNER_CARBSTOCK_SHOTS` the same run writes the pictures; `TEST_RUNNER_CARBSTOCK_LOOK` picks light or dark.
+/// With `TEST_RUNNER_CARBSTOCK_SHOTS` the same run writes the pictures; `TEST_RUNNER_CARBSTOCK_LOOK` picks light, dark or both.
 final class HigFixesUITests: XCTestCase {
     private var app: XCUIApplication!
-    private var look: String { ProcessInfo.processInfo.environment["CARBSTOCK_LOOK"] == "dark" ? "dark" : "light" }
 
     override func setUp() {
         continueAfterFailure = false
-        XCUIDevice.shared.appearance = look == "dark" ? .dark : .light
+        Pictures.setLook()
         app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData", "-CarbStockSampleRide",
+        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData", "-CarbStockSampleRide", XCUIApplication.fastTransitions,
                                "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        if name.contains("testShoppingAndHistoryActions") {
+            // Typing entries and offers is covered by `testShoppingSheetsAsk` and `testHistoryDetailDelete`.
+            app.launchEnvironment = ["CarbStockSampleEntries": "Gel Sorte X;Gel Sorte Y", "CarbStockSampleOffers": "Verlaufsgel"]
+        }
         app.launch()
     }
 
     // MARK: Helpers
 
-    private func shot(_ name: String) {
-        guard let folder = ProcessInfo.processInfo.environment["CARBSTOCK_SHOTS"] else { return }
-        Thread.sleep(forTimeInterval: 1.2)
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder)
-            .appendingPathComponent("\(name)-\(look).png"))
-    }
+    private func shot(_ name: String) { XCTAssertNoThrow(try Pictures.take(app, name)) }
 
     private func appears(_ element: XCUIElement, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 8), "Missing: \(element) \(message)\n\(app.debugDescription)", file: file, line: line)
@@ -37,9 +35,13 @@ final class HigFixesUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
+    /// The screen never changes its size here; asking the app each time costs a query per swipe.
+    private var bottom: CGFloat = 0
+
     private func reveal(_ element: XCUIElement) {
+        if bottom == 0 { bottom = app.frame.maxY }
         // At the very bottom edge an element counts as hittable but does not take the focus.
-        for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 100) {
+        for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.maxY < bottom - 100) {
             app.swipeUp(velocity: .slow)
         }
     }
@@ -79,7 +81,7 @@ final class HigFixesUITests: XCTestCase {
     private func assertAsksBeforeDiscard(_ title: String, picture: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
         swipeSheetAway(title)
-        Thread.sleep(forTimeInterval: 1)
+        app.settled()
         XCTAssertTrue(bar.exists && bar.isHittable, "\(title): swiping away discards the input", file: file, line: line)
         shot("\(picture)-before")
         bar.buttons["Abbrechen"].tap()
@@ -267,7 +269,7 @@ final class HigFixesUITests: XCTestCase {
         closeKeyboard()
         shot("h2-counts-kept")
         swipeSheetAway("Inventur")
-        Thread.sleep(forTimeInterval: 1)
+        app.settled()
         XCTAssertTrue(app.navigationBars["Inventur"].isHittable, "Swiping away drops the counts")
         shot("h2-close-inventory-before")
         app.navigationBars["Inventur"].buttons["Schließen"].tap()
@@ -414,8 +416,6 @@ final class HigFixesUITests: XCTestCase {
     func testShoppingAndHistoryActions() {
         openTab("Einkauf")
         app.buttons["Liste"].tap()
-        addShoppingEntry("Gel Sorte X")
-        addShoppingEntry("Gel Sorte Y")
         let dropButton = app.buttons["Verwerfen"].firstMatch
         shot("h5-shopping-list")
         confirmDelete("Eintrag verwerfen?", button: "Verwerfen", picture: "h3-drop-entry") {
@@ -433,16 +433,6 @@ final class HigFixesUITests: XCTestCase {
             app.buttons["Verwerfen"].firstMatch.tap()
         }
 
-        app.buttons["Entscheiden"].tap()
-        type("Verlaufsgel", into: app.textFields["Name"])
-        closeKeyboard()
-        type("25", into: app.textFields["Carbs je Stück (g)"])
-        closeKeyboard()
-        type("10", into: app.textFields["Menge (Stück)"])
-        closeKeyboard()
-        tap(app.buttons["Im Verlauf sichern"])
-        app.swipeDown(velocity: .fast)
-        app.swipeDown(velocity: .fast)
         tap(app.buttons["Verlauf"])
         let entry = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Verlaufsgel'")).firstMatch
         appears(entry)

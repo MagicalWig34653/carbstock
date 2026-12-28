@@ -6,20 +6,22 @@ import XCTest
 /// Geprüft wird auch das Verschwinden: Meldungen, Ladezustand, Vorschlag und Hinweis gehen wieder weg.
 final class BarcodeUITests: XCTestCase {
     private let code = "3830081921591"
+    /// Open Food Facts antwortet erst, wenn der Test es freigibt: Der Ladezustand steht so lange wie nötig, auch unter Last.
+    private let hold = Hold()
 
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
-    private func launch(dark: Bool, status: Int, delayMs: Int = 0) throws -> XCUIApplication {
+    private func launch(dark: Bool, status: Int) throws -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        // Lange Wartezeiten: Unter Last dauert ein Accessibility-Snapshot über 10 s, der Ladezustand muss so lange stehen.
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "\(status)"
         app.launchEnvironment["CarbStockLookupBody"] = status == 200 ? try String(contentsOf: fixture, encoding: .utf8) : #"{"status":0}"#
-        app.launchEnvironment["CarbStockLookupDelayMs"] = "\(delayMs)"
+        app.launchEnvironment["CarbStockLookupHeld"] = "1"
+        app.launchEnvironment["CarbStockHold"] = hold.path
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 25))
         return app
@@ -108,7 +110,7 @@ final class BarcodeUITests: XCTestCase {
     // MARK: Gesamter Ablauf
 
     private func checkFlow(dark: Bool) throws {
-        let app = try launch(dark: dark, status: 200, delayMs: 10000)
+        let app = try launch(dark: dark, status: 200)
         shot(app, "40-barcode-0-leer", dark: dark)
 
         // Handeingabe mit falscher Prüfziffer: Meldung, nichts passiert.
@@ -137,6 +139,7 @@ final class BarcodeUITests: XCTestCase {
         lookup.tap()
         XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt")
         shot(app, "40-barcode-3-laedt", dark: dark)
+        hold.release()
         XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 25), "Vorschlag fehlt")
         XCTAssertTrue(gone(loading(app)), "Ladezustand bleibt neben dem Vorschlag")
         XCTAssertFalse(app.buttons["Sichern"].isEnabled, "Werte vor der Bestätigung übernommen")
@@ -151,7 +154,7 @@ final class BarcodeUITests: XCTestCase {
         reveal(name, app)
         XCTAssertTrue(isEmpty(name), "Name vor der Bestätigung übernommen: \(String(describing: name.value))")
         scrollToTop(apply, app)
-        Thread.sleep(forTimeInterval: 1) // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
+        app.settled() // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
 
         // Verwerfen: Vorschlag weg, Felder unverändert.
         discard.tap()
@@ -171,15 +174,16 @@ final class BarcodeUITests: XCTestCase {
 
         // Noch einmal nachschlagen und übernehmen: Vorschlag weg, Werte in den Feldern.
         scrollToTop(lookup, app)
-        Thread.sleep(forTimeInterval: 1)
+        app.settled()
         lookup.tap()
         XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt beim zweiten Abruf")
+        hold.release()
         XCTAssertTrue(suggestionHeader(app).waitForExistence(timeout: 25), "Second suggestion is missing")
         reveal(apply, app)
         XCTAssertTrue(apply.exists, "Second suggestion has no button")
         XCTAssertTrue(gone(loading(app)))
         reveal(apply, app)
-        Thread.sleep(forTimeInterval: 1)
+        app.settled()
         apply.tap()
         // The feedback sits in the barcode section, which may be scrolled out of the lazy list.
         let feedback = text(app, containing: "Vorschlag übernommen")
@@ -264,7 +268,7 @@ final class BarcodeUITests: XCTestCase {
     }
 
     private func checkLookupFailure(dark: Bool, status: Int, message: String, shotName: String) throws {
-        let app = try launch(dark: dark, status: status, delayMs: 10000)
+        let app = try launch(dark: dark, status: status)
         let lookup = try openFormWithCode(app)
         let failure = text(app, containing: message)
         XCTAssertFalse(failure.exists)
@@ -274,6 +278,7 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt")
         XCTAssertFalse(failure.exists)
         shot(app, "\(shotName)-1-laedt", dark: dark)
+        hold.release()
         XCTAssertTrue(failure.waitForExistence(timeout: 25), "Meldung „\(message)“ fehlt")
         XCTAssertTrue(gone(loading(app)), "Ladezustand bleibt neben der Meldung")
         XCTAssertFalse(app.buttons["Vorschlag übernehmen"].exists)
@@ -285,6 +290,7 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt beim zweiten Abruf")
         XCTAssertFalse(failure.exists, "Alte Meldung bleibt während des zweiten Abrufs")
         shot(app, "\(shotName)-3-erneut-laedt", dark: dark)
+        hold.release()
         XCTAssertTrue(failure.waitForExistence(timeout: 25), "Meldung kommt beim zweiten Abruf nicht wieder")
         XCTAssertTrue(gone(loading(app)), "Ladekreis hängt nach dem zweiten Abruf")
         XCTAssertTrue(lookup.isEnabled)
@@ -313,23 +319,23 @@ final class BarcodeUITests: XCTestCase {
     // MARK: Abbruch durch Codeänderung
 
     private func checkLookupCancelled(dark: Bool) throws {
-        let delay: TimeInterval = 45
-        let app = try launch(dark: dark, status: 200, delayMs: Int(delay * 1000))
+        let app = try launch(dark: dark, status: 200)
         let lookup = try openFormWithCode(app)
         shot(app, "43-abbruch-0-vorher", dark: dark)
-        let start = Date()
         lookup.tap()
         XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt")
         shot(app, "43-abbruch-1-laedt", dark: dark)
 
         retype(app.textFields["productBarcode"], delete: code.count, add: "4006381333931", app: app)
         XCTAssertTrue(gone(loading(app)), "Ladezustand bleibt nach der Codeänderung")
-        XCTAssertLessThan(Date().timeIntervalSince(start), delay, "Zu spät geprüft: die Antwort wäre ohnehin schon da")
+        XCTAssertFalse(hold.answered(1, timeout: 0), "Zu spät geprüft: die Antwort ist schon da")
         XCTAssertTrue(lookup.isEnabled)
         shot(app, "43-abbruch-2-geaendert", dark: dark)
 
-        // Nach Ablauf der Verzögerung: weder Vorschlag noch Meldung, die alte Antwort ist verfallen.
-        Thread.sleep(forTimeInterval: max(0, delay + 3 - Date().timeIntervalSince(start)))
+        // Jetzt kommt die alte Antwort an: weder Vorschlag noch Meldung, sie ist verfallen.
+        hold.release()
+        XCTAssertTrue(hold.answered(1), "Die alte Antwort kommt nie an, die Prüfung danach sagt nichts")
+        Thread.sleep(forTimeInterval: 1) // Nothing may appear, so there is nothing to wait for.
         XCTAssertFalse(loading(app).exists)
         XCTAssertFalse(suggestionHeader(app).exists, "Verspätete Antwort erscheint als Vorschlag")
         XCTAssertFalse(app.buttons["Vorschlag übernehmen"].exists)

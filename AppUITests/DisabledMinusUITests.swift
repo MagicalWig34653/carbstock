@@ -16,7 +16,7 @@ final class DisabledMinusUITests: XCTestCase {
     private func launch(dark: Bool, arguments: [String] = []) -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData"] + arguments
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"] + arguments
         app.launch()
         return app
     }

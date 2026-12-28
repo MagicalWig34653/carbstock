@@ -56,41 +56,22 @@ final class BackupRestoreUITests: XCTestCase {
         return element
     }
 
-    /// Erfundene Daten, nur über die Oberfläche: Listeneintrag, Bewertung im Verlauf, Packliste mit Haken.
-    private func createData(_ app: XCUIApplication) {
+    /// Erfundene Daten kommen beim Start (`SampleData`); hier steht fest, dass alle drei vor der Sicherung da sind:
+    /// Listeneintrag, Bewertung im Verlauf, Packliste mit Haken. Das Anlegen über die Oberfläche prüfen `HigFixesUITests`,
+    /// `PurchaseVerdictUITests` und `PackListUITests`.
+    private func checkData(_ app: XCUIApplication) {
         app.tabBars.buttons["Einkauf"].tap()
         app.buttons["Liste"].tap()
-        app.buttons["Eintrag hinzufügen"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Zur Einkaufsliste"].waitForExistence(timeout: 5))
-        type(app, in: app.textFields["Text"], entry)
-        type(app, in: app.textFields["Menge (Stück)"], "3")
-        closeKeyboard(app)
-        app.navigationBars["Zur Einkaufsliste"].buttons["Hinzufügen"].tap()
-        XCTAssertTrue(text(app, containing: entry).waitForExistence(timeout: 5))
-
-        app.buttons["Entscheiden"].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Produkt'")).firstMatch.tap()
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Kurbel Gel'")).firstMatch.tap()
-        type(app, in: app.textFields["Menge (Stück)"], "20")
-        // The keyboard would cover the price field below.
-        closeKeyboard(app)
-        type(app, in: app.textFields["Preis (€)"], "30")
-        closeKeyboard(app)
-        let save = app.buttons["Im Verlauf sichern"]
-        scroll(app, to: save)
-        save.tap()
-
+        XCTAssertTrue(text(app, containing: entry).waitForExistence(timeout: 5), "Listeneintrag fehlt")
+        app.buttons["Verlauf"].tap()
+        XCTAssertTrue(text(app, containing: "Kurbel Gel").waitForExistence(timeout: 5), "Bewertung fehlt im Verlauf")
         app.tabBars.buttons["Training"].tap()
         app.buttons["Packlisten"].tap()
-        app.buttons["Packliste anlegen"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Neue Packliste"].waitForExistence(timeout: 5))
-        app.buttons["Anlegen"].tap()
-        XCTAssertTrue(text(app, containing: "Entwurf").waitForExistence(timeout: 5))
-        text(app, containing: "Entwurf").tap()
-        let tick = app.buttons["Als gepackt abhaken"].firstMatch
-        XCTAssertTrue(tick.waitForExistence(timeout: 5))
-        tick.tap()
-        XCTAssertTrue(app.buttons["Gepackt, Haken entfernen"].waitForExistence(timeout: 5))
+        let list = text(app, containing: "Samstag")
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "Packliste fehlt")
+        list.tap()
+        XCTAssertTrue(app.navigationBars["Samstag"].waitForExistence(timeout: 5), "Packliste öffnet nicht")
+        XCTAssertTrue(app.buttons["Gepackt, Haken entfernen"].waitForExistence(timeout: 5), "Haken fehlt")
     }
 
     // MARK: Dateien-Dialog (System). Beschriftungen je nach Simulatorsprache deutsch oder englisch.
@@ -159,17 +140,19 @@ final class BackupRestoreUITests: XCTestCase {
     private func check(dark: Bool) {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"]
+        app.launchEnvironment = ["CarbStockSampleEntries": entry, "CarbStockSampleOffers": "Kurbel Gel 25", "CarbStockSamplePackList": "Samstag"]
         app.launch()
 
-        createData(app)
+        checkData(app)
         let before = stock(app)
         openDataSettings(app, button: "Sicherung exportieren").tap()
         saveInFiles(app, dark: dark)
 
         // Leerer Bestand: neuer Start ohne Beispieldaten, Speicher nur im Arbeitsspeicher.
         app.terminate()
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
+        app.launchEnvironment = [:]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Bestand"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Kurbel Gel 25"].exists, "Nach dem Neustart ist der Bestand nicht leer")

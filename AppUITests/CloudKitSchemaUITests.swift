@@ -9,7 +9,7 @@ final class CloudKitSchemaUITests: XCTestCase {
     private func launch(dark: Bool, extra: [String]) -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory"] + extra
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions] + extra
         app.launch()
         return app
     }

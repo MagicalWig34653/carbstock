@@ -24,7 +24,7 @@ final class PurchaseVerdictUITests: XCTestCase {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let look = dark ? "dunkel" : "hell"
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"]
         app.launch()
 
         app.tabBars.buttons["Einkauf"].tap()

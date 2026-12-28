@@ -5,20 +5,23 @@ import XCTest
 /// Checked on the real pixels of the button, not only on `isEnabled`.
 final class DisabledLookupButtonUITests: XCTestCase {
     private let code = "3830081921591"
+    /// Never released: the loading state stays for as long as the pixels are measured.
+    private let hold = Hold()
     private let title = "Im Katalog und bei Open Food Facts nachschlagen"
 
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
-    private func openForm(dark: Bool, delayMs: Int = 0) throws -> (XCUIApplication, XCUIElement) {
+    private func openForm(dark: Bool) throws -> (XCUIApplication, XCUIElement) {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "200"
         app.launchEnvironment["CarbStockLookupBody"] = try String(contentsOf: fixture, encoding: .utf8)
-        app.launchEnvironment["CarbStockLookupDelayMs"] = "\(delayMs)"
+        app.launchEnvironment["CarbStockLookupHeld"] = "1"
+        app.launchEnvironment["CarbStockHold"] = hold.path
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 25))
         app.buttons["Produkt anlegen"].firstMatch.tap()
@@ -53,7 +56,7 @@ final class DisabledLookupButtonUITests: XCTestCase {
     }
 
     private func check(dark: Bool) throws {
-        let (app, lookup) = try openForm(dark: dark, delayMs: 20000)
+        let (app, lookup) = try openForm(dark: dark)
 
         // 1. No valid barcode: disabled and greyed out.
         XCTAssertFalse(lookup.isEnabled)

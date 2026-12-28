@@ -69,6 +69,31 @@ enum SampleData {
                                  movingSeconds: 5400, elapsedSeconds: 5400, sport: .cycling, title: "Feierabendrunde")
             ])
         }
+        insertShopping(into: context, environment: ProcessInfo.processInfo.environment)
+    }
+
+    /// Starting points for UI tests, so they do not type their data first. Names are separated by ";".
+    /// `CarbStockSampleEntries`: shopping list, 3 pieces each. `CarbStockSampleOffers`: offers saved in the history, of the
+    /// product with that name or of a new one. `CarbStockSamplePackList`: title of a packing list with the first item ticked.
+    private static func insertShopping(into context: ModelContext, environment: [String: String]) {
+        func names(_ key: String) -> [String] { (environment[key] ?? "").split(separator: ";").map(String.init) }
+        let purchases = PurchaseService(context: context)
+        for name in names("CarbStockSampleEntries") {
+            _ = try? purchases.addManually(ShoppingEntryDraft(freeText: name, quantity: 3))
+        }
+        for name in names("CarbStockSampleOffers") {
+            var offer = OfferDraft()
+            offer.existingProductID = purchases.products().first { $0.name == name }?.id
+            offer.newProduct.name = name; offer.newProduct.carbsPerPortionG = 25
+            offer.quantity = 20; offer.priceEuro = 30
+            _ = try? purchases.saveEvaluation(purchases.assess(offer))
+        }
+        if let title = environment["CarbStockSamplePackList"] {
+            let packing = PackService(context: context)
+            if let list = try? packing.create(PackListDraft(title: title, demandG: 90)), let item = packing.items(of: list).first {
+                _ = try? packing.setPacked(true, item: item)
+            }
+        }
     }
 }
 #endif

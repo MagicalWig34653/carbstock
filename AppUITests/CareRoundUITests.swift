@@ -16,7 +16,7 @@ final class CareRoundUITests: XCTestCase {
     private func launch(dark: Bool, sampleData: Bool) -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory"] + (sampleData ? ["-CarbStockSampleData"] : [])
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions] + (sampleData ? ["-CarbStockSampleData"] : [])
         app.launch()
         return app
     }

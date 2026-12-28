@@ -11,7 +11,7 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         // Ohne -CarbStockSampleData: leerer Speicher.
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
         app.launch()
         return app
     }

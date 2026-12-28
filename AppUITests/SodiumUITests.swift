@@ -9,7 +9,7 @@ final class SodiumUITests: XCTestCase {
     private func check(dark: Bool) throws {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launchEnvironment["CarbStockCatalog"] = "down"
         app.launchEnvironment["CarbStockCatalogAccount"] = "available"
         app.launchEnvironment["CarbStockCatalogSubmit"] = "ok"
@@ -17,8 +17,7 @@ final class SodiumUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 30))
 
         func shot(_ name: String) {
-            Thread.sleep(forTimeInterval: 1.5)
-            let picture = app.screenshot()
+            let picture = app.settled()
             let attachment = XCTAttachment(screenshot: picture)
             attachment.name = "\(name)-\(dark ? "dark" : "light")"
             attachment.lifetime = .keepAlways

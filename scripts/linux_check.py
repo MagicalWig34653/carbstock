@@ -2,8 +2,8 @@
 """The Linux check of every push and pull request, and the verdict of a CI run.
 
 Macs are shared by all repositories: a push or pull request only gets this check, the Mac jobs run in a
-started run (bundle, night, release, by hand). Only such a run is named `test-scope (full)`; the others are named
-`linux-check (full)`, which is no proof for a merge.
+started run (bundle, night, release, by hand). Only such a run is named `test-scope (<level>)`; the others are named
+`linux-check (<level>)`, which is no proof for a merge. A change of texts alone needs no Mac (scripts/test_level.py).
 
     linux_check.py docs     broken relative links and credentials in the files changed since main
     linux_check.py gate     exit 1 unless the run is green (env NEEDS = toJSON(needs), MAC_RUN = true|false)
@@ -40,9 +40,10 @@ def gate(needs, mac_run):
     """Problems as text; empty = green. Jobs skipped on purpose are fine outside a Mac run, failed or cancelled never."""
     if "linux" not in needs:
         return ["linux: missing"]
-    fine = ("success",) if mac_run else ("success", "skipped")
+    docs = needs.get("level", {}).get("outputs", {}).get("level") == "docs"
+    fine = ("success",) if mac_run and not docs else ("success", "skipped")
     return [f"{job}: {info['result']}" for job, info in needs.items()
-            if info["result"] not in (("success",) if job == "linux" else fine)]
+            if info["result"] not in (("success",) if job in ("linux", "level") else fine)]
 
 
 def main(argv):

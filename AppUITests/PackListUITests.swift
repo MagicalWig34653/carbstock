@@ -23,7 +23,7 @@ final class PackListUITests: XCTestCase {
     private func check(dark: Bool) {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData"]
+        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"]
         app.launch()
 
         let before = stock(app)
