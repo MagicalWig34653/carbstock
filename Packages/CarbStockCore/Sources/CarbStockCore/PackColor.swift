@@ -36,6 +36,9 @@ public enum PackHue: String, CaseIterable, Sendable {
         }
     }
 
+    /// The palette colour with this value, if it is one.
+    public static func named(hex: UInt32) -> PackHue? { allCases.first { $0.hex == hex } }
+
     /// Flavour words, German and English. The first entry that matches wins, so compounds stand before their parts.
     private static let flavourWords: [(PackHue, [String])] = [
         (.bloodOrange, ["blutorange", "blood orange"]),

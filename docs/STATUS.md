@@ -4,7 +4,7 @@
 
 **Natrium, Bicarb, 0 g Kohlenhydrate (28.12.):** Produkte ohne Kohlenhydrate (nur mit Natrium), Bicarb-Schalter, Zeichen an der Packung, beides im Katalog, in der Sicherung und im Schema **Development**. Die Veröffentlichung nach Production macht Lino **einmal** mit allen Feldern vom 27. und 28.12. (`docs/KATALOG-SCHEMA.md`). Offen (Sortiments-Karte): Kategorie im Katalog, Recovery-Produkte, Natrium aus Open Food Facts.
 
-**Packungen und Farben (27.12., auf `main`; voller CI-Lauf 52148737189 grün):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog. Neue Schema-Felder sind nur in Development; **Lino veröffentlicht einmal nach Production** (`docs/KATALOG-SCHEMA.md`, Nachtrag 27.12.). Vorher kein TestFlight-Build mit diesem Stand.
+**Packungen und Farben (28.12., PR 14):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog; dazu HIG-Behebungen (VoiceOver nennt die Farbe auch bei „Automatisch“) und erfundene Namen in den Beispieldaten. Das Schema ist in Production veröffentlicht (Lino 27.12., am 28.12. lesend geprüft). Nächster TestFlight-Build: 0.1.0 (11).
 
 **App-Symbol (27.12.):** gefülltes Gel auf Orange (Linos Wahl „A“) liegt auf `main`, kommt mit dem nächsten TestFlight-Build.
 

@@ -340,8 +340,8 @@ struct PackArt: View {
             seam(c, from: 30, to: 108, y: 19)
             seam(c, from: 30, to: 108, y: 181)
             let pieces: [(x: Double, y: Double, angle: Double, scale: Double)] = big
-                ? [(84, 132, 8, 1), (77, 164, -6, 1.1), (107, 166, 11, 1)]
-                : [(74, 84, 9, 1.7), (18, 138, -7, 1.8), (80, 142, 6, 1.8)]
+                ? [(84, 132, 8, 1), (77, 164, -6, 1.1), (107, 163, 11, 1)]
+                : [(74, 84, 9, 1.7), (18, 138, -7, 1.8), (80, 139, 6, 1.8)]
             for piece in pieces {
                 var p = context
                 p.translateBy(x: piece.x, y: piece.y)
