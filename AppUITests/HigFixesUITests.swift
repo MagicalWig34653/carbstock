@@ -96,7 +96,7 @@ final class HigFixesUITests: XCTestCase {
     }
 
     private func openGel() {
-        tap(app.staticTexts["Energy Gel 100"].firstMatch)
+        tap(app.staticTexts["Kurbel Gel 25"].firstMatch)
     }
 
     private func firstBatchMenu() -> XCUIElement {
@@ -114,13 +114,13 @@ final class HigFixesUITests: XCTestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Basiseinheit'")).firstMatch.isEnabled,
                        "The unit of a booked product can be changed")
         shot("b1-edit-product")
-        type("Energy Gel 160", into: app.textFields["Name"], replacing: true)
+        type("Kurbel Gel 40", into: app.textFields["Name"], replacing: true)
         type("Zitrone", into: app.textFields["Geschmack"])
         closeKeyboard()
         type("40", into: app.textFields["Carbs je Stück (g)"], replacing: true)
         closeKeyboard()
         app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()
-        appears(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Energy Gel 160'")).firstMatch)
+        appears(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Kurbel Gel 40'")).firstMatch)
         appears(text(containing: "40 g"))
         shot("b1-edited-product")
 
@@ -142,8 +142,8 @@ final class HigFixesUITests: XCTestCase {
 
     func testMergeAsksFirst() {
         app.buttons["Produkt anlegen"].firstMatch.tap()
-        type("Energy Gel 100", into: app.textFields["Name"])
-        type("Maurten", into: app.textFields["Marke"])
+        type("Kurbel Gel 25", into: app.textFields["Name"])
+        type("Rennschmiede", into: app.textFields["Marke"])
         closeKeyboard()
         type("25", into: app.textFields["Carbs je Stück (g)"])
         closeKeyboard()
@@ -189,7 +189,7 @@ final class HigFixesUITests: XCTestCase {
         gone(question)
         shot("h3-delete-all-after")
         app.buttons["Fertig"].tap()
-        appears(app.staticTexts["Energy Gel 100"].firstMatch, "Cancelling deleted the data")
+        appears(app.staticTexts["Kurbel Gel 25"].firstMatch, "Cancelling deleted the data")
     }
 
     // MARK: H-1
@@ -494,7 +494,7 @@ final class HigFixesUITests: XCTestCase {
     // MARK: H-4
 
     func testBookingQuantityCanBeTyped() {
-        tap(app.staticTexts["Beta Fuel"].firstMatch)
+        tap(app.staticTexts["Anstieg Mix"].firstMatch)
         let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'von '")).firstMatch
         tap(batch)
         appears(app.navigationBars["Buchen"])

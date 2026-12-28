@@ -1,8 +1,8 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 27.12.2026
+**Stand:** 28.12.2026
 
-**Packungen und Farben (27.12., auf `main`; voller CI-Lauf 52148737189 grün):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog. Neue Schema-Felder sind nur in Development; **Lino veröffentlicht einmal nach Production** (`docs/KATALOG-SCHEMA.md`, Nachtrag 27.12.). Vorher kein TestFlight-Build mit diesem Stand.
+**Packungen und Farben (28.12., PR 14):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog; dazu HIG-Behebungen (VoiceOver nennt die Farbe auch bei „Automatisch“) und erfundene Namen in den Beispieldaten. Das Schema ist in Production veröffentlicht (Lino 27.12., am 28.12. lesend geprüft). Nächster TestFlight-Build: 0.1.0 (11).
 
 **App-Symbol (27.12.):** gefülltes Gel auf Orange (Linos Wahl „A“) liegt auf `main`, kommt mit dem nächsten TestFlight-Build.
 

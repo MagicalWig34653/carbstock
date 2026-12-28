@@ -44,7 +44,7 @@ jobs:
           - look: light
             tests: ""
           - look: dark
-            tests: "-only-testing:CarbStockUITests/ReviewPicturesUITests -only-testing:CarbStockUITests/HigFixesUITests"
+            tests: "-only-testing:CarbStockUITests/ReviewPicturesUITests -only-testing:CarbStockUITests/HigFixesUITests -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitLight -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitDark"
     steps:
       - uses: actions/checkout@v4
       - name: Tools

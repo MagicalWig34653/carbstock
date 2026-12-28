@@ -107,11 +107,17 @@ struct ProductFormView: View {
 
     private var form: some View {
         let unitLocked = editing.map { InventoryService(context: context).hasBookings($0) } ?? false
-        return Form {
+        return ScrollViewReader { proxy in Form {
             ProductBarcodeSection(
                 barcode: $barcode, unknownBarcode: unknownBarcode,
                 owners: InventoryService(context: context).barcodeOwners(barcode, except: editing).map(\.displayName),
-                baseUnit: baseUnit, apply: apply)
+                baseUnit: baseUnit,
+                apply: { fill in
+                    apply(fill)
+                    // The confirmation stands in the barcode section, above the suggestion that was just tapped: bring it
+                    // into view. After this update, when the suggestion has left the list.
+                    Task { @MainActor in withAnimation { proxy.scrollTo(ProductBarcodeSection.topID, anchor: .top) } }
+                })
             FoilSection("Produkt") {
                 LabeledTextField("Name", prompt: "Pflicht", text: $name, missing: name.isEmpty)
                 LabeledTextField("Marke", prompt: "optional", text: $brand)
@@ -159,7 +165,7 @@ struct ProductFormView: View {
                 }
             }
             if let saveError { FoilSection { Text(saveError).foregroundStyle(Color.danger) } }
-        }
+        } }
         .keyboardDoneToolbar()
         .foilScreen()
         .navigationTitle(editing == nil ? "Produkt anlegen" : "Produkt bearbeiten")

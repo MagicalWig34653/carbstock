@@ -42,7 +42,7 @@ final class BackupRestoreUITests: XCTestCase {
 
     private func stock(_ app: XCUIApplication) -> [String] {
         app.tabBars.buttons["Bestand"].tap()
-        XCTAssertTrue(app.staticTexts["Energy Gel 100"].waitForExistence(timeout: 5), "Bestand zeigt die Produkte nicht")
+        XCTAssertTrue(app.staticTexts["Kurbel Gel 25"].waitForExistence(timeout: 5), "Bestand zeigt die Produkte nicht")
         return app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' Carbs'")).allElementsBoundByIndex.map { $0.label }.sorted()
     }
 
@@ -70,7 +70,7 @@ final class BackupRestoreUITests: XCTestCase {
 
         app.buttons["Entscheiden"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Produkt'")).firstMatch.tap()
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Energy Gel'")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Kurbel Gel'")).firstMatch.tap()
         type(app, in: app.textFields["Menge (Stück)"], "20")
         // The keyboard would cover the price field below.
         closeKeyboard(app)
@@ -172,7 +172,7 @@ final class BackupRestoreUITests: XCTestCase {
         app.launchArguments = ["-CarbStockInMemory"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Bestand"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Energy Gel 100"].exists, "Nach dem Neustart ist der Bestand nicht leer")
+        XCTAssertFalse(app.staticTexts["Kurbel Gel 25"].exists, "Nach dem Neustart ist der Bestand nicht leer")
 
         openDataSettings(app, button: "Sicherung importieren").tap()
         pickBackup(app, dark: dark)
@@ -205,7 +205,7 @@ final class BackupRestoreUITests: XCTestCase {
                       "Einkaufsliste fehlt oder die importierte Datei stammt nicht aus diesem Lauf")
         shot(app, "30-sicherung-6-einkaufsliste", dark: dark)
         app.buttons["Verlauf"].tap()
-        XCTAssertTrue(text(app, containing: "Energy Gel").waitForExistence(timeout: 5), "Einkaufsverlauf fehlt")
+        XCTAssertTrue(text(app, containing: "Kurbel Gel").waitForExistence(timeout: 5), "Einkaufsverlauf fehlt")
         shot(app, "30-sicherung-7-verlauf", dark: dark)
 
         app.tabBars.buttons["Training"].tap()
