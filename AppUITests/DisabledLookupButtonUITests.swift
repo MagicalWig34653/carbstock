@@ -10,12 +10,10 @@ final class DisabledLookupButtonUITests: XCTestCase {
     private let title = "Im Katalog und bei Open Food Facts nachschlagen"
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func openForm(dark: Bool) throws -> (XCUIApplication, XCUIElement) {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "200"

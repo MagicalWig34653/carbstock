@@ -10,12 +10,10 @@ final class BarcodeUITests: XCTestCase {
     private let hold = Hold()
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func launch(dark: Bool, status: Int) throws -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "\(status)"

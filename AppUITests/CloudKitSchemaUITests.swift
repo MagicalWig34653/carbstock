@@ -4,12 +4,10 @@ import XCTest
 /// und lehnt im unsignierten Build (ohne iCloud-Berechtigung) verständlich ab. Bilder hell und dunkel.
 final class CloudKitSchemaUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func launch(dark: Bool, extra: [String]) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions] + extra
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + extra
         app.launch()
         return app
     }

@@ -4,12 +4,10 @@ import XCTest
 /// capsule and a gel without electrolytes are created, carry their marks and can be contributed. Light and dark.
 final class SodiumUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func check(dark: Bool) throws {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launchEnvironment["CarbStockCatalog"] = "down"
         app.launchEnvironment["CarbStockCatalogAccount"] = "available"
         app.launchEnvironment["CarbStockCatalogSubmit"] = "ok"

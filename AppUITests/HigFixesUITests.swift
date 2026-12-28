@@ -8,9 +8,8 @@ final class HigFixesUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        Pictures.setLook()
         app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData", "-CarbStockSampleRide", XCUIApplication.fastTransitions,
+        app.launchArguments = Pictures.arguments + ["-CarbStockSampleData", "-CarbStockSampleRide",
                                "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         if name.contains("testShoppingAndHistoryActions") {
             // Typing entries and offers is covered by `testShoppingSheetsAsk` and `testHistoryDetailDelete`.

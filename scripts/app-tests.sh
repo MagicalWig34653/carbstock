@@ -26,7 +26,6 @@ xcodebuild build-for-testing "${settings[@]}" -destination 'generic/platform=iOS
 since build
 wait "$boot"
 since "build and boot"
-xcrun simctl ui "$device" appearance "${LOOK/both/light}"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 
 started=$SECONDS

@@ -6,7 +6,7 @@ final class KeyboardDoneUITests: XCTestCase {
 
     func testDoneClosesNumberPadAndFreesTheBookButton() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"]
+        app.launchArguments = XCUIApplication.testArguments() + ["-CarbStockSampleData"]
         app.launch()
 
         app.buttons["Inventur"].tap()

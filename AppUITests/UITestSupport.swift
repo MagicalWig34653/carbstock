@@ -22,8 +22,11 @@ func poll(_ timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
 }
 
 extension XCUIApplication {
-    /// Launch argument that runs the transitions of the app faster (DEBUG builds only). They still take place.
-    static let fastTransitions = "-CarbStockFastTransitions"
+    /// Launch arguments of every UI test (DEBUG builds only, `TestWindows` in the app): faster transitions, which still take
+    /// place, and the look. `XCUIDevice.appearance` has no effect with Xcode 27.3; `LookUITests` checks that this one has.
+    nonisolated static func testArguments(dark: Bool = false) -> [String] {
+        ["-CarbStockInMemory", "-CarbStockFastTransitions", "-CarbStockLook", dark ? "dark" : "light"]
+    }
 
     /// Waits until two pictures in a row are the same, at most `limit` seconds, and returns the last one.
     @discardableResult func settled(limit: TimeInterval = 1.5) -> XCUIScreenshot {
@@ -45,22 +48,30 @@ enum Pictures {
     static var folder: String? { ProcessInfo.processInfo.environment["CARBSTOCK_SHOTS"] }
     private static var look: String { ProcessInfo.processInfo.environment["CARBSTOCK_LOOK"] ?? "light" }
 
-    /// The look a run starts in.
-    static func setLook() { XCUIDevice.shared.appearance = look == "dark" ? .dark : .light }
+    /// Launch arguments for the look a run starts in.
+    static var arguments: [String] { XCUIApplication.testArguments(dark: look == "dark") }
 
     static func take(_ app: XCUIApplication, _ name: String) throws {
         guard folder != nil else { return }
-        try write(app, name)
+        let first = app.settled()
+        try write(first, "\(name)-\(look == "dark" ? "dark" : "light")")
         guard look == "both" else { return }
-        // Switching takes two seconds, so the run goes on in the other look and the next picture switches back.
-        XCUIDevice.shared.appearance = XCUIDevice.shared.appearance == .dark ? .light : .dark
-        try write(app, name)
+        try write(change(app, to: "dark", from: first), "\(name)-dark")
+        _ = change(app, to: "light", from: app.screenshot())
     }
 
-    private static func write(_ app: XCUIApplication, _ name: String) throws {
+    /// Changes the look of the running app and returns the settled picture; fails when the screen stays as it was.
+    static func change(_ app: XCUIApplication, to look: String, from before: XCUIScreenshot) -> XCUIScreenshot {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             .init("de.linolaske.carbstock.look.\(look)" as CFString), nil, nil, true)
+        let old = before.pngRepresentation
+        XCTAssertTrue(poll(5) { app.screenshot().pngRepresentation != old }, "The app does not change to \(look)")
+        return app.settled()
+    }
+
+    private static func write(_ picture: XCUIScreenshot, _ name: String) throws {
         guard let folder else { return }
-        let look = XCUIDevice.shared.appearance == .dark ? "dark" : "light"
-        try app.settled().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name)-\(look).png"))
+        try picture.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
     }
 }
 

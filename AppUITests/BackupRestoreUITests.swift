@@ -7,7 +7,6 @@ final class BackupRestoreUITests: XCTestCase {
     private let entry = "Salztabletten \(Int.random(in: 100_000...999_999))"
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -138,9 +137,8 @@ final class BackupRestoreUITests: XCTestCase {
     }
 
     private func check(dark: Bool) {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + ["-CarbStockSampleData"]
         app.launchEnvironment = ["CarbStockSampleEntries": entry, "CarbStockSampleOffers": "Kurbel Gel 25", "CarbStockSamplePackList": "Samstag"]
         app.launch()
 
@@ -151,7 +149,7 @@ final class BackupRestoreUITests: XCTestCase {
 
         // Leerer Bestand: neuer Start ohne Beispieldaten, Speicher nur im Arbeitsspeicher.
         app.terminate()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         app.launchEnvironment = [:]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Bestand"].waitForExistence(timeout: 10))

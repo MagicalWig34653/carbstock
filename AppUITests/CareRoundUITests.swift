@@ -4,7 +4,6 @@ import XCTest
 /// first batch details without a quantity. Screenshots before / during / after are the upload evidence.
 final class CareRoundUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -14,9 +13,8 @@ final class CareRoundUITests: XCTestCase {
     }
 
     private func launch(dark: Bool, sampleData: Bool) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions] + (sampleData ? ["-CarbStockSampleData"] : [])
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + (sampleData ? ["-CarbStockSampleData"] : [])
         app.launch()
         return app
     }

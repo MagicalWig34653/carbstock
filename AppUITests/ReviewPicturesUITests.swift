@@ -7,10 +7,9 @@ final class ReviewPicturesUITests: XCTestCase {
 
     func testReviewPictures() throws {
         guard Pictures.folder != nil else { throw XCTSkip("CARBSTOCK_SHOTS is not set") }
-        Pictures.setLook()
 
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData",
+        app.launchArguments = Pictures.arguments + ["-CarbStockSampleData",
                                "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
 
@@ -58,9 +57,8 @@ final class ReviewPicturesUITests: XCTestCase {
 
     private func launchWithPacks() throws -> XCUIApplication {
         guard Pictures.folder != nil else { throw XCTSkip("CARBSTOCK_SHOTS is not set") }
-        Pictures.setLook()
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData", "-CarbStockSamplePacks",
+        app.launchArguments = Pictures.arguments + ["-CarbStockSampleData", "-CarbStockSamplePacks",
                                "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
         return app

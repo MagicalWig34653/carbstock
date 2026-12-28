@@ -4,7 +4,6 @@ import XCTest
 /// Checked on the real pixels of both keys. Screenshots at 1 and 2 are the upload evidence.
 final class DisabledMinusUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func attach(_ app: XCUIApplication, _ name: String, dark: Bool) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -14,9 +13,8 @@ final class DisabledMinusUITests: XCTestCase {
     }
 
     private func launch(dark: Bool, arguments: [String] = []) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"] + arguments
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + ["-CarbStockSampleData"] + arguments
         app.launch()
         return app
     }

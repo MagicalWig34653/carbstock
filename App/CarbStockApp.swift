@@ -18,7 +18,7 @@ struct CarbStockApp: App {
         // Delegate only: asking for the permission happens in the settings switch (AC-N1).
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         #if DEBUG
-        TestTransitions.applyIfRequested(ProcessInfo.processInfo.arguments)
+        TestWindows.applyIfRequested(ProcessInfo.processInfo.arguments)
         if ProcessInfo.processInfo.arguments.contains("-CarbStockSampleData") {
             SampleData.insert(into: stores.container.mainContext)
         }

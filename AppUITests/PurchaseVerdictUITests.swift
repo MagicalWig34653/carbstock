@@ -3,7 +3,6 @@ import XCTest
 /// M5: Nach der Zahleneingabe erscheint das Kaufurteil mit Begründung. E2E über die echte Oberfläche, Bilder hell und dunkel.
 final class PurchaseVerdictUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -21,10 +20,9 @@ final class PurchaseVerdictUITests: XCTestCase {
     }
 
     private func checkVerdict(dark: Bool) throws {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let look = dark ? "dunkel" : "hell"
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions, "-CarbStockSampleData"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + ["-CarbStockSampleData"]
         app.launch()
 
         app.tabBars.buttons["Einkauf"].tap()

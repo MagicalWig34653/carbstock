@@ -5,13 +5,11 @@ import XCTest
 /// Je Tab ein Test, hell und dunkel; Bilder vorher / während / nachher hängen als Belege am Lauf.
 final class EmptyStateGoesAwayUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func launch(dark: Bool) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         // Ohne -CarbStockSampleData: leerer Speicher.
-        app.launchArguments = ["-CarbStockInMemory", XCUIApplication.fastTransitions]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         app.launch()
         return app
     }
