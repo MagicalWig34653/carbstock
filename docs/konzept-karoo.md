@@ -187,7 +187,7 @@ Wasserhinweis und die Zeichen für Koffein und „ohne Elektrolyte“.
 
 ## 8. Übertragung
 
-- Vorlage ist die Übertragung der EKG-Apps des Maintainers: Der Karoo ist der Server, das iPhone verbindet sich. TLS 1.3, das
+- Vorlage ist die Übertragung einer vorhandenen eigenen Karoo-Erweiterung: Der Karoo ist der Server, das iPhone verbindet sich. TLS 1.3, das
   Zertifikat kommt aus dem QR-Code, danach verbindet sich nur das gekoppelte iPhone. Offen ist der Zugang nur, solange die
   Karoo-App im Vordergrund ist.
 - Neu gegenüber der Vorlage: Das iPhone **schreibt** auch. Nötig sind Plan senden, Protokolle holen, Empfang bestätigen und
@@ -243,7 +243,7 @@ vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.**
 
 | Thema | Belegt | In Stufe 0 klären |
 |---|---|---|
-| Tippen im Feld | Die EKG-App des Maintainers nutzt Tasten im Feld und öffnet daraus eine eigene Seite. | Bleibt das lange Drücken des Karoo nutzbar? |
+| Tippen im Feld | Eine vorhandene eigene Karoo-Erweiterung nutzt Tasten im Feld und öffnet daraus eine eigene Seite. | Bleibt das lange Drücken des Karoo nutzbar? |
 | Hinweis | `InRideAlert` hat keinen Knopf. | Erscheint er auf jeder Seite, auch auf der Karte? |
 | Karte | `ShowSymbols` zeichnet Punkte, gleiche ID aktualisiert. Ein Punkt kann einen Knopf haben (`actionLabel`, `actionIntent`, neu in 1.1.10). Beim Näherkommen meldet sich der Karoo nicht (Issue 77). | Welche Karoo-Version zeigt den Knopf? Verschwinden Punkte mit `HideSymbols` (Issue 53, Behebung für 1.542.2080 angekündigt)? |
 | Beschreibung | Die Bibliothek kann sie nicht schreiben. Laut Maintainer gibt man sie nach dem Beenden der Fahrt am Karoo ein, und sie kommt in Strava an. | Geht Einfügen aus der Zwischenablage? Welcher `RideState` gilt auf diesem Bildschirm? |
