@@ -37,7 +37,8 @@ final class SodiumUITests: XCTestCase {
         func type(_ identifier: String, _ value: String) {
             let field = app.textFields[identifier]
             reach(field)
-            field.tap()
+            // At the value on the right: the middle of the row is the label.
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
             field.typeText(value)
             app.buttons["keyboardDone"].firstMatch.tap()
         }
@@ -79,17 +80,7 @@ final class SodiumUITests: XCTestCase {
         type("Name", "Salzkapsel")
         pickSupplement()
         type("Carbs je Stück (g)", "0")
-        // Without sodium the form says what is missing.
-        reach(text("0 g geht nur mit Natrium"))
-        shot("59-capsule-missing-sodium")
-        // Slow drags with a hold: a flick at the top would close the sheet.
-        for _ in 0..<8 where !(app.textFields["Natrium je Stück (mg)"].isHittable
-                               && app.textFields["Natrium je Stück (mg)"].frame.minY > 160) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.45))
-                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.65)),
-                       withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        type("Natrium je Stück (mg)", "215")
+        type("Natrium (mg)", "215")
         shot("60-capsule-form")
         type("Menge (Stück)", "30")
         saveAndContribute(["0 g Kohlenhydrate je Stück", "215 mg Natrium"], picture: "61-capsule-contribute")
@@ -100,7 +91,7 @@ final class SodiumUITests: XCTestCase {
         type("Name", "Natronkapsel")
         pickSupplement()
         type("Carbs je Stück (g)", "0")
-        type("Natrium je Stück (mg)", "270")
+        type("Natrium (mg)", "270")
         toggle("Natriumbikarbonat (Bicarb)")
         type("Menge (Stück)", "20")
         saveAndContribute(["270 mg Natrium", "Natriumbikarbonat (Bicarb)"], picture: nil)
@@ -111,7 +102,7 @@ final class SodiumUITests: XCTestCase {
         type("Name", "Testgel ohne Salz")
         toggle("Mit Koffein")
         type("Carbs je Stück (g)", "40")
-        type("Natrium je Stück (mg)", "0")
+        type("Natrium (mg)", "0")
         type("Menge (Stück)", "6")
         saveAndContribute(["40 g Kohlenhydrate je Stück", "0 mg Natrium"], picture: nil)
 
@@ -131,6 +122,14 @@ final class SodiumUITests: XCTestCase {
             }
             app.navigationBars.buttons.firstMatch.tap()
         }
+
+        // Without sodium, 0 g is not enough: the form says what is missing.
+        openForm()
+        type("Name", "Ohne Angabe")
+        type("Carbs je Stück (g)", "0")
+        reach(text("0 g geht nur mit Natrium"))
+        XCTAssertFalse(app.navigationBars["Produkt anlegen"].buttons["Sichern"].isEnabled)
+        shot("59-capsule-missing-sodium")
     }
 
     func testProductsWithoutCarbohydratesLight() throws { try check(dark: false) }
