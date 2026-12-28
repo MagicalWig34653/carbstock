@@ -1,6 +1,6 @@
 # Essensplan auf dem Karoo – Konzept (Stand 28.12.2026)
 
-**Vom Maintainer freigegeben am 28.12.2026.**
+**Status: von Lino abgenommen am 28.12.2026**, mit einer Änderung: Die Route ist freiwillig (Abschnitt 5.1).
 
 Am iPhone planst du, was du auf einer Fahrt wann isst und trinkst. Der Karoo zeigt den Plan während der Fahrt, erinnert und
 zählt mit. Danach weiß CarbStock, was vom Vorrat weg ist.
@@ -12,7 +12,8 @@ Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesun
 
 ## 1. Ablauf
 
-1. **Planen (iPhone):** Route importieren, Dauer und Stundenziel wählen, Flaschen mischen, Vorschlag ansehen und ändern.
+1. **Planen (iPhone):** Route importieren **oder** nur Strecke und Zeit eingeben, Stundenziel wählen, Flaschen mischen, Vorschlag
+   ansehen und ändern.
 2. **Packen:** Der Plan füllt die Packliste, dazu kommt die Reserve.
 3. **Senden:** Der Plan geht über WLAN oder den Hotspot des iPhones an den gekoppelten Karoo.
 4. **Fahren:** Der Karoo erinnert, du bestätigst, tauschst oder lässt aus.
@@ -27,7 +28,8 @@ Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesun
 | Andere Menge gegessen | Es zählt, was wirklich gegessen wurde. Das Soll bleibt wie geplant. |
 | Zu spät gegessen | Der Plan bleibt stehen, nur der Mindestabstand (20 min) wird geschützt. Das Verhalten ist einstellbar. |
 | Ausgelassen | Die Menge fehlt in der Anzeige. In der nächsten Pause oder auf einem flachen Stück fragt der Karoo **einmal**, ob man es nachholen will. |
-| Ort oder Zeit | Was an einem Ort hängt (vor dem Anstieg, Pause, Auffüllen), kommt nach Kilometern, alles andere nach Fahrzeit. |
+| Route | Freiwillig. Ohne Route reichen Strecke und Zeit, Höhenmeter kann man ergänzen. Auf dem Karoo läuft dann alles nach Fahrzeit. |
+| Ort oder Zeit | Mit Route: Was an einem Ort hängt (vor dem Anstieg, Pause, Auffüllen), kommt nach Kilometern, alles andere nach Fahrzeit. |
 | Route verlassen | Weiter nach Fahrzeit. Zurück auf der Route gelten wieder die Kilometer. |
 | Tauschen unterwegs | Am Karoo, gegen einen späteren Posten oder gegen die Reserve. |
 | Reserve | Eigene Liste mit Produkten über den Plan hinaus, zum Beispiel für anderen Geschmack oder Koffein. |
@@ -68,10 +70,13 @@ Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesun
 
 ### 3.2 Plan (Speicher „Training“, lokal)
 
-- `FuelPlan`: Titel, optional `sessionID`, Dauer, Carbs je Stunde, Natrium je Stunde, Hitzestufe, Route, Posten, Flaschen,
-  Reserve, Verhalten bei Verspätung, Mindestabstand, Revision. Sportart als Feld (Vorgabe Rad), damit Laufen später passt.
+- `FuelPlan`: Titel, optional `sessionID`, Dauer, Strecke (`distanceMeters`), optional Höhenmeter (`elevationGainMeters`),
+  optional Route, Carbs je Stunde, Natrium je Stunde, Hitzestufe, Posten, Flaschen, Reserve, Verhalten bei Verspätung,
+  Mindestabstand, Revision. Sportart als Feld (Vorgabe Rad), damit Laufen später passt. Mit Route kommen Strecke und Höhenmeter
+  aus ihr, ohne Route von Hand. Leere Höhenmeter heißen „unbekannt“, nicht 0.
 - `FuelPlanItem`: Produkt, Portionen, Anker und Art.
   - Anker: Minuten vor dem Start, Minuten Fahrzeit oder Meter auf der Route. Ein Ortsanker trägt zusätzlich die geplante Zeit.
+    Ein Plan ohne Route enthält keine Ortsanker.
   - Art: essen, trinken, auffüllen, Wasserhinweis.
   - `isPinned`: von Hand geändert, bleibt bei „Neu vorschlagen“ stehen.
 - `PlanBottle`: Volumen in ml und Zutaten (Produkt mal Portionen, zusätzliches Salz in g). Ohne Zutaten = Wasserflasche. Keine
@@ -87,8 +92,9 @@ Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesun
 ### 3.3 Planformat zwischen iPhone und Karoo
 
 JSON mit `formatVersion`; unbekannte Felder werden ignoriert. Es enthält alles, was der Karoo anzeigt (Name, Geschmack, Farben,
-Kategorie, Koffein, Carbs, Natrium), aber nicht die Route: Der Karoo nimmt seine eigene. Die Testfälle aus Abschnitt 4 sind
-JSON-Dateien und laufen in Swift **und** Kotlin (Quelle und Kopie: Abschnitt 10). Eine spätere Uhr-App nutzt dasselbe Format.
+Kategorie, Koffein, Carbs, Natrium), aber nicht die Route: Der Karoo nimmt seine eigene. Ob der Plan mit Route entstanden ist und
+wie lang sie war, steht darin. Die Testfälle aus Abschnitt 4 und 5 sind JSON-Dateien und laufen in Swift **und** Kotlin (Quelle
+und Kopie: Abschnitt 10). Eine spätere Uhr-App nutzt dasselbe Format.
 
 ## 4. Rechenregeln und Testfälle
 
@@ -149,7 +155,8 @@ Bauen eine Quelle. Fehlt nur zeitweise die Leistung, springt der Puls ein.
 ## 5. Automatischer Vorschlag
 
 1. **Menge:** Stundenziel × Fahrzeit − Inhalt der Flaschen. Den Rest decken Gels, Riegel und Ähnliches.
-2. **Plätze** gleichmäßig verteilen, mit Mindestabstand, nichts in den ersten und letzten 20 Minuten.
+2. **Plätze** gleichmäßig verteilen, mit Mindestabstand, nichts in den ersten und letzten 20 Minuten. **[Vorschlag]** Die Zeit
+   dazwischen wird in so viele gleiche Abschnitte geteilt, wie es Posten gibt; jeder Posten liegt in der Mitte seines Abschnitts.
 3. **Gelände:** Nie in der Abfahrt oder mitten im steilen Anstieg, sondern davor oder danach.
 4. **Pause** höchstens 15 Minuten entfernt: Der Posten rückt in die Pause.
 5. **Produkt:** Nur aus dem Vorrat, zuerst nach Vorliebe für die Situation, danach nach Ablaufdatum (FEFO).
@@ -158,13 +165,50 @@ Bauen eine Quelle. Fehlt nur zeitweise die Leistung, springt der Puls ein.
 K-14: 118 km, 4 Stunden, 80 g je Stunde sind 320 g. Zwei Flaschen mit je 80 g decken 160 g, es bleiben 4 Posten zu 40 g.
 
 **[Vorschlag]** Anstieg ab 3 % über 500 m, steil ab 6 %, Abfahrt ab −3 %. Die Dauer gibt man an; CarbStock verteilt sie nach
-Steigung auf die Strecke. Gibt es keine Route, entfallen Schritt 3 und 4, und alles läuft nach Zeit.
+Steigung auf die Strecke.
+
+### 5.1 Ohne Route
+
+Nicht jede Fahrt hat eine genaue Route. Dann gibt man **Strecke und Zeit** ein, **Höhenmeter** sind freiwillig. Die Menge und die
+Plätze hängen nur an der Zeit. Die Strecke zeigt daneben den Schnitt in km/h, damit eine vertippte Zeit auffällt.
+
+| Regel | Ohne Route |
+|---|---|
+| Menge, gleichmäßige Plätze, Mindestabstand, Vorrat und FEFO, fehlende Gramm (Schritt 1, 2, 5, 6) | gilt unverändert |
+| Flaschen, Natrium, Salz, Bicarb, Verspätung, Soll und Ist (Abschnitt 4) | gilt unverändert |
+| Gelände (Schritt 3) | entfällt |
+| Rücken in die Pause (Schritt 4) | entfällt |
+| Dauer nach Steigung verteilen | entfällt |
+| Auffüllen | bekommt eine Fahrzeit statt eines Ortes |
+| Vorliebe je Situation | nur „flach“ oder „Anstieg“ für die ganze Fahrt, siehe unten |
+| Höhenprofil am iPhone | Zeitleiste mit denselben Produkten |
+| Punkte auf der Karoo-Karte | entfallen |
+| Wetter auf Knopfdruck | entfällt, weil der Ort fehlt. Hitzestufe von Hand, die Prüfung am Karoo bleibt |
+| Karte im Bild nach der Fahrt | entfällt, das Bild zeigt die Zeitleiste **[Vorschlag]** |
+
+**[Vorschlag] Was die Höhenmeter bewirken:** Ab 10 Höhenmetern je Kilometer gilt die Vorliebe „kurz vor dem Anstieg“ für alle
+Posten, darunter oder ohne Angabe die Vorliebe „flach“. Wo ein Anstieg liegt, weiß der Plan trotzdem nicht. Menge und Zeiten
+ändern sich nicht.
+
+**[Vorschlag] Route später ergänzen:** Das geht jederzeit. „Neu vorschlagen“ nutzt sie dann, von Hand geänderte Posten bleiben
+stehen.
+
+Ausgangslage für beide Fälle: 100 km, 4 Stunden, 80 g je Stunde, zwei Flaschen mit je 80 g, keine Route. Im Vorrat liegen genug
+Riegel und Gels zu je 40 g. Vorliebe: flach Riegel, vor dem Anstieg Gel.
+
+| Fall | Ergebnis |
+|---|---|
+| K-15: ohne Höhenmeter | 4 Riegel bei 0:45, 1:35, 2:25 und 3:15, alle mit Zeitanker. Der zweite ist bei 1:35 Fahrzeit dran, egal bei welchem Kilometer, auch wenn am Karoo eine Route geladen ist |
+| K-16: mit 1.200 Höhenmetern (12 je km) | dieselben Zeiten, aber 4 Gels |
 
 ## 6. iPhone
 
 - **Einrichtung:** Der Bildschirm „Willkommen“ fragt zusätzlich nach Vorlieben und Schluckgröße. Wer schon eingerichtet ist,
   wird beim ersten Essensplan gefragt. Hilfe zur Schluckgröße: zehn Schlucke trinken, Rest ablesen, durch zehn teilen.
-- **Plan:** Höhenprofil mit den Produkten, darunter die Liste. Verschieben, austauschen, löschen, ergänzen, „Neu vorschlagen“.
+- **Route oder Eckdaten:** Oben im Plan wählt man „Route importieren“ oder „Ohne Route“. Beides ist gleichwertig, die App fragt
+  nicht nach, wenn die Route fehlt.
+- **Plan:** Höhenprofil (ohne Route: Zeitleiste) mit den Produkten, darunter die Liste. Verschieben, austauschen,
+  löschen, ergänzen, „Neu vorschlagen“.
 - **Flaschen:** je Flasche Größe und Zutaten, dazu die Summe an Carbs und Natrium und was zum Ziel fehlt.
 - **Packliste:** baut auf der vorhandenen auf. Neu ist, dass sie Posten, Zutaten der Flaschen und
   Reserve aus dem Plan übernimmt.
@@ -188,6 +232,10 @@ Steigung auf die Strecke. Gibt es keine Route, entfallen Schritt 3 und 4, und al
   auch dort keine Tasten an, bleibt das Tippen auf dem Bildschirm.
 - **Beim Essen genauso [Vorschlag]:** oben zwischen geplantem Produkt und Reserve wechseln, unten „Ja“ oder „Nein“.
 - **Zusatztasten [Vorschlag]:** „Gegessen“ und „Schluck“ als Aktionen für Tasten am Lenker.
+- **Fahrzeit** heißt überall: aufgezeichnete Zeit ohne Pausen, am Karoo das Feld `ELAPSED_TIME` (nicht `RIDE_TIME`) **[Vorschlag]**.
+- **Plan ohne Route:** Alles läuft nach Fahrzeit, auch wenn am Karoo eine Route geladen ist. Es kommt keine Meldung, denn es ist so
+  gewollt. Das „flache Stück“ zum Nachholen erkennt der Karoo an der aktuellen Steigung.
+- **Plan mit Route, aber am Karoo ist keine geladen:** Der Plan läuft nach Zeit, und der Karoo sagt es einmal.
 - **Karte:** Der Karoo rechnet die Punkte aus Kilometer und seiner eigenen Route. Ohne Route gibt es keine Punkte.
 - **Passt die geladene Route nicht zum Plan** (andere Länge, umgekehrte Richtung), läuft der Plan nach Zeit, und der Karoo sagt es.
 - **Neustart unterwegs:** Das Protokoll wird nach jedem Eintrag gespeichert, der Plan läuft danach weiter.
@@ -215,7 +263,8 @@ gegessen und getrunken wurde. Auch der Text für die Beschreibung enthält keine
 Freigegeben am 28.12.2026. Text für `CLAUDE.md`, zu übernehmen mit der ersten Stufe, die ihn braucht:
 
 > - **Netzwerk-Ausnahme (Maintainer-Entscheidung 28.12.2026): Wetter über Apple WeatherKit.** Nur auf Knopfdruck beim Planen;
->   gesendet werden ein auf etwa 10 km gerundeter Ort der Route und die Uhrzeit. Das Ergebnis ist ein Vorschlag zum Ändern.
+>   gesendet werden ein auf etwa 10 km gerundeter Ort der Route und die Uhrzeit. Ohne Route kein Abruf. Das Ergebnis ist ein
+>   Vorschlag zum Ändern.
 > - **Netzwerk-Ausnahme (Maintainer-Entscheidung 28.12.2026): Karoo im lokalen Netz.** Verschlüsselte Verbindung nur zum
 >   gekoppelten Karoo im eigenen WLAN oder Hotspot, nichts davon ins Internet.
 > - **Ausnahme Standort (Maintainer-Entscheidung 28.12.2026): importierte Routen.** Eine Route darf gespeichert, gesichert und in
@@ -232,9 +281,9 @@ Jede Stufe ist für sich prüfbar. Stufe 0 bis 5 zusammen ergeben die **erste Ve
 |---|---|---|
 | **0 Proben am Karoo** | Repo `carbstock-karoo` anlegen, Test-App für die Punkte aus Abschnitt 11, Release mit APK, Update-Suche | Ein zweites Release kommt als Update auf dem Karoo an. Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version |
 | **1 Produkte** | Natrium, Bicarb, 0 g Carbs, Nahrungsergänzung, Zeichen, Katalog, Sicherung | Kapsel und elektrolytfreies Gel lassen sich anlegen, Schema steht in Development |
-| **2 Rechenkern** | Plan, Flaschen, Vorschlag, Soll und Ist, Verspätung, Planformat | K-1 bis K-12 und K-14 grün in `CarbStockCore` |
-| **3 Planen am iPhone** | Einrichtung, Routen-Import, Plan, Flaschen-Rechner, Reserve, Packliste, Hitzestufe von Hand | Beispielfahrt planen und packen, UI-Tests hell und dunkel |
-| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, Kopie geprüft, alle Zustände im Emulator |
+| **2 Rechenkern** | Plan, Flaschen, Vorschlag, Soll und Ist, Verspätung, Planformat | K-1 bis K-12 und K-14 bis K-16 grün in `CarbStockCore` |
+| **3 Planen am iPhone** | Einrichtung, Routen-Import, Planen ohne Route, Flaschen-Rechner, Reserve, Packliste, Hitzestufe von Hand | je eine Beispielfahrt mit und ohne Route planen und packen, UI-Tests hell und dunkel |
+| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, Kopie geprüft, alle Zustände im Emulator, auch ohne Route |
 | **5 Verbindung** | Koppeln, Plan senden, Protokoll holen, Rest zurücklegen | ganze Fahrt vom Planen bis zum Zurücklegen auf echten Geräten |
 | **6 Mehr am Karoo** | Punkte auf der Karte, Verbrauch, Nachprüfen der Temperatur | K-13 grün, Quelle für die Kurve im Dokument |
 | **7 Mehr am iPhone** | WeatherKit, Pläne wiederverwenden, Rückblick, Health-Zuordnung, Bild | je Funktion ein UI-Test |
@@ -277,7 +326,8 @@ vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.** Die Proben lauf
 | Karte | `ShowSymbols` zeichnet Punkte, gleiche ID aktualisiert. Ein Punkt kann einen Knopf haben (`actionLabel`, `actionIntent`, neu in 1.1.10). Beim Näherkommen meldet sich der Karoo nicht (Issue 77). | Welche Karoo-Version zeigt den Knopf? Verschwinden Punkte mit `HideSymbols` (Issue 53, Behebung für 1.542.2080 angekündigt)? |
 | Beschreibung | Die Bibliothek kann sie nicht schreiben. Laut Maintainer gibt man sie nach dem Beenden der Fahrt am Karoo ein, und sie kommt in Strava an. | Geht Einfügen aus der Zwischenablage? Welcher `RideState` gilt auf diesem Bildschirm? |
 | Kalorien | Als „Calories from Power“ beschrieben. | Liefert der Karoo ohne Leistungsmesser etwas? |
-| Route | Verlauf, Höhe, Anstiege, Richtung und Abstand zum nächsten Abbiegen sind lesbar, dazu ein Feld „auf der Route“ (`ON_ROUTE`). | Welche Werte liefert `ON_ROUTE` beim Verlassen, auch ohne Abbiegehinweise? |
+| Route | Verlauf, Höhe, Anstiege, Richtung und Abstand zum nächsten Abbiegen sind lesbar, dazu ein Feld „auf der Route“ (`ON_ROUTE`). Ohne Route meldet die Navigation `Idle`; Die aktuelle Steigung ist ein eigenes Feld (`ELEVATION_GRADE`). | Welche Werte liefert `ON_ROUTE` beim Verlassen, auch ohne Abbiegehinweise? Kommen Fahrzeit und Steigung auch ohne geladene Route an? |
+| Fahrzeit | Die Namen führen in die Irre: `ELAPSED_TIME` ist die aufgezeichnete Zeit ohne Pausen, `RIDE_TIME` die Gesamtzeit mit Pausen. | Steht `ELAPSED_TIME` in der Pause wirklich still, auch bei automatischer Pause? |
 | Updates | Der Karoo liest die Angaben aus der `manifest.json` der App (`KarooAppManifest`). | Findet er das nächste Release von selbst, wie schnell, und bleiben Einstellungen und Kopplung erhalten? |
 | Hotspot | – | Findet der Karoo den iPhone-Hotspot, und erreichen sich beide Geräte dort? |
 | WeatherKit | Laut Apple 500.000 Abrufe im Monat enthalten, stündliche Vorhersage für 10 Tage. | Reicht ein Ort aus der Route ohne Standortfreigabe (am iPhone prüfen)? |
