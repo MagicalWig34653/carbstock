@@ -1,0 +1,253 @@
+# Essensplan auf dem Karoo – Konzept (Stand 28.12.2026)
+
+Am iPhone planst du, was du auf einer Fahrt wann isst und trinkst. Der Karoo zeigt den Plan während der Fahrt, erinnert und
+zählt mit. Danach weiß CarbStock, was vom Vorrat weg ist.
+
+**Kennzeichnung:** Ohne Zusatz = vom Maintainer entschieden (28.12.2026). **[Vorschlag]** = Empfehlung, umkehrbar, darf so
+gebaut werden. **[Ungeprüft]** = vor dem Bauen am Gerät klären (Abschnitt 11).
+
+Alle Werte sind Voreinstellungen für die Planung, keine Ernährungs- oder Gesundheitsberatung.
+
+## 1. Ablauf
+
+1. **Planen (iPhone):** Route importieren, Dauer und Stundenziel wählen, Flaschen mischen, Vorschlag ansehen und ändern.
+2. **Packen:** Der Plan füllt die Packliste, dazu kommt die Reserve.
+3. **Senden:** Der Plan geht über WLAN oder den Hotspot des iPhones an den gekoppelten Karoo.
+4. **Fahren:** Der Karoo erinnert, du bestätigst, tauschst oder lässt aus.
+5. **Danach:** Der Karoo legt einen Text für die Beschreibung bereit und schickt das Protokoll ans iPhone. Der Rest geht nach
+   Bestätigung zurück in den Vorrat.
+
+## 2. Was entschieden ist
+
+| Thema | Entscheidung |
+|---|---|
+| Über- oder unterversorgt | Gemessen am Plan bis zu diesem Moment. Der geschätzte Verbrauch steht klein daneben, ohne Warnfarbe. |
+| Andere Menge gegessen | Es zählt, was wirklich gegessen wurde. Das Soll bleibt wie geplant. |
+| Zu spät gegessen | Der Plan bleibt stehen, nur der Mindestabstand (20 min) wird geschützt. Das Verhalten ist einstellbar. |
+| Ausgelassen | Die Menge fehlt in der Anzeige. In der nächsten Pause oder auf einem flachen Stück fragt der Karoo **einmal**, ob man es nachholen will. |
+| Ort oder Zeit | Was an einem Ort hängt (vor dem Anstieg, Pause, Auffüllen), kommt nach Kilometern, alles andere nach Fahrzeit. |
+| Route verlassen | Weiter nach Fahrzeit. Zurück auf der Route gelten wieder die Kilometer. |
+| Tauschen unterwegs | Am Karoo, gegen einen späteren Posten oder gegen die Reserve. |
+| Reserve | Eigene Liste mit Produkten über den Plan hinaus, zum Beispiel für anderen Geschmack oder Koffein. |
+| Trinken | Schlucke bestätigen, dazu jederzeit den Füllstand antippen (voll, ¾, ½, ¼, leer). Die Schluckgröße gibt man vorher an. |
+| Wasser | Hinweis „Jetzt nur Wasser trinken“, zum Beispiel nach einem Gel. Keine Bestätigung. Das Wort „Nachspülen“ kommt nicht vor. |
+| Vorschlag | Entsteht automatisch (Abschnitt 5) und lässt sich vollständig ändern. |
+| Vorlieben | Je Situation: flach (Riegel), kurz vor dem Anstieg (Gel), Pause (Gel). Abfrage in der Einrichtung. |
+| Natrium | Am Produkt und im gemeinsamen Katalog. Aufnahme gegen Ziel, keine Verlustrechnung. |
+| Salz | Salzkapseln sind ein Produkt. Der Flaschen-Rechner kann zusätzliches Salz vorschlagen, zum Beispiel bei Hitze. |
+| Bicarb | Wird berücksichtigt (Abschnitt 4.4). |
+| Hitze | Stufe kühl, normal oder heiß beim Planen, Vorschlag über WeatherKit auf Knopfdruck. Unterwegs prüft der Karoo mit seiner Temperatur nach. |
+| Verbrauch | Aus Leistung und FTP; ohne Leistungsmesser gröber aus Pulszone und FTP; ohne beides keine Zahl. Immer mit „etwa“. |
+| Karte | Geplante Einnahmen stehen als Punkte auf der Karoo-Karte. |
+| Zeichen | Blitz für Koffein, durchgestrichener Salzstreuer für „ohne Elektrolyte“, auf iPhone und Karoo. Der Text steht immer dabei. |
+| Aktivitätstext | Der Karoo legt ihn in die Zwischenablage, man fügt ihn in die Beschreibung ein. Rückfall: am iPhone kopieren. |
+| Bild | Optional, in die Fotos sichern. Grobe Karte ohne Straßen, Start und Ende gekürzt. |
+| Health | Die App schlägt die passende Radfahrt vor. Zuordnen geht auch von Hand, weil eine Uhr andere Zeiten aufzeichnen kann. |
+| Übertragung | WLAN oder Hotspot. Zum Koppeln zeigt der Karoo einen QR-Code, das iPhone scannt ihn. |
+
+## 3. Datenmodell
+
+### 3.1 Produkt (CloudKit, nur additiv)
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `sodiumPerPortionMg` | Zahl, optional | leer = unbekannt, 0 = ohne Elektrolyte |
+| `hasBicarbonate` | Ja/Nein, Vorgabe nein | Natrium wird getrennt gezählt **[Vorschlag]** |
+
+- Beide Felder auch in `CatalogSubmission` und `CatalogEntry`, in Sicherung und Import.
+- **0 g Carbs erlauben:** Heute lehnen `InventoryLogic.swift`, `PurchaseLogic.swift` und `Catalog.swift` solche Produkte ab.
+  Neu gültig, wenn Natrium über 0 angegeben ist. Preis je 100 g Carbs und Packlisten-Planer müssen damit umgehen.
+- **Kategorie für Kapseln und Tabletten** („Nahrungsergänzung“; die Packung dafür fehlt in der App noch). Achtung: Ältere
+  App-Versionen zeigen eine unbekannte Kategorie als Gel und können eine Sicherung damit nicht lesen, weil
+  `ProductInfo` beim Einlesen eine bekannte Kategorie verlangt.
+- **Unbekanntes Natrium** nie als 0 rechnen. Der Plan zeigt dann „mindestens 280 mg“ und nennt das Produkt ohne Angabe.
+
+### 3.2 Plan (Speicher „Training“, lokal)
+
+- `FuelPlan`: Titel, optional `sessionID`, Dauer, Carbs je Stunde, Natrium je Stunde, Hitzestufe, Route, Posten, Flaschen,
+  Reserve, Verhalten bei Verspätung, Mindestabstand, Revision. Sportart als Feld (Vorgabe Rad), damit Laufen später passt.
+- `FuelPlanItem`: Produkt, Portionen, Anker und Art.
+  - Anker: Minuten vor dem Start, Minuten Fahrzeit oder Meter auf der Route. Ein Ortsanker trägt zusätzlich die geplante Zeit.
+  - Art: essen, trinken, auffüllen, Wasserhinweis.
+  - `isPinned`: von Hand geändert, bleibt bei „Neu vorschlagen“ stehen.
+- `PlanBottle`: Volumen in ml und Zutaten (Produkt mal Portionen, zusätzliches Salz in g). Ohne Zutaten = Wasserflasche. Keine
+  Obergrenze von einer Portion je Flasche.
+- `RideLogEntry`: Uhrzeit, Fahrzeit, Meter, Art (gegessen, Schlucke, Füllstand, aufgefüllt, ausgelassen, verschoben, getauscht,
+  zusätzlich, zurückgenommen), Posten, Produkt, Menge. Einträge werden wie Buchungen **nie geändert**, nur zurückgenommen.
+- Der Maintainer erlaubt die Route in iCloud, Sicherungsdatei und Geräte-Backup. **[Vorschlag]** Version 1 nimmt Pläne in
+  Sicherungsdatei und Geräte-Backup auf. Der iCloud-Abgleich kommt später, weil Trainingsdaten heute lokal bleiben (O-01) und er
+  neue Satztypen in Production braucht.
+- `SchemaRulesTests.noForbiddenFieldNames` lehnt Feldnamen mit „location“, „latitude“, „power“ oder „health“ ab, auch lokal.
+  Namen wie `routeLine` und `linkedActivityKey` halten den Test grün.
+
+### 3.3 Planformat zwischen iPhone und Karoo
+
+JSON mit `formatVersion`; unbekannte Felder werden ignoriert. Es enthält alles, was der Karoo anzeigt (Name, Geschmack, Farben,
+Kategorie, Koffein, Carbs, Natrium), aber nicht die Route: Der Karoo nimmt seine eigene. Die Testfälle aus Abschnitt 4 liegen
+als JSON-Dateien im Repo und laufen in Swift **und** Kotlin **[Vorschlag]**. Eine spätere Uhr-App nutzt dasselbe Format.
+
+## 4. Rechenregeln und Testfälle
+
+### 4.1 Soll und Ist
+
+Soll = Summe der Posten, die bis jetzt dran waren, samt geplanter Schlucke. Ist = Summe der bestätigten Mengen.
+
+| Fall | Soll | Ist | Anzeige |
+|---|---|---|---|
+| K-1: 1:17 h, Riegel 40 g und 5 Trinkmomente je 10 g dran; Riegel und 4 davon bestätigt | 90 g | 80 g | −10 g |
+| K-2: Posten 40 g dran, stattdessen 22 g gegessen | 40 g | 22 g | −18 g |
+| K-3: Reserve 22 g zusätzlich gegessen, nichts dran | 0 g | 22 g | +22 g |
+
+### 4.2 Flasche
+
+- Carbs je Schluck = Carbs der Flasche ÷ Volumen × Schluckgröße. Natrium genauso.
+- Der Füllstand ersetzt die Schluck-Schätzung seit dem letzten Füllen oder dem letzten Füllstand.
+- Beim Auffüllen gilt: Rest + neue Zutaten, Flasche wieder voll. Ein Gel in der Flasche ist Flascheninhalt und zählt nicht
+  zusätzlich als gegessen. Vom Vorrat geht es trotzdem ab.
+
+| Fall | Ergebnis |
+|---|---|
+| K-4: 4 Portionen je 90 g in 750 ml, Schluck 30 ml | 360 g, 14,4 g je Schluck |
+| K-5: dieselbe Flasche, 10 Schlucke gezählt, dann Füllstand ½ | getrunken 180 g statt 144 g |
+| K-6: dieselbe Flasche bei ¼ mit 2 Gels je 45 g aufgefüllt | 180 g in 750 ml, 7,2 g je Schluck |
+| K-7: 80 g in 500 ml, Schluck 30 ml | 4,8 g je Schluck |
+
+**Trinkmomente [Vorschlag]:** K-7 zeigt, dass Erinnern bei jedem Schluck zu oft wäre: Für 40 g je Stunde wären es gut
+8 Schlucke. Der Karoo erinnert deshalb höchstens alle 15 Minuten und nennt die Zahl („2 Schlucke“). Ein Tipp bestätigt sie,
+„+“ und „−“ ändern sie.
+
+### 4.3 Verspätung
+
+Ein Posten ist fällig, wenn Kilometer oder Zeit erreicht sind **und** seit dem letzten Essen der Mindestabstand vorbei ist.
+Trinken zählt dabei nicht. Ausgangslage: Gel 1:25, Gel 2:10, Riegel 2:55. Das erste Gel wird erst um 1:55 gegessen.
+
+| Fall | Verhalten | Gel | Riegel |
+|---|---|---|---|
+| K-8 | Abstand schützen (Voreinstellung) | 2:15 | 2:55 |
+| K-9 | Plan bleibt fest | 2:10 | 2:55 |
+| K-10 | Alles verschieben | 2:40 | 3:25 |
+
+### 4.4 Natrium, Salz und Bicarb
+
+- Kochsalz besteht zu 39,3 % aus Natrium, 1 g sind rund 390 mg.
+- K-11: Ziel 800 statt 500 mg je Stunde, 4 Stunden: Es fehlen 1.200 mg, also rund 3,1 g Salz oder entsprechend viele Kapseln.
+- Natriumbikarbonat besteht zu 27,4 % aus Natrium. K-12: 20 g ergeben rund 5.470 mg. Dieses Natrium steht als eigene Zeile und
+  zählt **nicht** zum Ziel, sonst wäre es sofort weit überschritten **[Vorschlag]**.
+- CarbStock berechnet **keine Bicarb-Dosis**, weil die vom Körpergewicht abhängt. Menge und Zeitpunkt gibt man selbst ein, auch
+  vor dem Start, dann mit einer lokalen Mitteilung am iPhone.
+- Das Natriumziel je Hitzestufe legt man selbst fest. Ohne Ziel zeigt der Karoo nur die aufgenommene Menge.
+
+### 4.5 Verbrauch (nur auf dem Karoo)
+
+Energie = Arbeit ÷ 4,184 ÷ Wirkungsgrad (24 %). Carbs = Energie × Carb-Anteil ÷ 4 kcal. K-13: 186 W über 1:17 h sind 859 kJ,
+rund 856 kcal und bei 60 % Anteil rund 128 g. Die Kurve „Carb-Anteil nach Prozent der FTP“ ist noch **offen** und braucht vor dem
+Bauen eine Quelle. Fehlt nur zeitweise die Leistung, springt der Puls ein.
+
+## 5. Automatischer Vorschlag
+
+1. **Menge:** Stundenziel × Fahrzeit − Inhalt der Flaschen. Den Rest decken Gels, Riegel und Ähnliches.
+2. **Plätze** gleichmäßig verteilen, mit Mindestabstand, nichts in den ersten und letzten 20 Minuten.
+3. **Gelände:** Nie in der Abfahrt oder mitten im steilen Anstieg, sondern davor oder danach.
+4. **Pause** höchstens 15 Minuten entfernt: Der Posten rückt in die Pause.
+5. **Produkt:** Nur aus dem Vorrat, zuerst nach Vorliebe für die Situation, danach nach Ablaufdatum (FEFO).
+6. **Reicht der Vorrat nicht,** nennt der Vorschlag die fehlenden Gramm.
+
+K-14: 118 km, 4 Stunden, 80 g je Stunde sind 320 g. Zwei Flaschen mit je 80 g decken 160 g, es bleiben 4 Posten zu 40 g.
+
+**[Vorschlag]** Anstieg ab 3 % über 500 m, steil ab 6 %, Abfahrt ab −3 %. Die Dauer gibt man an; CarbStock verteilt sie nach
+Steigung auf die Strecke. Gibt es keine Route, entfallen Schritt 3 und 4, und alles läuft nach Zeit.
+
+## 6. iPhone
+
+- **Einrichtung:** Der Bildschirm „Willkommen“ fragt zusätzlich nach Vorlieben und Schluckgröße. Wer schon eingerichtet ist,
+  wird beim ersten Essensplan gefragt. Hilfe zur Schluckgröße: zehn Schlucke trinken, Rest ablesen, durch zehn teilen.
+- **Plan:** Höhenprofil mit den Produkten, darunter die Liste. Verschieben, austauschen, löschen, ergänzen, „Neu vorschlagen“.
+- **Flaschen:** je Flasche Größe und Zutaten, dazu die Summe an Carbs und Natrium und was zum Ziel fehlt.
+- **Packliste:** baut auf der vorhandenen auf. Neu ist, dass sie Posten, Zutaten der Flaschen und
+  Reserve aus dem Plan übernimmt.
+- **Nach der Fahrt:** „Rest zurücklegen“ ist mit dem Protokoll vorausgefüllt. Gebucht wird erst nach Bestätigung und je Fahrt nur
+  einmal, auch wenn das Protokoll zweimal ankommt.
+
+## 7. Karoo
+
+- **Feld während der Fahrt:** nächster Posten, Carbs und Natrium gegen Soll, „Schluck“ und „Gegessen“.
+- **Posten ist dran:** Das Feld wird groß und gelb. Auf jeder anderen Seite meldet sich der Karoo mit einem Hinweis.
+- **Tauschen, Füllstand, Reserve, zusätzlich essen:** eigene Seite der App, geöffnet durch Tippen auf das Produkt oder die Flasche.
+- **Getauscht** kommt das ersetzte Produkt in die Reserve. Tauschen zwei Posten den Platz, bleibt die Gesamtmenge gleich.
+- **Zurücknehmen [Vorschlag]:** Jede Bestätigung lässt sich auf dieser Seite zurücknehmen, weil man sich beim Fahren vertippt.
+- **Zusatztasten [Vorschlag]:** „Gegessen“ und „Schluck“ als Aktionen für Tasten am Lenker.
+- **Karte:** Der Karoo rechnet die Punkte aus Kilometer und seiner eigenen Route. Ohne Route gibt es keine Punkte.
+- **Passt die geladene Route nicht zum Plan** (andere Länge, umgekehrte Richtung), läuft der Plan nach Zeit, und der Karoo sagt es.
+- **Neustart unterwegs:** Das Protokoll wird nach jedem Eintrag gespeichert, der Plan läuft danach weiter.
+- **Text zum Einfügen,** zum Beispiel: „Gegessen und getrunken: 310 von 320 g Carbs, 78 g je Stunde, 1.900 mg Natrium“. Er muss
+  bereitliegen, bevor der Bildschirm nach dem Beenden erscheint. Sicherer ist es, ihn schon beim Pausieren zu erneuern.
+
+**Die gezeichneten Entwürfe** sind eine Vorlage. Zu ändern: Schluckmengen (dort 10 g je Schluck), Tauschen, Füllstand, Reserve,
+Wasserhinweis und die Zeichen für Koffein und „ohne Elektrolyte“.
+
+## 8. Übertragung
+
+- Vorlage ist die Übertragung der EKG-Apps des Maintainers: Der Karoo ist der Server, das iPhone verbindet sich. TLS 1.3, das
+  Zertifikat kommt aus dem QR-Code, danach verbindet sich nur das gekoppelte iPhone. Offen ist der Zugang nur, solange die
+  Karoo-App im Vordergrund ist.
+- Neu gegenüber der Vorlage: Das iPhone **schreibt** auch. Nötig sind Plan senden, Protokolle holen, Empfang bestätigen und
+  Kopplung lösen. Der Karoo prüft Größe, Format und Version, bevor er einen Plan übernimmt.
+- Eine laufende Fahrt behält ihren Plan. Ein neuer Plan gilt ab der nächsten Fahrt.
+- Das iPhone braucht den Hinweistext für das lokale Netzwerk.
+
+## 9. Datenschutz und Regeln
+
+Leistung, Puls, Gewicht, FTP und Verbrauch bleiben auf dem Karoo und stehen nicht im Protokoll. Das iPhone bekommt nur, was wann
+gegessen und getrunken wurde. Auch der Text für die Beschreibung enthält keinen Verbrauch.
+
+Freigegeben am 28.12.2026. Text für `CLAUDE.md`, zu übernehmen mit der ersten Stufe, die ihn braucht:
+
+> - **Netzwerk-Ausnahme (Maintainer-Entscheidung 28.12.2026): Wetter über Apple WeatherKit.** Nur auf Knopfdruck beim Planen;
+>   gesendet werden ein auf etwa 10 km gerundeter Ort der Route und die Uhrzeit. Das Ergebnis ist ein Vorschlag zum Ändern.
+> - **Netzwerk-Ausnahme (Maintainer-Entscheidung 28.12.2026): Karoo im lokalen Netz.** Verschlüsselte Verbindung nur zum
+>   gekoppelten Karoo im eigenen WLAN oder Hotspot, nichts davon ins Internet.
+> - **Ausnahme Standort (Maintainer-Entscheidung 28.12.2026): importierte Routen.** Eine Route darf gespeichert, gesichert und in
+>   iCloud abgelegt werden. Keine Aufzeichnung des Standorts durch die App.
+
+WeatherKit verlangt in der App die Marke „Weather“ und den Link zu den Datenquellen. Datenschutzerklärung und App-Store-Label
+ergänzt die Stufe, die es einbaut; frei gibt sie der Maintainer.
+
+## 10. Reihenfolge zum Bauen
+
+Jede Stufe ist für sich prüfbar. Stufe 0 bis 5 zusammen ergeben die **erste Version**.
+
+| Stufe | Inhalt | Fertig, wenn |
+|---|---|---|
+| **0 Proben am Karoo** | Die Punkte aus Abschnitt 11 mit einer kleinen Test-App. Installation nur nach Freigabe des Maintainers. | Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version |
+| **1 Produkte** | Natrium, Bicarb, 0 g Carbs, Nahrungsergänzung, Zeichen, Katalog, Sicherung | Kapsel und elektrolytfreies Gel lassen sich anlegen, Schema steht in Development |
+| **2 Rechenkern** | Plan, Flaschen, Vorschlag, Soll und Ist, Verspätung, Planformat | K-1 bis K-12 und K-14 grün in `CarbStockCore` |
+| **3 Planen am iPhone** | Einrichtung, Routen-Import, Plan, Flaschen-Rechner, Reserve, Packliste, Hitzestufe von Hand | Beispielfahrt planen und packen, UI-Tests hell und dunkel |
+| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, alle Zustände im Emulator |
+| **5 Verbindung** | Koppeln, Plan senden, Protokoll holen, Rest zurücklegen | ganze Fahrt vom Planen bis zum Zurücklegen auf echten Geräten |
+| **6 Mehr am Karoo** | Punkte auf der Karte, Verbrauch, Nachprüfen der Temperatur | K-13 grün, Quelle für die Kurve im Dokument |
+| **7 Mehr am iPhone** | WeatherKit, Pläne wiederverwenden, Rückblick, Health-Zuordnung, Bild | je Funktion ein UI-Test |
+
+- **Stufe 1 zuerst und zügig:** Die Felder vom 27.12. sind laut `STATUS.md` noch nicht in Production. Kommen `sodiumPerPortionMg`
+  und `hasBicarbonate` vorher nach Development, reicht dem Maintainer **eine** Veröffentlichung.
+- Stufe 0, 1 und 2 hängen nicht voneinander ab. Stufe 4 braucht nur das Planformat aus Stufe 2.
+- Der Karoo-Teil liegt **[Vorschlag]** als Ordner `karoo/` in diesem Repo, damit Testfälle und Format nicht auseinanderlaufen.
+
+**Spätere Versionen:** Drinks selbst mischen (Haushaltszucker, Maltodextrin, Salz in Gramm), Läufer, vielleicht eine Uhr-App statt
+Karoo (sie darf nicht verlangen, dass die Uhr dafür ein zweites Training aufzeichnet), Schluckgröße aus Füllständen lernen,
+Pläne über iCloud abgleichen, Strava-Beschreibung über einen eigenen Zugang (Wahl in `TRAININGSQUELLEN.md` 6.1).
+
+## 11. Belegt und ungeprüft
+
+Belegt heißt: im Quelltext oder in den Issues von [karoo-ext](https://github.com/hammerheadnav/karoo-ext) 1.1.10 (Vorabversion
+vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.**
+
+| Thema | Belegt | In Stufe 0 klären |
+|---|---|---|
+| Tippen im Feld | Die EKG-App des Maintainers nutzt Tasten im Feld und öffnet daraus eine eigene Seite. | Bleibt das lange Drücken des Karoo nutzbar? |
+| Hinweis | `InRideAlert` hat keinen Knopf. | Erscheint er auf jeder Seite, auch auf der Karte? |
+| Karte | `ShowSymbols` zeichnet Punkte, gleiche ID aktualisiert. Ein Punkt kann einen Knopf haben (`actionLabel`, `actionIntent`, neu in 1.1.10). Beim Näherkommen meldet sich der Karoo nicht (Issue 77). | Welche Karoo-Version zeigt den Knopf? Verschwinden Punkte mit `HideSymbols` (Issue 53, Behebung für 1.542.2080 angekündigt)? |
+| Beschreibung | Die Bibliothek kann sie nicht schreiben. Laut Maintainer gibt man sie nach dem Beenden der Fahrt am Karoo ein, und sie kommt in Strava an. | Geht Einfügen aus der Zwischenablage? Welcher `RideState` gilt auf diesem Bildschirm? |
+| Kalorien | Als „Calories from Power“ beschrieben. | Liefert der Karoo ohne Leistungsmesser etwas? |
+| Route | Verlauf, Höhe, Anstiege und Richtung sind lesbar, dazu ein Weg zurück zur Route. | Wie erkennt man „Route verlassen“, wenn der Karoo keinen Rückweg berechnet? |
+| Hotspot | – | Findet der Karoo den iPhone-Hotspot, und erreichen sich beide Geräte dort? |
+| WeatherKit | Laut Apple 500.000 Abrufe im Monat enthalten, stündliche Vorhersage für 10 Tage. | Reicht ein Ort aus der Route ohne Standortfreigabe (am iPhone prüfen)? |
