@@ -110,3 +110,6 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-28: Gesprochene Farbe und Beispieldaten
 - VoiceOver bekommt bei „Automatisch“ die angezeigte Farbe dazu („Automatisch, Orange“). Grund: Das Farbfeld ist für VoiceOver unsichtbar, die Karte verlangt beide Farben.
 - Beispieldaten und UI-Tests nutzen erfundene Namen. Grund: öffentliches Repo, keine Herstellernamen in Beispieldaten.
+
+## 2026-12-28: Nach „Vorschlag übernehmen“ rollt das Formular zur Rückmeldung
+- Das Produktformular rollt nach dem Übernehmen an den Barcode-Abschnitt. Grund: Mit der Geschmackszeile stand die Rückmeldung außerhalb des Bildschirms (`CatalogUITests.testCatalogHit*`, Lauf 52280944810 dunkel).
