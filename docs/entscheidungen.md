@@ -110,3 +110,18 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-28: Gesprochene Farbe und Beispieldaten
 - VoiceOver bekommt bei „Automatisch“ die angezeigte Farbe dazu („Automatisch, Orange“). Grund: Das Farbfeld ist für VoiceOver unsichtbar, die Karte verlangt beide Farben.
 - Beispieldaten und UI-Tests nutzen erfundene Namen. Grund: öffentliches Repo, keine Herstellernamen in Beispieldaten.
+
+## 2026-12-28: Testlauf in Stufen, auf fünf Macs verteilt
+- Entscheidung: `scripts/test_level.py` wählt aus den geänderten Dateien Doku, klein oder voll. Klein prüft nur den Bereich in einem Aussehen; voll prüft alles, verteilt auf fünf Macs, mit Bildern in Hell und Dunkel in **einem** Durchgang. Was nicht ausdrücklich als klein eingetragen ist, läuft voll.
+- Grund: Der volle Lauf dauerte 125 Minuten für jede noch so kleine Änderung (Lino: „Das ist zu lang“). Die Bildertests liefen doppelt, einmal je Aussehen.
+- Verworfen: Tests streichen oder nur nachts laufen lassen. `test_level.py ran` macht den Lauf rot, wenn ein ausgewählter Test nicht gelaufen ist.
+
+## 2026-12-28: UI-Tests warten auf Elemente und halten Antworten an
+- Entscheidung: Die Tests nutzen ein eigenes `waitForExistence`, das sofort nachsieht (Apples Fassung wartet erst eine Sekunde). Antworten der Nachschlage-Dienste werden im Test angehalten und ausdrücklich freigegeben (`TestHold`) statt mit fester Verzögerung. Daten, um die es im Test nicht geht, stehen beim Start schon da.
+- Grund: Zeitabhängige Tests waren langsam und fielen auf langsamen Macs um (Nachschlagen abbrechen, Barcode, Sicherung).
+- Übergänge laufen im Test fünfmal so schnell, sie sind nicht abgeschaltet: Die Tests prüfen weiter den echten Weg.
+- Der Code dafür (`App/Persistence/TestSupport.swift`) ist nur in Debug-Builds enthalten.
+
+## 2026-12-29: Hell und Dunkel schaltet die App im Test selbst um
+- Entscheidung: `-CarbStockLook light|dark` beim Start und eine Darwin-Mitteilung im laufenden Test setzen das Aussehen des Fensters. `LookUITests` misst die Helligkeit des Bildschirms.
+- Grund: `XCUIDevice.shared.appearance` hat mit Xcode 27.3 keine Wirkung. Alle 136 „dunklen“ Prüfbilder waren in Wahrheit hell, auch bei GitHub, und die Dunkel-Tests prüften Hell. Niemand hatte es gemerkt, weil nichts danach sah.

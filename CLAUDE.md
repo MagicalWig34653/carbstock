@@ -16,8 +16,9 @@ Bundle-ID `de.linolaske.carbstock`, iCloud-Container `iCloud.de.linolaske.carbst
 - `project.yml` – XcodeGen. Das `.xcodeproj` ist nicht eingecheckt: `xcodegen generate`.
 
 ## Bauen und testen
-- `scripts/test.sh` (beides), `scripts/test.sh core`, `scripts/test.sh app`.
-- Simulator: „CarbStock iPhone“ (iOS 27.0, selbst anlegen) oder `CARBSTOCK_DEST` setzen.
+- `scripts/test.sh changed` (nur das Betroffene, der Normalfall), `scripts/test.sh` (alles), `scripts/test.sh core`, `scripts/test.sh app`. Stufen und Zeiten: `docs/TESTLAUF.md`.
+- `scripts/app-tests.sh` legt für jeden Lauf einen eigenen Simulator an und löscht ihn danach.
+- Neue UI-Tests: Start mit `XCUIApplication.testArguments(dark:)`, Daten beim Start laden statt eintippen (`SampleData`), auf Elemente warten statt Pausen, Hell/Dunkel nie über `XCUIDevice.appearance` (wirkungslos). Neue Ansichten in `SMALL` von `scripts/test_level.py` eintragen, sonst läuft alles.
 - Lange Builds optional über einen Wrapper (`CARBSTOCK_WRAPPER`, siehe `scripts/test.sh`). DerivedData liegt in `build/` (gitignored).
 - Unsignierte Builds brauchen `CARBSTOCK_CLOUDKIT=NO`, sonst stürzt CloudKit beim Start ab (fehlende Berechtigung).
 

@@ -28,17 +28,6 @@ final class BackupRestoreUITests: XCTestCase {
         }
     }
 
-    private func type(_ app: XCUIApplication, in field: XCUIElement, _ value: String) {
-        scroll(app, to: field)
-        field.tap()
-        field.typeText(value)
-    }
-
-    private func closeKeyboard(_ app: XCUIApplication) {
-        let done = app.buttons["keyboardDone"]
-        if done.waitForExistence(timeout: 3) { done.tap() }
-    }
-
     private func stock(_ app: XCUIApplication) -> [String] {
         app.tabBars.buttons["Bestand"].tap()
         XCTAssertTrue(app.staticTexts["Kurbel Gel 25"].waitForExistence(timeout: 5), "Bestand zeigt die Produkte nicht")

@@ -2,6 +2,7 @@
 import contextlib
 import io
 import unittest
+from pathlib import Path
 
 import linux_check as lc
 import test_level as tl
@@ -91,6 +92,13 @@ class RanTest(unittest.TestCase):
         self.assertEqual(self.ran(""), [f"{name}: did not run", "unit tests: no passed run"])
         self.assertEqual(self.ran(self.log("failed")), [f"{name}: failed"])
         self.assertIn("CareRoundUITests/testOverbookingLight: did not run", self.ran(self.log("passed"), ["-only-testing:CarbStockUITests"]))
+
+
+class WritingTest(unittest.TestCase):
+    def test_no_ui_test_uses_the_look_switch_without_effect(self):
+        """XCUIDevice.appearance does nothing with Xcode 27.3: every dark test and picture was light."""
+        for file in Path(tl.ROOT, "AppUITests").glob("*.swift"):
+            self.assertNotRegex(file.read_text(), r"(XCUIDevice\.shared|device)\.appearance", file.name)
 
 
 class VerdictTest(unittest.TestCase):
