@@ -56,7 +56,10 @@ final class InventoryService {
         return ProductSummary(
             id: product.id, name: product.name, brand: product.brand, flavor: product.flavor,
             hasCaffeine: product.hasCaffeine, hasLactate: product.hasLactate, category: product.category,
-            baseUnit: product.baseUnit, isArchived: product.isArchived, stock: total,
+            baseUnit: product.baseUnit, sodiumPerPortionMg: product.sodiumPerPortionMg,
+            hasBicarbonate: product.hasBicarbonate, isCarbFree: product.carbsPerPortionG == 0,
+            sodiumTotalMg: Double(total) * (product.sodiumPerPortionMg ?? 0) / product.info.portionAmount,
+            isArchived: product.isArchived, stock: total,
             carbsTotalG: Double(total) * product.info.carbsPerBaseUnit,
             earliestExpiry: expiries.compactMap { $0 }.min(), batchesWithStock: expiries)
     }
@@ -72,10 +75,12 @@ final class InventoryService {
         let product = Product(name: draft.name.trimmingCharacters(in: .whitespaces),
                               brand: brand.isEmpty ? nil : brand, flavor: Flavor.normalised(draft.flavor), category: draft.category,
                               baseUnit: draft.baseUnit, portionAmount: draft.effectivePortion,
-                              carbsPerPortionG: draft.carbsPerPortionG, glucoseFructoseRatio: draft.glucoseFructoseRatio,
+                              carbsPerPortionG: draft.carbsPerPortionG ?? 0, glucoseFructoseRatio: draft.glucoseFructoseRatio,
                               hasCaffeine: draft.category == .gel && draft.hasCaffeine,
                               hasLactate: draft.category == .gel && draft.hasLactate,
                               barcode: try Self.normalisedBarcode(draft.barcode))
+        product.sodiumPerPortionMg = draft.sodiumPerPortionMg
+        product.hasBicarbonate = draft.hasBicarbonate
         product.packColor = draft.packColor.storage(flavor: product.flavor, current: nil)
         product.flavorColor = draft.flavorColor.storage(flavor: product.flavor, current: nil)
         context.insert(product)
@@ -125,7 +130,9 @@ final class InventoryService {
         product.categoryRaw = draft.category.rawValue
         product.baseUnitRaw = draft.baseUnit.rawValue
         product.portionAmount = draft.effectivePortion
-        product.carbsPerPortionG = draft.carbsPerPortionG
+        product.carbsPerPortionG = draft.carbsPerPortionG ?? 0
+        product.sodiumPerPortionMg = draft.sodiumPerPortionMg
+        product.hasBicarbonate = draft.hasBicarbonate
         product.glucoseFructoseRatio = draft.glucoseFructoseRatio
         product.hasCaffeine = draft.category == .gel && draft.hasCaffeine
         product.hasLactate = draft.category == .gel && draft.hasLactate

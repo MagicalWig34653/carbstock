@@ -88,3 +88,11 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 - Entscheidung: `App/Resources/AppIcon.icon` ist das gefüllte Gel (schwarze Packung, gelbe Enden, weißer Tropfen) auf Orange, flach, mit dunkler und getönter Variante; löst die Schublade ab.
 - Grund: Linos Wahl („A“, 27.12.).
+
+## 2026-12-28: Natrium, Bicarb und Produkte ohne Kohlenhydrate
+- Aufgesetzt auf `brain/gel-colour-flavour-ce63d0b6` (PR 14 war noch offen), wie im Auftrag vorgesehen.
+- 0 g Kohlenhydrate gehen nur mit Natrium über 0 mg; sonst bliebe ein Produkt ohne jeden Inhalt möglich (Tippfehler). Leer heißt „unbekannt“, 0 mg heißt „ohne Elektrolyte“.
+- Zeichen an der Packung: Blitz (Koffein), durchgestrichener Salzstreuer (ohne Elektrolyte), Salzstreuer (Elektrolyte ohne Kohlenhydrate), Blasen (Bicarb). Die letzten zwei gehen über Linos zwei Zeichen hinaus, weil er Kapsel und Bicarb „mit Zeichen“ sehen soll. Jederzeit änderbar.
+- Die Kategorie geht noch nicht in den Katalog (Sortiments-Karte). Bei einem Treffer mit 0 g setzt die App „Nahrungsergänzung“.
+- Der Kauf-Entscheider urteilt bei 0 g nicht („nicht bewertbar“), weil sich der Bedarf nur an Kohlenhydraten misst.
+- `hasBicarbonate` wird nur gesendet, wenn es wahr ist; so bleiben frühere Beiträge unverändert.

@@ -79,7 +79,18 @@ Die App nutzt davon jetzt die Farben am Produkt und `flavor` im Katalog; der Res
 Kategorien (Recovery, Nahrungsergänzung) brauchen kein weiteres Feld: die Kategorie ist Text. Ältere App-Versionen lesen
 unbekannte Felder nicht und laufen weiter; ein Beitrag ohne Geschmack bleibt gültig.
 
-### Veröffentlichen nach Production (nur Lino, einmal)
+## Nachtrag 28.12.2026: Natrium und Bicarb (Development)
+Additiv, noch vor der Veröffentlichung nach Production. Vollständiger Export: `cloudkit/development-stand-2026-12-28.ckdb`.
+
+| Satztyp | Neue Felder |
+|---|---|
+| `CD_Product` (privat) | `CD_sodiumPerPortionMg` (leer = unbekannt, 0 = ohne Elektrolyte), `CD_hasBicarbonate` |
+| `CatalogSubmission`, `CatalogEntry` | `sodiumPerPortionMg`, `hasBicarbonate` (nur gesetzt, wenn bekannt bzw. wahr) |
+
+Ein Eintrag mit 0 g Kohlenhydraten ist nur mit Natrium über 0 mg gültig. Die Kategorie sendet die App noch nicht
+(Sortiments-Karte); bei 0 g schlägt sie beim Übernehmen „Nahrungsergänzung“ vor.
+
+### Veröffentlichen nach Production (nur Lino, einmal, mit allen Feldern vom 27.12. und 28.12.)
 1. [CloudKit Console](https://icloud.developer.apple.com) öffnen → CloudKit Database → Container `iCloud.de.linolaske.carbstock`.
 2. Oben auf **Development** stehen, links **Deploy Schema Changes…** wählen.
 3. Die Liste prüfen: nur neue Felder, nichts gelöscht. `CatalogSubmission`, `CatalogEntry` und die Rolle `Admin` stehen schon

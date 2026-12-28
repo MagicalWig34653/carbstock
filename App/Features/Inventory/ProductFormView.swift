@@ -20,6 +20,8 @@ struct ProductFormView: View {
     @State private var baseUnit: BaseUnit = .piece
     @State private var portion: Double?
     @State private var carbs: Double?
+    @State private var sodium: Double?
+    @State private var hasBicarbonate = false
     @State private var ratio: Double?
     @State private var batch = BatchInput()
     @State private var saveError: String?
@@ -53,6 +55,8 @@ struct ProductFormView: View {
         _baseUnit = State(initialValue: d.baseUnit)
         _portion = State(initialValue: d.baseUnit == .gram ? d.portionAmount : nil)
         _carbs = State(initialValue: d.carbsPerPortionG)
+        _sodium = State(initialValue: d.sodiumPerPortionMg)
+        _hasBicarbonate = State(initialValue: d.hasBicarbonate)
         _ratio = State(initialValue: d.glucoseFructoseRatio)
         _barcode = State(initialValue: d.barcode)
         unknownBarcode = false
@@ -65,7 +69,9 @@ struct ProductFormView: View {
         var d = ProductDraft()
         d.name = name; d.brand = brand; d.flavor = flavor; d.hasCaffeine = hasCaffeine; d.hasLactate = hasLactate; d.category = category; d.baseUnit = baseUnit
         d.portionAmount = portion ?? 0
-        d.carbsPerPortionG = carbs ?? 0
+        d.carbsPerPortionG = carbs
+        d.sodiumPerPortionMg = sodium
+        d.hasBicarbonate = hasBicarbonate
         d.glucoseFructoseRatio = ratio
         d.quantity = batch.quantity ?? 0
         d.totalPriceCents = batch.priceCents
@@ -142,6 +148,7 @@ struct ProductFormView: View {
                     NumberField(carbsLabel, prompt: "z. B. 25", value: $carbs)
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
+                SodiumFields(sodium: $sodium, hasBicarbonate: $hasBicarbonate, unit: baseUnit)
                 LabeledContent("Fruktose je 1 Glukose") {
                     NumberField("Fruktose je 1 Glukose", prompt: "optional, z. B. 0,8", value: $ratio)
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
@@ -186,6 +193,9 @@ struct ProductFormView: View {
         if let value = fill.flavor { flavor = value }
         if let value = fill.portion { portion = value }
         if let value = fill.carbs { carbs = value }
+        if let value = fill.sodium { sodium = value }
+        if let value = fill.bicarbonate { hasBicarbonate = value }
+        if let value = fill.category { category = value }
     }
 
     private func save() {
@@ -204,5 +214,23 @@ struct ProductFormView: View {
         } catch {
             saveError = "Das Produkt konnte nicht gesichert werden."
         }
+    }
+}
+
+/// Sodium and bicarbonate, in the product form and for a new product at the purchase.
+struct SodiumFields: View {
+    @Binding var sodium: Double?
+    @Binding var hasBicarbonate: Bool
+    let unit: BaseUnit
+
+    var body: some View {
+        let label = unit == .gram ? "Natrium je Portion (mg)" : "Natrium je Stück (mg)"
+        LabeledContent(label) {
+            NumberField(label, prompt: "leer = unbekannt", value: $sodium)
+                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+        }
+        Toggle("Natriumbikarbonat (Bicarb)", isOn: $hasBicarbonate)
+        Text("0 mg heißt: ohne Elektrolyte. Kapseln ohne Kohlenhydrate bekommen bei Carbs eine 0.")
+            .font(.foil(.footnote)).foregroundStyle(Color.muted)
     }
 }

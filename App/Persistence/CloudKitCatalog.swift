@@ -77,6 +77,8 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
             for (key, value) in CatalogRecord.fields(for: submission) { record[key] = value as? CKRecordValue }
             if submission.brand == nil { record["brand"] = nil }
             if submission.flavor == nil { record["flavor"] = nil }
+            if submission.sodiumPerPortionMg == nil { record["sodiumPerPortionMg"] = nil }
+            if !submission.hasBicarbonate { record["hasBicarbonate"] = nil }
             _ = try await database.save(record)
         } catch {
             throw CatalogError.unavailable
@@ -101,10 +103,9 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
         for key in record.allKeys() {
             switch record[key] {
             case let v as String: out[key] = v
-            case let v as Double: out[key] = v
-            case let v as Int: out[key] = v
-            case let v as NSNumber: out[key] = v.intValue
             case let v as Date: out[key] = v
+            // Every number arrives as `NSNumber`, which also casts to `Double`: keep whole numbers whole.
+            case let v as NSNumber: out[key] = CFNumberIsFloatType(v) ? v.doubleValue as any Sendable : v.intValue
             default: break
             }
         }
@@ -126,7 +127,7 @@ enum CatalogAccess {
 
 #if DEBUG
 /// Nachgestellte Katalog-Datenbank für UI-Tests, nie CloudKit.
-/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack]` mit Einheit
+/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb]]]` mit Einheit
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
 /// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
 /// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
@@ -166,13 +167,16 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         try await Task.sleep(for: .milliseconds(delayMs))
         if entry == "down" { throw CatalogError.unavailable }
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 6 || parts.count == 7 else { return nil }
-        return CatalogRecord.entry(from: [
-            "flavor": parts.count == 7 ? parts[6] : "",
+        guard (6...9).contains(parts.count) else { return nil }
+        var fields: [String: any Sendable] = [:]
+        if parts.count > 7, let sodium = Double(parts[7]) { fields["sodiumPerPortionMg"] = sodium }
+        if parts.count > 8, parts[8] == "bicarb" { fields["hasBicarbonate"] = 1 }
+        return CatalogRecord.entry(from: fields.merging([
+            "flavor": parts.count > 6 ? parts[6] : "",
             "barcode": code.digits, "name": parts[0], "brand": parts[1], "baseUnit": parts[2],
             "portionAmount": Double(parts[3]) ?? 0, "carbsPerPortionG": Double(parts[4]) ?? 0,
             "confirmations": Int(parts[5]) ?? 0,
-        ])
+        ]) { first, _ in first })
     }
 
     func account() async -> CatalogAccount {
@@ -210,12 +214,14 @@ struct CatalogContribution: Equatable, Sendable {
         values.split(separator: "|", omittingEmptySubsequences: false).first.flatMap { try? Barcode(String($0)) }
     }
 
-    /// Nur was ein Beitrag enthält (Barcode, Name, Marke, Einheit, Portion, Kohlenhydrate, Geschmack); nil, wenn nichts
-    /// gesendet würde. Ohne Geschmack steht kein Feld dafür, damit früher gemerkte Beiträge weiter passen.
+    /// Only what a contribution contains (barcode, name, brand, unit, portion, carbs, flavour, sodium, bicarbonate); nil if
+    /// nothing would be sent. Missing flavour, sodium and bicarbonate add no part, so older remembered contributions still match.
     static func values(of product: ProductInfo) -> String? {
         guard let s = CatalogSubmission(product: product, contributor: "", submittedAt: .distantPast) else { return nil }
-        let flavor = s.flavor.map { [$0] } ?? []
-        return ([s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"] + flavor)
+        var optional = s.flavor.map { [$0] } ?? []
+        if let sodium = s.sodiumPerPortionMg { optional.append("sodium=\(sodium)") }
+        if s.hasBicarbonate { optional.append("bicarbonate") }
+        return ([s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"] + optional)
             .joined(separator: "|")
     }
 }
@@ -378,7 +384,7 @@ final class CatalogContributionModel {
             case .barcode: "Barcode"
             case .name: "Name"
             case .portion: "Portionsgröße"
-            case .carbs: "Kohlenhydrate"
+            case .carbs: "Kohlenhydrate (bei 0 g mit Natrium)"
             }
         }
         return "Zum Beitragen fehlt noch: \(names.formatted(.list(type: .and).locale(Locale(identifier: "de_DE")))). Ergänze es oben, dann geht es."
@@ -393,6 +399,10 @@ final class CatalogContributionModel {
         if let flavor = s.flavor { lines.append("Geschmack „\(flavor)“") }
         lines.append(s.baseUnit == .piece ? "\(g(s.carbsPerPortionG)) Kohlenhydrate je Stück"
                                           : "\(g(s.carbsPerPortionG)) Kohlenhydrate je Portion von \(g(s.portionAmount))")
+        if let sodium = s.sodiumPerPortionMg {
+            lines.append("\(ProductBarcodeSection.milligrams(sodium)) Natrium je \(s.baseUnit == .piece ? "Stück" : "Portion")")
+        }
+        if s.hasBicarbonate { lines.append("Natriumbikarbonat (Bicarb)") }
         return lines.joined(separator: "\n")
     }
 }

@@ -87,6 +87,7 @@ struct OfferDeciderView: View {
             }
             if let selected {
                 LabeledContent("Carbs", value: "\(selected.carbsPerPortionG.formatted()) g je \(selected.baseUnit == .gram ? "Portion" : "Stück")")
+                if let sodium = selected.sodiumPerPortionMg { LabeledContent("Natrium", value: Fmt.milligrams(sodium)) }
             } else {
                 NewProductFields(draft: $input.draft.newProduct)
             }

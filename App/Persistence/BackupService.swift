@@ -106,6 +106,8 @@ final class BackupService {
             model.flavorColor = p.flavorColor
             model.proteinPerPortionG = p.proteinPerPortionG
             model.caffeinePerPortionMg = p.caffeinePerPortionMg
+            model.sodiumPerPortionMg = p.sodiumPerPortionMg
+            model.hasBicarbonate = p.hasBicarbonate
             model.isArchived = p.isArchived
             if let t = doc.recordTimes[p.id] {
                 model.createdAt = t.createdAt

@@ -153,7 +153,7 @@ import Testing
     }
 
     @Test func invalidOfferThrowsWithProblems() throws {
-        #expect(throws: PurchaseService.Failure.invalidOffer([.nameMissing, .carbsNotPositive, .quantityNotPositive])) {
+        #expect(throws: PurchaseService.Failure.invalidOffer([.nameMissing, .carbsUnusable, .quantityNotPositive])) {
             try service.assess(OfferDraft())
         }
         var d = OfferDraft(); d.existingProductID = UUID(); d.quantity = 1
@@ -239,7 +239,7 @@ import Testing
         var e = ShoppingEntryDraft(); e.freeText = "Riegel"; e.quantity = 12
         let item = try service.addManually(e)
         var draft = BoughtDraft(item: item)
-        #expect(throws: PurchaseService.Failure.invalidBought([.newProduct(.carbsNotPositive)])) { try service.markBought(item, with: draft) }
+        #expect(throws: PurchaseService.Failure.invalidBought([.newProduct(.carbsUnusable)])) { try service.markBought(item, with: draft) }
         #expect(item.state == .open && count(Batch.self) == 0) // nichts gebucht, Eintrag bleibt offen
         draft.newProduct.carbsPerPortionG = 30; draft.newProduct.category = .bar
         let batch = try service.markBought(item, with: draft)

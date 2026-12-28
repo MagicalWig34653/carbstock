@@ -110,6 +110,7 @@ final class PurchaseService {
             hasCaffeine: info.hasCaffeine, hasLactate: info.hasLactate,
             categoryRaw: info.category.rawValue, baseUnitRaw: info.baseUnit.rawValue,
             portionAmount: info.portionAmount, carbsPerPortionG: info.carbsPerPortionG,
+            sodiumPerPortionMg: info.sodiumPerPortionMg, hasBicarbonate: info.hasBicarbonate,
             glucoseFructoseRatio: info.glucoseFructoseRatio, quantity: quantity,
             totalPriceCents: price?.totalCents, shippingCents: price?.shippingCents, discountCents: price?.discountCents,
             expiryDay: draft.expiry?.isoString, horizonDays: draft.horizonDays, bargainRule: draft.bargainRule)

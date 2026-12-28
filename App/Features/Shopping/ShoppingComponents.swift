@@ -61,9 +61,10 @@ struct NewProductFields: View {
         }
         let carbsLabel = draft.baseUnit == .gram ? "Carbs je Portion (g)" : "Carbs je Stück (g)"
         LabeledContent(carbsLabel) {
-            NumberField(carbsLabel, prompt: "z. B. 25", value: positive($draft.carbsPerPortionG))
+            NumberField(carbsLabel, prompt: "z. B. 25", value: $draft.carbsPerPortionG)
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
         }
+        SodiumFields(sodium: $draft.sodiumPerPortionMg, hasBicarbonate: $draft.hasBicarbonate, unit: draft.baseUnit)
         LabeledContent("Fruktose je 1 Glukose") {
             NumberField("Fruktose je 1 Glukose", prompt: "optional, z. B. 0,8", value: $draft.glucoseFructoseRatio)
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)

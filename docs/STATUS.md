@@ -1,6 +1,8 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 27.12.2026
+**Stand:** 28.12.2026
+
+**Natrium, Bicarb, 0 g Kohlenhydrate (28.12.):** Produkte ohne Kohlenhydrate (nur mit Natrium), Bicarb-Schalter, Zeichen an der Packung, beides im Katalog, in der Sicherung und im Schema **Development**. Die Veröffentlichung nach Production macht Lino **einmal** mit allen Feldern vom 27. und 28.12. (`docs/KATALOG-SCHEMA.md`). Offen (Sortiments-Karte): Kategorie im Katalog, Recovery-Produkte, Natrium aus Open Food Facts.
 
 **Packungen und Farben (27.12., auf `main`; voller CI-Lauf 52148737189 grün):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog. Neue Schema-Felder sind nur in Development; **Lino veröffentlicht einmal nach Production** (`docs/KATALOG-SCHEMA.md`, Nachtrag 27.12.). Vorher kein TestFlight-Build mit diesem Stand.
 
