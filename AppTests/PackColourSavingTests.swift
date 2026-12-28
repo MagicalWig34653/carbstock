@@ -81,4 +81,12 @@ import Testing
         ]))
         #expect(SuggestionFill(entry.suggestion, baseUnit: .piece).flavor == "Kirsche")
     }
+
+    @Test func voiceOverNamesTheColourShownWhenTheChoiceNamesNone() {
+        let orange = PackHue.orange.hex
+        #expect(PackColorSection.spokenValue(of: .automatic, flavor: nil, shownHex: orange) == "Automatisch, Orange")
+        #expect(PackColorSection.spokenValue(of: .suggested, flavor: nil, shownHex: orange) == "Automatisch, Orange")
+        #expect(PackColorSection.spokenValue(of: .automatic, flavor: nil, shownHex: 0x123456) == "Automatisch, Eigene Farbe")
+        #expect(PackColorSection.spokenValue(of: .picked(.hue(.orange)), flavor: nil, shownHex: orange) == "Orange")
+    }
 }

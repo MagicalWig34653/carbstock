@@ -88,3 +88,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 - Entscheidung: `App/Resources/AppIcon.icon` ist das gefüllte Gel (schwarze Packung, gelbe Enden, weißer Tropfen) auf Orange, flach, mit dunkler und getönter Variante; löst die Schublade ab.
 - Grund: Linos Wahl („A“, 27.12.).
+
+## 2026-12-28: Gesprochene Farbe und Beispieldaten
+- VoiceOver bekommt bei „Automatisch“ die angezeigte Farbe dazu („Automatisch, Orange“). Grund: Das Farbfeld ist für VoiceOver unsichtbar, die Karte verlangt beide Farben.
+- Beispieldaten und UI-Tests nutzen erfundene Namen. Grund: öffentliches Repo, keine Herstellernamen in Beispieldaten.

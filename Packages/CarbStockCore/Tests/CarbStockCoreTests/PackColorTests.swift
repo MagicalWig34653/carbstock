@@ -70,6 +70,11 @@ import Testing
         }
     }
 
+    @Test func aPaletteColourIsFoundByItsValueSoItCanBeSpoken() {
+        for hue in PackHue.allCases { #expect(PackHue.named(hex: hue.hex) == hue) }
+        #expect(PackHue.named(hex: 0x123456) == nil)
+    }
+
     @Test func storageRoundTrips() {
         for hue in PackHue.allCases { #expect(PackColor(storage: PackColor.hue(hue).storage) == .hue(hue)) }
         #expect(PackColor.custom(0x0a0b0c).storage == "#0a0b0c")
