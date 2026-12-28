@@ -1,0 +1,41 @@
+{
+  "formatVersion": 1,
+  "id": "6F9C2B1E-0C1A-4E7E-9E0B-2B8A4C1D5E10",
+  "revision": 3,
+  "title": "Sample ride",
+  "sport": "cycling",
+  "durationMinutes": 240,
+  "distanceMeters": 100000,
+  "builtWithRoute": false,
+  "carbsPerHourG": 80,
+  "sodiumPerHourMg": 800,
+  "sipMl": 30,
+  "drinkIntervalMinutes": 15,
+  "delayMode": "protectGap",
+  "minGapMinutes": 20,
+  "items": [
+    {
+      "id": "1A000000-0000-0000-0000-000000000001",
+      "kind": "eat",
+      "anchor": {"minute": 45},
+      "product": {"id": "2A000000-0000-0000-0000-000000000001", "name": "Salt capsule", "category": "supplement",
+                  "hasCaffeine": false, "hasBicarbonate": false, "carbsG": 0, "sodiumMg": 215},
+      "portions": 1,
+      "isPinned": false
+    },
+    {
+      "id": "1A000000-0000-0000-0000-000000000002",
+      "kind": "eat",
+      "anchor": {"minute": 95, "meters": 41000},
+      "product": {"id": "2A000000-0000-0000-0000-000000000002", "name": "Gel", "flavor": "Lemon", "packColor": "yellow",
+                  "category": "gel", "hasCaffeine": true, "hasBicarbonate": false, "carbsG": 40},
+      "portions": 1,
+      "isPinned": true,
+      "addedLater": "ignored"
+    }
+  ],
+  "bottles": [
+    {"id": "3A000000-0000-0000-0000-000000000001", "volumeMl": 750, "ingredients": [], "saltG": 1.5}
+  ],
+  "reserve": []
+}

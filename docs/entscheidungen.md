@@ -96,3 +96,9 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Die Kategorie geht noch nicht in den Katalog (Sortiments-Karte). Bei einem Treffer mit 0 g setzt die App „Nahrungsergänzung“.
 - Der Kauf-Entscheider urteilt bei 0 g nicht („nicht bewertbar“), weil sich der Bedarf nur an Kohlenhydraten misst.
 - `hasBicarbonate` wird nur gesendet, wenn es wahr ist; so bleiben frühere Beiträge unverändert.
+
+## 2026-12-28: Rechenkern für den Essensplan (Teil A)
+- Nur `CarbStockCore` (`FuelPlan.swift`, `FuelSuggestion.swift`), noch keine Oberfläche und nichts gespeichert. Testfälle aus `docs/konzept-karoo.md` als JSON in `Tests/CarbStockCoreTests/Fixtures`; K-15/K-16 (ohne Route) laufen mit.
+- Gelände und Pausen nimmt der Vorschlag als fertige Zeitfenster entgegen; wie sie aus der Route entstehen (Steigung, Dauer je Abschnitt), kommt mit dem Routen-Import.
+- Ein Posten wird nur vorgeschlagen, solange mindestens die Hälfte seiner Carbs noch fehlt.
+- Trinkmomente verteilen die Schlucke aller Flaschen mit Inhalt gleichmäßig, eine Flasche nach der anderen.
