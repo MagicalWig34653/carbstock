@@ -7,6 +7,8 @@ import Foundation
 public struct ProductSuggestion: Equatable, Sendable {
     public var name: String?
     public var brand: String?
+    /// Nur Katalog.
+    public var flavor: String?
     /// Packungsgröße, wie sie im Eintrag steht („75g“, „60 ml“).
     public var sizeText: String?
     /// Portionsgröße in g bzw. ml.
@@ -20,11 +22,12 @@ public struct ProductSuggestion: Equatable, Sendable {
     /// Nur Katalog: wie viele Beitragende die Kohlenhydrat-Angabe teilen.
     public var confirmations: Int?
 
-    public init(name: String? = nil, brand: String? = nil, sizeText: String? = nil, portionAmount: Double? = nil,
+    public init(name: String? = nil, brand: String? = nil, flavor: String? = nil, sizeText: String? = nil, portionAmount: Double? = nil,
                 carbsPerPortionG: Double? = nil, carbsPer100: Double? = nil, carbsAreComputed: Bool = false,
                 portionUnit: BaseUnit? = nil, confirmations: Int? = nil) {
         self.name = name
         self.brand = brand
+        self.flavor = flavor
         self.sizeText = sizeText
         self.portionAmount = portionAmount
         self.carbsPerPortionG = carbsPerPortionG

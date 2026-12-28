@@ -23,7 +23,7 @@ struct UseFirstSections: Equatable {
 }
 
 struct UseFirstView: View {
-    @Environment(\.foilShelf) private var shelf
+    @Environment(\.packShelf) private var shelf
     @Environment(\.modelContext) private var context
     // Observing these makes the list refresh after every booking or batch change.
     @Query private var products: [Product]
@@ -32,7 +32,7 @@ struct UseFirstView: View {
     @State private var pendingDisposal: Batch?
     @State private var errorText: String?
     @State private var crushed = 0
-    @State private var crushedColor: FoilColor = .orange
+    @State private var crushedLook = PackLook()
 
     private var service: InventoryService { InventoryService(context: context) }
 
@@ -59,7 +59,7 @@ struct UseFirstView: View {
                     }
                 }
             }
-            .overlay { CrushedPack(trigger: crushed, color: crushedColor) }
+            .overlay { CrushedPack(trigger: crushed, look: crushedLook) }
             .foilScreen()
             .navigationTitle("Verbrauch zuerst")
             .confirmationDialog("Charge entsorgen?", isPresented: Binding(get: { pendingDisposal != nil },
@@ -89,7 +89,7 @@ struct UseFirstView: View {
         let batch = products.lazy.flatMap { $0.batches ?? [] }.first { $0.id == e.batch.id }
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                FoilMark(color: shelf.foil(e.product.id), fade: badge.fade)
+                FoilMark(look: shelf.look(e.product.id), fade: badge.fade)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(e.product.displayName).font(.foil(.headline))
                     Text("\(Fmt.quantity(e.remainingQuantity, unit: e.product.baseUnit)) · \(Fmt.grams(e.carbsG)) Carbs")
@@ -124,7 +124,7 @@ struct UseFirstView: View {
     }
 
     private func dispose(_ batch: Batch) {
-        crushedColor = shelf.foil(batch.product?.id)
+        crushedLook = shelf.look(batch.product?.id)
         do { try service.dispose(batch); errorText = nil; crushed += 1 } catch { errorText = "Entsorgen fehlgeschlagen." }
     }
 

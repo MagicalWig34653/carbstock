@@ -2,6 +2,10 @@
 
 **Stand:** 27.12.2026
 
+**Packungen und Farben (27.12., auf `main`; voller CI-Lauf 52148737189 grün):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog. Neue Schema-Felder sind nur in Development; **Lino veröffentlicht einmal nach Production** (`docs/KATALOG-SCHEMA.md`, Nachtrag 27.12.). Vorher kein TestFlight-Build mit diesem Stand.
+
+**App-Symbol (27.12.):** gefülltes Gel auf Orange (Linos Wahl „A“) liegt auf `main`, kommt mit dem nächsten TestFlight-Build.
+
 **TestFlight-Build 10 (27.12.):** 0.1.0 (10) mit den HIG-Behebungen (Stand 3530d80) intern im Test, in App Store Connect VALID, extern zuweisbar (nicht eingereicht), „Was testen“ gesetzt. Am Gerät ungeprüft.
 
 **HIG-Befunde (25.12.):** Produkt und Charge bearbeitbar, Rückfrage vor Verwerfen, Löschen und Zusammenführen, Aktionen auch ohne Wischen, dauerhafte Feldbeschriftungen, tippbare Buchungsmengen. Entscheidungen in `docs/entscheidungen.md`, E2E in `AppUITests/HigFixesUITests.swift`.

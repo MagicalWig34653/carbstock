@@ -40,11 +40,18 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
     public var hasLactate: Bool
     /// EAN/UPC/GTIN, normalisiert (`Barcode.digits`).
     public var barcode: String?
+    /// Colour of the pack and of the flavour (`PackColor.storage`); `nil` = automatic. Private, never in the catalog.
+    public var packColor: String?
+    public var flavorColor: String?
+    public var proteinPerPortionG: Double?
+    public var caffeinePerPortionMg: Double?
 
     public init(id: UUID = UUID(), name: String, brand: String? = nil, flavor: String? = nil, category: ProductCategory,
                 baseUnit: BaseUnit, portionAmount: Double = 1, carbsPerPortionG: Double,
                 glucoseFructoseRatio: Double? = nil, isArchived: Bool = false,
-                hasCaffeine: Bool = false, hasLactate: Bool = false, barcode: String? = nil) {
+                hasCaffeine: Bool = false, hasLactate: Bool = false, barcode: String? = nil,
+                packColor: String? = nil, flavorColor: String? = nil,
+                proteinPerPortionG: Double? = nil, caffeinePerPortionMg: Double? = nil) {
         self.id = id
         self.name = name
         self.brand = brand
@@ -58,6 +65,10 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         self.hasCaffeine = hasCaffeine
         self.hasLactate = hasLactate
         self.barcode = barcode
+        self.packColor = packColor
+        self.flavorColor = flavorColor
+        self.proteinPerPortionG = proteinPerPortionG
+        self.caffeinePerPortionMg = caffeinePerPortionMg
     }
 
     /// Sicherungen und Verlauf aus der Zeit vor den Zusätzen haben die Felder nicht: dann „nein“ bzw. kein Barcode.
@@ -76,6 +87,10 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         hasCaffeine = try c.decodeIfPresent(Bool.self, forKey: .hasCaffeine) ?? false
         hasLactate = try c.decodeIfPresent(Bool.self, forKey: .hasLactate) ?? false
         barcode = try c.decodeIfPresent(String.self, forKey: .barcode)
+        packColor = try c.decodeIfPresent(String.self, forKey: .packColor)
+        flavorColor = try c.decodeIfPresent(String.self, forKey: .flavorColor)
+        proteinPerPortionG = try c.decodeIfPresent(Double.self, forKey: .proteinPerPortionG)
+        caffeinePerPortionMg = try c.decodeIfPresent(Double.self, forKey: .caffeinePerPortionMg)
     }
 
     /// Name für Listen und Auswahl: mit Geschmack und Zusätzen, soweit gesetzt.

@@ -11,6 +11,9 @@ struct ProductFormView: View {
     @State private var name = ""
     @State private var brand = ""
     @State private var flavor = ""
+    @State private var packColor: PackColorChoice = .suggested
+    @State private var flavorColor: PackColorChoice = .suggested
+    @Query(sort: [SortDescriptor(\Product.createdAt), SortDescriptor(\Product.name)]) private var products: [Product]
     @State private var hasCaffeine = false
     @State private var hasLactate = false
     @State private var category: ProductCategory = .gel
@@ -42,6 +45,8 @@ struct ProductFormView: View {
         _name = State(initialValue: d.name)
         _brand = State(initialValue: d.brand)
         _flavor = State(initialValue: d.flavor)
+        _packColor = State(initialValue: d.packColor)
+        _flavorColor = State(initialValue: d.flavorColor)
         _hasCaffeine = State(initialValue: d.hasCaffeine)
         _hasLactate = State(initialValue: d.hasLactate)
         _category = State(initialValue: d.category)
@@ -68,6 +73,8 @@ struct ProductFormView: View {
         d.purchaseDay = batch.purchaseDay
         d.source = batch.source
         d.barcode = barcode
+        d.packColor = packColor
+        d.flavorColor = flavorColor
         return d
     }
 
@@ -140,6 +147,10 @@ struct ProductFormView: View {
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
             }
+            PackColorSection(
+                packColor: $packColor, flavorColor: $flavorColor, category: category, flavor: Flavor.normalised(flavor),
+                current: (editing?.packColor, editing?.flavorColor),
+                index: editing.flatMap { product in products.firstIndex { $0.id == product.id } } ?? products.count)
             if editing == nil { BatchFieldsSection(input: $batch, unit: baseUnit, quantityRequired: false) }
             let problems = draft.problems
             if !problems.isEmpty, hasChanges {
@@ -172,6 +183,7 @@ struct ProductFormView: View {
     private func apply(_ fill: SuggestionFill) {
         if let value = fill.name { name = value }
         if let value = fill.brand { brand = value }
+        if let value = fill.flavor { flavor = value }
         if let value = fill.portion { portion = value }
         if let value = fill.carbs { carbs = value }
     }

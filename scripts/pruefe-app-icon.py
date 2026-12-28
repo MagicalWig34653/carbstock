@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that the built app carries the drawer icon chosen on 23.12.2026.
+"""Checks that the built app carries the gel icon chosen on 27.12.2026.
 
 Usage after a build:  scripts/pruefe-app-icon.py <path to CarbStock.app>
 Source: App/Resources/AppIcon.icon is flat (no glass, gloss, shadow), no old placeholder beside it. Result: Info.plist
@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "App/Resources/AppIcon.icon"
 PLACEHOLDER = ROOT / "App/Resources/Assets.xcassets/AppIcon.appiconset"
-LAYERS = ["gels", "drawer", "handle"]
+LAYERS = ["gel"]
 
 
 def main(app):

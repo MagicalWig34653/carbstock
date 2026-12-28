@@ -27,6 +27,27 @@ enum SampleData {
         bar.name = "Riegel Salz"; bar.category = .bar; bar.carbsPerPortionG = 30; bar.quantity = 5
         _ = try? service.createProduct(bar)
 
+        // Every shape with its two colours (`-CarbStockSamplePacks`, review pictures).
+        if ProcessInfo.processInfo.arguments.contains("-CarbStockSamplePacks") {
+            var jelly = ProductDraft()
+            jelly.name = "Fruit Jelly"; jelly.category = .jelly; jelly.carbsPerPortionG = 22; jelly.quantity = 8
+            jelly.packColor = .picked(.hue(.white)); jelly.flavorColor = .picked(.hue(.strawberry))
+            _ = try? service.createProduct(jelly)
+            var mix = ProductDraft()
+            mix.name = "Eigene Mischung"; mix.category = .homemade; mix.carbsPerPortionG = 60; mix.quantity = 3
+            mix.packColor = .picked(.hue(.lime))
+            _ = try? service.createProduct(mix)
+            for product in (try? context.fetch(FetchDescriptor<Product>())) ?? [] {
+                switch product.name {
+                case "Energy Gel 100": (product.packColor, product.flavorColor) = ("black", "orange")
+                case "Beta Fuel": (product.packColor, product.flavorColor) = ("navy", "yellow")
+                case "Riegel Salz": (product.packColor, product.flavorColor) = ("white", "caramel")
+                default: break
+                }
+            }
+            try? context.save()
+        }
+
         // Training: Wochenvorlage (Di Schwelle, Do Z2, So Longride) und eine Einzel-Session.
         let training = TrainingService(context: context)
         for (weekday, type, minutes) in [(1, SessionType.threshold, 90), (3, .z2, 120), (6, .long, 240)] {

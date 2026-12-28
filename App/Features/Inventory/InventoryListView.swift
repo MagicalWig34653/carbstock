@@ -178,7 +178,7 @@ struct InventoryListView: View {
 }
 
 struct ProductRowView: View {
-    @Environment(\.foilShelf) private var shelf
+    @Environment(\.packShelf) private var shelf
     let summary: ProductSummary
     let today: CalendarDay
     let onStep: (Int) -> Void
@@ -195,9 +195,9 @@ struct ProductRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            FoilMark(color: summary.stock > 0 ? shelf.foil(summary.id) : nil, fade: status.fade)
-                .tearOff(torn, color: shelf.foil(summary.id))
-                .dropIn(dropped, color: shelf.foil(summary.id))
+            FoilMark(look: shelf.look(summary.id), empty: summary.stock <= 0, fade: status.fade)
+                .tearOff(torn, look: shelf.look(summary.id))
+                .dropIn(dropped, look: shelf.look(summary.id))
                 .accessibilityElement()
                 .accessibilityLabel(summary.category.title)
             VStack(alignment: .leading, spacing: 2) {

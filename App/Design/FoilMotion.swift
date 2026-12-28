@@ -63,7 +63,7 @@ extension ButtonStyle where Self == FoilButtonStyle {
 /// booking and never blocks the next tap. The haptics stay when motion is reduced.
 private struct TearOff: ViewModifier {
     let trigger: Int
-    let color: FoilColor?
+    let look: PackLook
     let width: CGFloat
     @State private var played = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -82,11 +82,11 @@ private struct TearOff: ViewModifier {
                 if !reduceMotion {
                     KeyframeAnimator(initialValue: Frame(), trigger: trigger) { frame in
                         ZStack {
-                            FoilMark(color: color, width: width)
+                            FoilMark(look: look, width: width)
                                 .mask(alignment: .bottom) { Rectangle().frame(height: width * 1.1) }
                                 .offset(y: frame.lift + frame.fall)
                                 .rotationEffect(.degrees(frame.fall / -5))
-                            FoilMark(color: color, width: width)
+                            FoilMark(look: look, width: width)
                                 .mask(alignment: .top) { Rectangle().frame(height: width * 0.35) }
                                 .rotationEffect(.degrees(frame.lidAngle), anchor: .topTrailing)
                                 .offset(x: frame.lidFall / 3, y: frame.lift + frame.lidFall)
@@ -123,7 +123,7 @@ private struct TearOff: ViewModifier {
 /// One more: the pack drops in from above and lands.
 private struct DropIn: ViewModifier {
     let trigger: Int
-    let color: FoilColor?
+    let look: PackLook
     let width: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -137,7 +137,7 @@ private struct DropIn: ViewModifier {
             .overlay {
                 if !reduceMotion {
                     KeyframeAnimator(initialValue: Frame(), trigger: trigger) { frame in
-                        FoilMark(color: color, width: width).offset(y: frame.y).opacity(frame.visible)
+                        FoilMark(look: look, width: width).offset(y: frame.y).opacity(frame.visible)
                     } keyframes: { _ in
                         KeyframeTrack(\.y) { MoveKeyframe(-70); CubicKeyframe(0, duration: 0.23) }
                         KeyframeTrack(\.visible) { MoveKeyframe(1); LinearKeyframe(1, duration: 0.23); LinearKeyframe(0, duration: 0.05) }
@@ -153,7 +153,7 @@ private struct DropIn: ViewModifier {
 /// Thrown away: the pack is crushed and drops. Sits above the list, the row is already gone.
 struct CrushedPack: View {
     let trigger: Int
-    let color: FoilColor
+    let look: PackLook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Pose {
@@ -165,7 +165,7 @@ struct CrushedPack: View {
 
     var body: some View {
         KeyframeAnimator(initialValue: Pose(), trigger: trigger) { pose in
-            FoilMark(color: color, width: 90)
+            FoilMark(look: look, width: 90)
                 .scaleEffect(x: pose.scale, y: pose.scale * pose.scale)
                 .rotationEffect(.degrees(pose.angle))
                 .offset(y: pose.fall)
@@ -185,7 +185,7 @@ struct CrushedPack: View {
 /// Bought: the pack falls into the stock.
 struct FallingPack: View {
     let trigger: Int
-    let color: FoilColor
+    let look: PackLook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Pose {
@@ -195,7 +195,7 @@ struct FallingPack: View {
 
     var body: some View {
         KeyframeAnimator(initialValue: Pose(), trigger: trigger) { pose in
-            FoilMark(color: color, width: 90).offset(y: pose.y).opacity(reduceMotion ? 0 : pose.visible)
+            FoilMark(look: look, width: 90).offset(y: pose.y).opacity(reduceMotion ? 0 : pose.visible)
         } keyframes: { _ in
             KeyframeTrack(\.y) { CubicKeyframe(-16, duration: 0.12); CubicKeyframe(420, duration: 0.28) }
             KeyframeTrack(\.visible) { MoveKeyframe(1); LinearKeyframe(1, duration: 0.34); LinearKeyframe(0, duration: 0.06) }
@@ -284,11 +284,11 @@ private struct SeamField: ViewModifier {
 }
 
 extension View {
-    func tearOff(_ trigger: Int, color: FoilColor?, width: CGFloat = 36) -> some View {
-        modifier(TearOff(trigger: trigger, color: color, width: width))
+    func tearOff(_ trigger: Int, look: PackLook, width: CGFloat = 36) -> some View {
+        modifier(TearOff(trigger: trigger, look: look, width: width))
     }
-    func dropIn(_ trigger: Int, color: FoilColor?, width: CGFloat = 36) -> some View {
-        modifier(DropIn(trigger: trigger, color: color, width: width))
+    func dropIn(_ trigger: Int, look: PackLook, width: CGFloat = 36) -> some View {
+        modifier(DropIn(trigger: trigger, look: look, width: width))
     }
     func stamp(_ value: String) -> some View { modifier(Stamp(value: value)) }
     func seamField(missing: Bool = false) -> some View { modifier(SeamField(missing: missing)) }

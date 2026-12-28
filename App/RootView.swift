@@ -28,7 +28,7 @@ struct RootView: View {
         // Chrome in ink, as in the template; switches keep the green.
         .tint(Color.ink)
         .toggleStyle(SwitchToggleStyle(tint: Color(hex: 0x1fb866)))
-        .environment(\.foilShelf, FoilShelf.assign(products.map(\.id)))
+        .environment(\.packShelf, PackShelf.assign(products.map(\.info)))
         .sheet(isPresented: Binding(get: { !rateSetupDone && !Self.suppressSetup }, set: { _ in })) {
             RateSetupView { rateSetupDone = true }
         }

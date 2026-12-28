@@ -221,7 +221,7 @@ struct PackListFormView: View {
 }
 
 struct PackListDetailView: View {
-    @Environment(\.foilShelf) private var shelf
+    @Environment(\.packShelf) private var shelf
     let list: PackList
     @Environment(\.modelContext) private var context
     // Observed: ticks and put-backs are movements, the list must follow them.
@@ -287,7 +287,7 @@ struct PackListDetailView: View {
                     }
                     .accessibilityElement(children: .contain)
                     .swipeActions {
-                        if !finished && s.returnable > 0 { Button("Zurücklegen", systemImage: "arrow.uturn.backward") { puttingBack = item }.tint(Color(hex: FoilColor.blue.baseHex)) }
+                        if !finished && s.returnable > 0 { Button("Zurücklegen", systemImage: "arrow.uturn.backward") { puttingBack = item }.tint(Color(hex: PackHue.blue.hex)) }
                     }
                 }
             } header: { SectionTitle("Einpacken") } footer: {
@@ -337,7 +337,7 @@ struct PackListDetailView: View {
             let product = products.first { $0.id == item.productID }
             let count = product?.baseUnit == .piece ? max(1, item.plannedQuantity) : 1
             return (0..<count).map { n in
-                JerseyPockets.Unit(id: "\(item.id.uuidString)-\(n)", color: shelf.foil(product?.id),
+                JerseyPockets.Unit(id: "\(item.id.uuidString)-\(n)", look: shelf.look(product?.id),
                                    carbsG: item.plannedCarbsG / Double(count))
             }
         }

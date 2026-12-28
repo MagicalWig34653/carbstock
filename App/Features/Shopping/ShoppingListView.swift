@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Einkaufsliste (Spec 4.4): geplante Käufe. „Gekauft“ legt nach Bestätigung Charge + Kaufbuchung an.
 struct ShoppingListView: View {
-    @Environment(\.foilShelf) private var shelf
+    @Environment(\.packShelf) private var shelf
     @Query(sort: \ShoppingListItem.createdAt) private var items: [ShoppingListItem]
     @Query private var products: [Product]
 
@@ -41,7 +41,7 @@ struct ShoppingListView: View {
         .onChange(of: items.filter { $0.state == .bought }.count) { old, new in
             if new > old { fallen += 1 }
         }
-        .overlay { FallingPack(trigger: fallen, color: shelf.foil(lastBought)) }
+        .overlay { FallingPack(trigger: fallen, look: shelf.look(lastBought)) }
     }
 
     private func name(_ item: ShoppingListItem) -> String {

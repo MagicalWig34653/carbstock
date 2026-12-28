@@ -76,6 +76,7 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
             let record = (try? await database.record(for: ids.save)) ?? CKRecord(recordType: "CatalogSubmission", recordID: ids.save)
             for (key, value) in CatalogRecord.fields(for: submission) { record[key] = value as? CKRecordValue }
             if submission.brand == nil { record["brand"] = nil }
+            if submission.flavor == nil { record["flavor"] = nil }
             _ = try await database.save(record)
         } catch {
             throw CatalogError.unavailable
@@ -125,7 +126,7 @@ enum CatalogAccess {
 
 #if DEBUG
 /// Nachgestellte Katalog-Datenbank für UI-Tests, nie CloudKit.
-/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen` mit Einheit
+/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack]` mit Einheit
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
 /// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
 /// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
@@ -165,8 +166,9 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         try await Task.sleep(for: .milliseconds(delayMs))
         if entry == "down" { throw CatalogError.unavailable }
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 6 else { return nil }
+        guard parts.count == 6 || parts.count == 7 else { return nil }
         return CatalogRecord.entry(from: [
+            "flavor": parts.count == 7 ? parts[6] : "",
             "barcode": code.digits, "name": parts[0], "brand": parts[1], "baseUnit": parts[2],
             "portionAmount": Double(parts[3]) ?? 0, "carbsPerPortionG": Double(parts[4]) ?? 0,
             "confirmations": Int(parts[5]) ?? 0,
@@ -208,10 +210,12 @@ struct CatalogContribution: Equatable, Sendable {
         values.split(separator: "|", omittingEmptySubsequences: false).first.flatMap { try? Barcode(String($0)) }
     }
 
-    /// Nur was ein Beitrag enthält (Barcode, Name, Marke, Einheit, Portion, Kohlenhydrate); nil, wenn nichts gesendet würde.
+    /// Nur was ein Beitrag enthält (Barcode, Name, Marke, Einheit, Portion, Kohlenhydrate, Geschmack); nil, wenn nichts
+    /// gesendet würde. Ohne Geschmack steht kein Feld dafür, damit früher gemerkte Beiträge weiter passen.
     static func values(of product: ProductInfo) -> String? {
         guard let s = CatalogSubmission(product: product, contributor: "", submittedAt: .distantPast) else { return nil }
-        return [s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"]
+        let flavor = s.flavor.map { [$0] } ?? []
+        return ([s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"] + flavor)
             .joined(separator: "|")
     }
 }
@@ -230,6 +234,8 @@ final class CatalogContributionModel {
     private(set) var state = State.checking
     /// Früher beigetragen, seitdem haben sich die Werte geändert: Knopf heißt „Geänderte Werte beitragen“.
     private(set) var changedSince: Date?
+    /// Der frühere Beitrag unterscheidet sich nur darin, dass der Geschmack noch fehlt.
+    private(set) var lacksFlavorOnly = false
     /// Früher beigetragen und seitdem den Barcode geändert: der alte Barcode (der Beitrag liegt noch dort).
     private(set) var changedBarcode: String?
     /// Zuletzt gesendet, aber vor diesem Beitrag unter einem anderen Barcode: dort zurückgezogen.
@@ -263,6 +269,9 @@ final class CatalogContributionModel {
             return
         }
         changedSince = previous?.date
+        var plain = product
+        plain.flavor = nil
+        lacksFlavorOnly = previous != nil && previous?.values == CatalogContribution.values(of: plain)
         let current = try? Barcode(product.barcode ?? "")
         changedBarcode = previous?.barcode.flatMap { $0 == current ? nil : $0.digits }
         // Erneute Prüfung (nach einem Hinweis, nach Änderungen): sichtbar machen, dass etwas passiert.
@@ -323,7 +332,10 @@ final class CatalogContributionModel {
         "Du hast dieses Produkt am \(day(date)) zum Katalog beigetragen. Beiträge werden geprüft, bevor andere sie sehen."
     }
 
-    static func changedText(_ date: Date, previousBarcode: String? = nil) -> String {
+    static func changedText(_ date: Date, previousBarcode: String? = nil, lacksFlavorOnly: Bool = false) -> String {
+        if lacksFlavorOnly {
+            return "Am \(day(date)) hast du dieses Produkt beigetragen, damals noch ohne Geschmack. Ein neuer Beitrag ergänzt ihn."
+        }
         if let previousBarcode {
             return "Am \(day(date)) hast du dieses Produkt mit dem Barcode \(previousBarcode) beigetragen. Seitdem hast du den "
                 + "Barcode geändert. Ein neuer Beitrag ersetzt den alten."
@@ -378,6 +390,7 @@ final class CatalogContributionModel {
         let g = ProductBarcodeSection.grams
         var lines = ["Barcode \(s.barcode.digits)", "„\(s.name)“"]
         if let brand = s.brand { lines.append("Marke „\(brand)“") }
+        if let flavor = s.flavor { lines.append("Geschmack „\(flavor)“") }
         lines.append(s.baseUnit == .piece ? "\(g(s.carbsPerPortionG)) Kohlenhydrate je Stück"
                                           : "\(g(s.carbsPerPortionG)) Kohlenhydrate je Portion von \(g(s.portionAmount))")
         return lines.joined(separator: "\n")

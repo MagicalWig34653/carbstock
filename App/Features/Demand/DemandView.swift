@@ -56,7 +56,7 @@ enum RunwayText {
 }
 
 struct DemandView: View {
-    @Environment(\.foilShelf) private var shelf
+    @Environment(\.packShelf) private var shelf
     @Environment(\.modelContext) private var context
     // Observed so the forecast refreshes after every booking, session or rate change.
     @Query private var products: [Product]
@@ -168,7 +168,7 @@ struct DemandView: View {
                             Spacer()
                             Text(Fmt.grams(s.carbsG)).monospacedDigit()
                         }
-                        FoilStripes(colors: stripes(s.category))
+                        FoilStripes(looks: stripes(s.category))
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -177,7 +177,7 @@ struct DemandView: View {
     }
 
     /// Bar length follows the grams of carbs (the largest category gets 60 stripes), split into the products' foils.
-    private func stripes(_ category: ProductCategory) -> [FoilColor] {
+    private func stripes(_ category: ProductCategory) -> [PackLook] {
         let service = InventoryService(context: context)
         let ledger = service.ledger()
         let all = products.filter { !$0.isArchived }.map { ($0, service.summary(of: $0, ledger: ledger).carbsTotalG) }
@@ -185,7 +185,7 @@ struct DemandView: View {
             .map { $0.reduce(0) { $0 + $1.1 } }.max() ?? 0
         guard largest > 0 else { return [] }
         return all.filter { $0.0.category == category && $0.1 > 0 }.sorted { $0.0.name < $1.0.name }.flatMap { p, grams in
-            Array(repeating: shelf.foil(p.id), count: max(1, Int((grams / largest * 60).rounded())))
+            Array(repeating: shelf.look(p.id), count: max(1, Int((grams / largest * 60).rounded())))
         }
     }
 

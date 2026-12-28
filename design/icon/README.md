@@ -1,6 +1,6 @@
 # Entwürfe für das neue App-Icon
 
-**Seit 23.12.2026 ist die Schublade in der App** (`docs/entscheidungen.md`). Vorher war **C v2 abgenommen (26.11.):** `App/Resources/AppIcon.icon` ist eine unveränderte Kopie von
+**Seit 27.12.2026 ist das gefüllte Gel auf Orange in der App** (Linos Wahl „A“, `docs/entscheidungen.md`): flaches Icon-Composer-Paket direkt in `App/Resources/AppIcon.icon` (hell, dunkel, getönt), geprüft mit `scripts/pruefe-app-icon.py`. Davor (ab 23.12.) die Schublade; vorher war **C v2 abgenommen (26.11.):** `App/Resources/AppIcon.icon` ist eine unveränderte Kopie von
 `c-trikottasche/CarbStock.icon`. Wer den Entwurf ändert, kopiert ihn neu; `scripts/pruefe-app-icon.py` prüft das.
 
 ![Übersicht](uebersicht.jpg)

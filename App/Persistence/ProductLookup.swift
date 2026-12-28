@@ -114,6 +114,7 @@ final class ProductLookupModel {
 struct SuggestionFill: Equatable, Sendable {
     var name: String?
     var brand: String?
+    var flavor: String?
     /// Portionsgröße in g (nur Basiseinheit Gramm).
     var portion: Double?
     var carbs: Double?
@@ -121,7 +122,7 @@ struct SuggestionFill: Equatable, Sendable {
 
 extension SuggestionFill {
     init(_ suggestion: ProductSuggestion, baseUnit: BaseUnit) {
-        self.init(name: suggestion.name, brand: suggestion.brand)
+        self.init(name: suggestion.name, brand: suggestion.brand, flavor: suggestion.flavor)
         switch baseUnit {
         case .piece:
             carbs = suggestion.carbsPerPortionG

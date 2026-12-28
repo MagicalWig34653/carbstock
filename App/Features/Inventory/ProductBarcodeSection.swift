@@ -108,6 +108,7 @@ struct ProductBarcodeSection: View {
         return FoilSection {
             if let name = suggestion.name { row("Name", name) }
             if let brand = suggestion.brand { row("Marke", brand) }
+            if let flavor = suggestion.flavor { row("Geschmack", flavor) }
             if let size = suggestion.sizeText { row("Packung", size) }
             row("Kohlenhydrate", Self.carbsText(suggestion))
             // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
@@ -166,7 +167,7 @@ struct ProductBarcodeSection: View {
 
     /// Rückmeldung nach „Vorschlag übernehmen“ mit den übernommenen Werten.
     static func appliedText(_ fill: SuggestionFill) -> String {
-        var values = [fill.name, fill.brand].compactMap { $0 }.map { "„\($0)“" }
+        var values = [fill.name, fill.brand, fill.flavor].compactMap { $0 }.map { "„\($0)“" }
         if let portion = fill.portion { values.append("Portion \(grams(portion))") }
         if let carbs = fill.carbs { values.append("\(grams(carbs)) Kohlenhydrate") }
         let list = values.isEmpty ? "" : " " + values.joined(separator: ", ") + "."

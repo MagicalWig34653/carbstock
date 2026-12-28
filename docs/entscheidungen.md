@@ -69,6 +69,26 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - „Was testen“ sagt beim Wegwischen: Das Blatt bleibt stehen, erst „Abbrechen“ fragt nach. Grund: Beim Wegwischen kommt keine Rückfrage; der alte Text hätte das als Fehler aussehen lassen.
 - Der Lauf gegen den echten lokalen Speicher ist ein einmaliger UI-Test ohne `-CarbStockInMemory` und liegt beim Nachweis, nicht im Repo. Grund: Er braucht eine frische Installation und gehört nicht in die CI.
 
+## 2026-12-27: Eigene Packung je Kategorie, mit zwei Farben je Produkt
+- Entscheidung: Fünf Packungen als SwiftUI-Zeichnungen (`PackArt`) nach Linos freigegebener Vorlage; die bisherige Zackenpackung entfällt. Zwei optionale Felder `packColor` und `flavorColor` (leer = automatisch). Löst „Produktfarbe nach Reihenfolge, kein neues Datenfeld“ (23.12.) ab; die Reihenfolge bleibt die Automatik.
+- Grund: Linos Auftrag (27.12.): Kategorien auf einen Blick unterscheiden, Farbe selbst wählen.
+- Automatik: Packung wie bisher, Geschmack wie die Packung. Neue Produkte bekommen beide Farben aus dem Geschmack; vorhandene werden nie umgefärbt. Ein Wert, den diese Version nicht lesen kann, bleibt stehen.
+- Lesbarkeit: Schriftfarbe, Glanz und Falte werden je Farbe berechnet (`PackStyle`, mindestens 4,5:1, auch für eigene Farben).
+
+## 2026-12-27: Geschmack im gemeinsamen Katalog, Farbwahl nicht
+- Entscheidung: Beiträge und Einträge tragen den Geschmack. Die selbst gewählten Farben bleiben privat; `CatalogEntry` hat eigene Farbfelder für den Prüfer.
+- Grund: Linos Wunsch („im öffentlichen Katalog soll auch der Geschmack stehen“).
+- Der gemerkte Stand eines Beitrags bekommt nur bei vorhandenem Geschmack ein weiteres Feld, damit frühere Beiträge ohne Geschmack nicht als geändert gelten.
+
+## 2026-12-27: Ein Schema-Schritt für Farben, Geschmack und Sortiment
+- Entscheidung: Auch die Felder der Sortiments-Karte (Kategorie und Koffein/Eiweiß im Katalog, Eiweiß/Koffein am Produkt) entstehen jetzt.
+- Grund: Lino soll nur einmal nach Production veröffentlichen; Felder sind dort nicht mehr änderbar.
+
+## 27.12.2026 – App-Symbol: gefülltes Gel
+
+- Entscheidung: `App/Resources/AppIcon.icon` ist das gefüllte Gel (schwarze Packung, gelbe Enden, weißer Tropfen) auf Orange, flach, mit dunkler und getönter Variante; löst die Schublade ab.
+- Grund: Linos Wahl („A“, 27.12.).
+
 ## 2026-12-27 Macs gebündelt
 - Entscheidung: Macs only in started runs: push and pull request run the Linux check (`linux-check (…)`), Mac jobs run on `bundle/**` (started by the shared start queue, five Macs for all repos), at night, before a release or by hand.
 - Grund: Waits of up to 16 h at GitHub; nothing is merged without a green bundle run.
