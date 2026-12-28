@@ -217,8 +217,8 @@ Riegel und Gels zu je 40 g. Vorliebe: flach Riegel, vor dem Anstieg Gel.
 
 ## 7. Karoo
 
-- **Feld während der Fahrt:** nächster Posten, Carbs und Natrium gegen Soll, „Schluck“ und „Gegessen“.
-- **Posten ist dran:** Das Feld wird groß und gelb. Auf jeder anderen Seite meldet sich der Karoo mit einem Hinweis.
+- **Während der Fahrt:** sechs Datenfelder in mehreren Größen (7.2).
+- **Posten ist dran:** Das Feld wird gelb und zeigt „Jetzt“. Auf jeder anderen Seite meldet sich der Karoo mit einem Hinweis.
 - **Tauschen, Füllstand, Reserve, zusätzlich essen:** eigene Seite der App, geöffnet durch Tippen auf das Produkt oder die Flasche.
 - **Getauscht** kommt das ersetzte Produkt in die Reserve. Tauschen zwei Posten den Platz, bleibt die Gesamtmenge gleich.
 - **Zurücknehmen [Vorschlag]:** Jede Bestätigung lässt sich auf dieser Seite zurücknehmen, weil man sich beim Fahren vertippt.
@@ -264,6 +264,29 @@ Vorgabe des Maintainers (28.12.2026): so stromsparend wie möglich. Das gilt sch
 - **In Stufe 0 klären:** Kommt ein Hinweis bei dunklem Bildschirm ohne Wachhalte-Sperre pünktlich an? Wie oft liefert der Karoo
   Datenströme, und lässt sich das drosseln? Bleiben Felder auf verdeckten Seiten angemeldet?
 
+### 7.2 Datenfelder
+
+Freigegeben am 28.12.2026. Sie ersetzen das eine große Feld.
+
+| Feld | Zeigt |
+|---|---|
+| **Als Nächstes** | den frühesten offenen Posten, Essen und Trinken zusammen |
+| **Nur Essen** | den nächsten Posten zum Essen, zur selben Zeit wie „Als Nächstes“ |
+| **Nur Trinken** | Füllstand der Flasche und nächsten Schluck |
+| **Carbs** | Gegessenes gegen das Soll, ein weißer Strich zeigt den Plan bis jetzt; bei mehr Platz je Stunde und, ab Stufe 6, etwa verbrannt |
+| **Natrium** | Natrium gegen das Soll, für Elektrolyte und Salzkapseln |
+| **Plan** | die nächsten Posten der Reihe nach |
+
+- **Größen:** Jedes Feld richtet sich nach dem Platz, den der Karoo ihm gibt, und zeigt bei mehr Platz mehr. Vier Stufen: klein,
+  breit, hoch, groß. Klein bleiben bei „Als Nächstes“ und „Nur Essen“ nur Zeichen und volle Minuten.
+- **Bedienen:** Knöpfe gibt es nur in der großen Stufe, sonst öffnet Tippen die Seite zum Bestätigen.
+- **Gelb als Fläche** heißt in allen Feldern nur „Jetzt“.
+- **Vorgelesen:** Jedes Zeichen hat einen Text.
+- **Ohne Plan oder nach dem letzten Posten [Vorschlag]:** ein klarer Text statt einer Zahl. In der Pause steht der Countdown.
+- **Strom:** Alle Felder teilen sich eine Berechnung. Je sichtbarem Feld höchstens ein neues Bild je Minute oder nach einer
+  Bestätigung (7.1).
+- **Tests:** jede Stufe und Zwischengrößen, nichts abgeschnitten, auch bei zweistelligen Minuten und dreistelligen Mengen.
+
 ## 8. Übertragung
 
 - Vorlage ist die Übertragung einer vorhandenen eigenen Karoo-Erweiterung: Der Karoo ist der Server, das iPhone verbindet sich. TLS 1.3, das
@@ -302,7 +325,7 @@ Jede Stufe ist für sich prüfbar. Stufe 0 bis 5 zusammen ergeben die **erste Ve
 | **1 Produkte** | Natrium, Bicarb, 0 g Carbs, Nahrungsergänzung, Zeichen, Katalog, Sicherung | Kapsel und elektrolytfreies Gel lassen sich anlegen, Schema steht in Development |
 | **2 Rechenkern** | Plan, Flaschen, Vorschlag, Soll und Ist, Verspätung, Planformat | K-1 bis K-12 und K-14 bis K-16 grün in `CarbStockCore` |
 | **3 Planen am iPhone** | Einrichtung, Routen-Import, Planen ohne Route, Flaschen-Rechner, Reserve, Packliste, Hitzestufe von Hand | je eine Beispielfahrt mit und ohne Route planen und packen, UI-Tests hell und dunkel |
-| **4 Karoo-App** | Feld, Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, Kopie geprüft, alle Zustände im Emulator, auch ohne Route; Strom-Zähler unter festen Obergrenzen, Stromprüfung und Messung nach 7.1 vor dem Release |
+| **4 Karoo-App** | Sechs Datenfelder (7.2), Hinweise, Protokoll, Tauschen, Füllstand, Text. Plan zuerst aus einer Testdatei | dieselben Testfälle grün in Kotlin, Kopie geprüft, alle Zustände im Emulator, auch ohne Route; jedes Feld in jeder Größe; Strom-Zähler unter festen Obergrenzen, Stromprüfung und Messung nach 7.1 vor dem Release |
 | **5 Verbindung** | Koppeln, Plan senden, Protokoll holen, Rest zurücklegen | ganze Fahrt vom Planen bis zum Zurücklegen auf echten Geräten; Zugang nur auf der Übertragungsseite, mit Zeitgrenze, während der Fahrt aus |
 | **6 Mehr am Karoo** | Punkte auf der Karte, Verbrauch, Nachprüfen der Temperatur | K-13 grün, Quelle für die Kurve im Dokument; Verbrauch in groben Abständen gerechnet und abschaltbar, Strom-Zähler unter den Obergrenzen |
 | **7 Mehr am iPhone** | WeatherKit, Pläne wiederverwenden, Rückblick, Health-Zuordnung, Bild | je Funktion ein UI-Test |
