@@ -37,6 +37,7 @@ extension ProductCategory {
         case .jelly: "Jelly"
         case .homemade: "Selbstgemacht"
         case .supplement: "Nahrungsergänzung"
+        case .recovery: "Recovery"
         }
     }
 
@@ -48,6 +49,7 @@ extension ProductCategory {
         case .jelly: "circle.hexagongrid.fill"
         case .homemade: "house.fill"
         case .supplement: "pills.fill"
+        case .recovery: "bolt.heart.fill"
         }
     }
 }

@@ -134,6 +134,15 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Grund: Wurde ein Feld angetippt, während die Naht lief, wartete XCTest manchmal vor jedem weiteren Schritt 60 Sekunden (`testLookupCancelled…`, bis zu 5 Minuten, auch schon vor dem Umbau). Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
 - Die Ursache des 60-Sekunden-Wartens ist nicht bewiesen, nur eingegrenzt: Es trat nur bei laufender Naht auf und ließ sich lokal nicht gezielt auslösen.
 
+## 2026-12-29: Sortiment im gemeinsamen Katalog
+- Stöbern lädt alle Einträge und sucht auf dem Gerät. Grund: Auftrag (kein neues Schema-Feld, kein neuer Index).
+- Barcodes von Verkaufspackungen werden nicht veröffentlicht. Grund: Es gibt kein Feld für die Stückzahl, ein Karton-Scan sähe wie ein Gel aus.
+- Werte je Stück = Wert je Portion / Stück je Portion; ist die Stückzahl unbekannt, bleibt der Wert leer. Fehlendes wird nicht geschätzt.
+- „Recovery“ und „Nahrungsergänzung“ zählen nicht zum Bedarf, zur Reichweite und zur Packliste; dort sind 0 g Kohlenhydrate auch ohne Natrium erlaubt.
+- Die Kategorie steht nur dann im Merker „schon beigetragen“, wenn sie nicht zum Bedarf zählt, sonst würden alle alten Beiträge neu angeboten.
+- Importierte Einträge haben erzeugte Record-Namen (`cktool` kann keine setzen); die App sucht deshalb zusätzlich über `barcode`. Einträge ohne Kohlenhydrate findet der Scan trotzdem.
+- Die Blätter „Kamera“ und „Katalog“ hängen am Knopf: am Abschnitt schlossen sie das ganze Formular (Kamera-Knopf war so schon auf `main` betroffen).
+
 ## 2026-12-29: Zweitprüfung Natrium und Essensplan
 - Der Vorschlag hält den Mindestabstand zu festen Posten auch dann ein, wenn er dafür später liegt als bisher (Minute 61 statt 49 im Testfall). Passt ein Posten nirgends, entfällt er und seine Carbs gelten als fehlend.
 - Offene Posten sind nie früher fällig als der zuletzt gegessene plus Mindestabstand; die Verspätung richtet sich nach der zeitlich letzten Mahlzeit, feste Posten bleiben stehen. Übersprungene haben keine Fälligkeit.

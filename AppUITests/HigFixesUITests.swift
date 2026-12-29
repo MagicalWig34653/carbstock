@@ -39,8 +39,9 @@ final class HigFixesUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement) {
         if bottom == 0 { bottom = app.frame.maxY }
-        // Right after a change of screens the element may still be on its way: swiping then moves the wrong list.
-        if !element.exists { _ = element.waitForExistence(timeout: 1) }
+        // Right after a push the element may not be there yet, and an early swipe scrolls the new screen away
+        // from what is checked next. A row further down of a lazy list only appears by swiping, after this wait.
+        _ = element.waitForExistence(timeout: 3)
         // At the very bottom edge an element counts as hittable but does not take the focus.
         for _ in 0..<6 {
             if element.exists && element.isHittable && element.frame.maxY < bottom - 100 { break }
@@ -117,12 +118,16 @@ final class HigFixesUITests: XCTestCase {
         openGel()
         tap(app.buttons["Bearbeiten"])
         appears(app.navigationBars["Produkt bearbeiten"])
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Basiseinheit'")).firstMatch.isEnabled,
-                       "The unit of a booked product can be changed")
         shot("b1-edit-product")
         type("Kurbel Gel 40", into: app.textFields["Name"], replacing: true)
         type("Zitrone", into: app.textFields["Geschmack"])
         closeKeyboard()
+        // The unit picker can sit below the first screen, and a form only builds the rows it shows.
+        // Scrolled to here and not before, because `reveal` for the name field only scrolls further down.
+        let unit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Basiseinheit'")).firstMatch
+        for _ in 0..<3 where !unit.exists { app.swipeUp(velocity: .slow) }
+        appears(unit)
+        XCTAssertFalse(unit.isEnabled, "The unit of a booked product can be changed")
         type("40", into: app.textFields["Carbs je Stück (g)"], replacing: true)
         closeKeyboard()
         app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()

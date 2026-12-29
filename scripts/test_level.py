@@ -29,7 +29,8 @@ UI = "CarbStockUITests"
 INVENTORY = ["CareRoundUITests", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
              "EmptyStateGoesAwayUITests/testHiddenInventoryNamesTheReason", "HigFixesUITests/testProductAndBatchSheetsAsk", "SodiumUITests",
              "ReviewPicturesUITests/testPackShapes"]
-BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/testCatalogHitLight", "CatalogUITests/testLookupStatesLight"]
+BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/testCatalogHitLight", "CatalogUITests/testLookupStatesLight",
+           "CatalogBrowseUITests/testBrowseAndTakeOverLight", "CatalogBrowseUITests/testScannerOpensOverTheForm"]
 SHOPPING = ["PurchaseVerdictUITests", "HigFixesUITests/testShoppingSheetsAsk", "HigFixesUITests/testShoppingAndHistoryActions",
             "HigFixesUITests/testHistoryDetailDelete", "HigFixesUITests/testOfferSurvivesSwitching",
             "HigFixesUITests/testFieldsKeepTheirLabels", "SodiumUITests/testSaltCapsuleLight"]
@@ -45,6 +46,8 @@ SMALL = {
     "App/Features/Inventory/BarcodeLogic.swift": BARCODE,
     "App/Features/Inventory/BarcodeScanView.swift": BARCODE,
     "App/Features/Inventory/ProductBarcodeSection.swift": BARCODE,
+    "App/Features/Inventory/CatalogBrowseView.swift": ["CatalogBrowseUITests/testBrowseAndTakeOverLight", "CatalogBrowseUITests/testLoadingLight",
+                                                       "CatalogBrowseUITests/testUnreachableLight"],
     "App/Features/Inventory/InventoryListView.swift": INVENTORY,
     "App/Features/Inventory/InventoryHelperView.swift": ["HigFixesUITests/testInventoryKeepsCounts", "KeyboardDoneUITests"],
     "App/Features/Inventory/PackColorSection.swift": ["ReviewPicturesUITests/testPackColours"],
@@ -52,6 +55,8 @@ SMALL = {
                                                      "HigFixesUITests/testProductAndBatchSheetsAsk", "HigFixesUITests/testEditProductAndBatch",
                                                      "HigFixesUITests/testFieldsKeepTheirLabels", "KeyboardDoneUITests",
                                                      "CatalogUITests/testFallbackAndContributeLight", "ReviewPicturesUITests/testPackColours",
+                                                     "CatalogBrowseUITests/testBrowseAndTakeOverLight",
+                                                     "CatalogBrowseUITests/testScannerOpensOverTheForm",
                                                      "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway"],
     "App/Features/Packing/PackListViews.swift": ["PackListUITests", "HigFixesUITests/testPackListPutBackAndDelete",
                                                  "DisabledMinusUITests/testPutBackMinusAtOneIsVisibleButDisabledLight"],

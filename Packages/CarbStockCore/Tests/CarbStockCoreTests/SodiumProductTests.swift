@@ -68,8 +68,11 @@ import Testing
         #expect(fields["carbsPerPortionG"] as? Double == 0)
         #expect(fields["sodiumPerPortionMg"] as? Double == 215)
         #expect(fields["hasBicarbonate"] as? Int == 1)
-        #expect(CatalogSubmission.missing(in: capsule(sodium: nil)) == [.carbs])
-        #expect(CatalogSubmission.missing(in: capsule(sodium: 0)) == [.carbs])
+        // Supplements may bring no sodium at all (vitamins); for other categories 0 g still needs sodium.
+        #expect(CatalogSubmission.missing(in: capsule(sodium: nil)) == [])
+        var gel = capsule(sodium: nil)
+        gel.category = .gel
+        #expect(CatalogSubmission.missing(in: gel) == [.carbs])
     }
 
     @Test func unknownSodiumSendsNoFieldAndZeroDoes() throws {

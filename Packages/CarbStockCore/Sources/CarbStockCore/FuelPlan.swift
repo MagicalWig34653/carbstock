@@ -29,7 +29,7 @@ public struct PlanProduct: Codable, Hashable, Sendable, Identifiable {
     public init(_ product: ProductInfo) {
         self.init(id: product.id, name: product.name, flavor: product.flavor, packColor: product.packColor,
                   flavorColor: product.flavorColor, category: product.category.rawValue, hasCaffeine: product.hasCaffeine,
-                  hasBicarbonate: product.hasBicarbonate, carbsG: product.carbsPerPortionG,
+                  hasBicarbonate: product.hasBicarbonate, carbsG: product.category.countsAsFuel ? product.carbsPerPortionG : 0,
                   sodiumMg: product.sodiumPerPortionMg)
     }
 }

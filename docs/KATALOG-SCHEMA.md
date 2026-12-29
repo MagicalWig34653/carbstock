@@ -87,12 +87,19 @@ Additiv, in Development und Production. Vollständiger Export: `cloudkit/develop
 | `CD_Product` (privat) | `CD_sodiumPerPortionMg` (leer = unbekannt, 0 = ohne Elektrolyte), `CD_hasBicarbonate` |
 | `CatalogSubmission`, `CatalogEntry` | `sodiumPerPortionMg`, `hasBicarbonate` (nur gesetzt, wenn bekannt bzw. wahr) |
 
-Ein Eintrag mit 0 g Kohlenhydraten ist nur mit Natrium über 0 mg gültig. Die Kategorie sendet die App noch nicht
+Ein Eintrag mit 0 g Kohlenhydraten ist nur mit Natrium über 0 mg gültig. Die Kategorie sendet die App seit 29.12.2026
 (Sortiments-Karte); bei 0 g schlägt sie beim Übernehmen „Nahrungsergänzung“ vor.
 
 ### In Production veröffentlicht
 Der Maintainer hat alle Felder vom 27.12. und 28.12. am 28.12. in einem Schritt veröffentlicht. Nur lesend geprüft am
 29.12. mit `scripts/pruefe-cloudkit-schema.py --environment production`: „Schema stimmt überein“ (`CD_Product` 34 Felder).
+
+## Nachtrag 29.12.2026: Stöbern, Kategorie und Import (kein neues Feld, kein neuer Index)
+- Die App sendet `category` mit jedem Beitrag und liest sie aus `CatalogEntry`. Neuer Wert: `recovery`.
+- **Stöbern** lädt alle `CatalogEntry` (Abfrage ohne Filter, in Seiten) und gruppiert und sucht auf dem Gerät.
+- **Scannen:** zuerst `entry-<gtin>`, sonst Abfrage `barcode == <gtin>`. Importierte Einträge haben einen
+  erzeugten Record-Namen, weil `cktool` keinen setzen kann. Builds bis 11 finden sie beim Scannen nicht.
+- Import: `scripts/import-catalog.py`, Anleitung in `KATALOG-IMPORT.md`.
 
 ## Stufe 2 (App, nur gegen Development) und Stufe 3
 - **Gebaut (Commit siehe Karte):** `App/Persistence/CloudKitCatalog.swift` (Abfrage `CatalogEntry` per Record-Name, Beitrag

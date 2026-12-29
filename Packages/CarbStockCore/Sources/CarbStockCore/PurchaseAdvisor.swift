@@ -133,7 +133,7 @@ public enum PurchaseAdvisor {
 
     public static func assess(offer: PurchaseOffer, context: PurchaseContext,
                               parameters p: PurchaseParameters = PurchaseParameters()) -> PurchaseAssessment {
-        let c = offer.product.carbsPerBaseUnit
+        let c = offer.product.fuelCarbsPerBaseUnit
         let q = max(0, offer.quantity)
         let offerCarbs = Double(q) * c
         let perGram: Double? = offer.totalPriceCents.flatMap { offerCarbs > 0 ? Double($0) / 100 / offerCarbs : nil }
