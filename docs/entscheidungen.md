@@ -170,6 +170,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Gesendet werden Farben weiterhin nie (Beiträge tragen keine).
 
 ## 2026-12-29: Läufe bei GitHub beginnen mit einem Simulator, der schon einmal gestartet ist
-- Entscheidung: Ein voller Lauf packt den Datenordner eines einmal gestarteten Simulators ein (rund 100 bis 180 MB) und legt ihn im GitHub-Cache ab, Schlüssel ist die Fassung der installierten Simulatoren. `scripts/app-tests.sh` packt ihn in den neu angelegten Simulator aus. Kleine Läufe bekommen je Mac höchstens 2 statt 2,5 Minuten Tests.
+- Entscheidung: Ein voller Lauf packt den Datenordner eines einmal gestarteten Simulators ein (300 bis 700 MB) und legt ihn im GitHub-Cache ab, Schlüssel sind die installierten iOS-Fassungen, sortiert. `scripts/app-tests.sh` packt ihn in den neu angelegten Simulator aus. Kleine Läufe bekommen je Mac höchstens 2 statt 2,5 Minuten Tests.
 - Grund: Der erste kleine Lauf bei GitHub (52572397275) brauchte 6,0 bis 13,4 Minuten statt höchstens 10. Davon war der erste Start des Simulators 98 bis 297 s. Mit dem eingepackten Simulator: 80 statt 140 s auf demselben GitHub-Mac, lokal 3 statt 24 s.
+- Nachgemessen (Lauf 52620616245, Simulator aus dem Cache): Start 167 und 237 s auf zwei langsamen Macs. Der Gewinn aus der Einzelmessung ist dort nicht zu sehen. Die kleine Stufe bleibt bei GitHub über 10 Minuten und läuft deshalb lokal.
 - Verworfen: Dienste schon vor dem Start abschalten (`disabled.plist` des Simulators). `simctl` löscht die Datei beim Start eines neuen Simulators.
