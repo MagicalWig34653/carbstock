@@ -77,10 +77,10 @@
  "ReviewPicturesUITests/testPackColours": 111,
  "ReviewPicturesUITests/testPackShapes": 82,
  "ReviewPicturesUITests/testReviewPictures": 123,
- "SodiumUITests/testBicarbonateAndGelDark": 135,
- "SodiumUITests/testBicarbonateAndGelLight": 140,
- "SodiumUITests/testSaltCapsuleDark": 105,
- "SodiumUITests/testSaltCapsuleLight": 111,
+ "SodiumUITests/testBicarbonateAndGelDark": 162,
+ "SodiumUITests/testBicarbonateAndGelLight": 162,
+ "SodiumUITests/testSaltCapsuleDark": 146,
+ "SodiumUITests/testSaltCapsuleLight": 147,
  "core": 45,
  "unit": 20
 }
