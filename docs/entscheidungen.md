@@ -159,3 +159,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Bicarb bleibt im Katalog ein „ja/nein“; sagt ein Beitrag „ja“ und die Mehrheit nicht, gilt der Eintrag als umstritten. Grund: Ein „nein“ lässt sich von einem alten Beitrag ohne Feld nicht unterscheiden, und ein neues Feld braucht es so nicht.
 - Unbekanntes Natrium wird als „unbekannt“ gezeigt, nie als 0 mg.
 - Eine Kategorie, die diese App-Version nicht kennt, bleibt beim Speichern erhalten (vorher wurde daraus „Gel“). Bereits ausgelieferte Builds kann das nicht ändern.
+
+## 2026-12-29: Zugang zum Katalog auf der Bestand-Seite (Abnahme f-6fec08ca)
+- „Im Katalog stöbern“ steht zusätzlich auf der Bestand-Seite (Leerzustand und über der Liste) und öffnet nach der Auswahl „Produkt anlegen“ mit dem Vorschlag. Grund: Der Maintainer hat den Katalog mit Build 12 nicht gefunden.
+- Der Knopf im Formular bleibt. Grund: Nach einem Scan mit unbekanntem Code und aus der Inventur heraus ist die Bestand-Seite nicht erreichbar, und Einträge ohne Barcode findet nur das Stöbern.

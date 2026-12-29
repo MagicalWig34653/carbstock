@@ -10,13 +10,24 @@ final class CatalogBrowseUITests: XCTestCase {
         "Nord Fuel|Salt Capsules||supplement|piece|1|0|500|||",
     ].joined(separator: ";")
 
+    /// Many entries with long names: four brands, five products each, eight flavours.
+    private let manyEntries = ["Acme Sport Nutrition International", "Nord Fuel", "Alpine Endurance Laboratories", "Peak"]
+        .flatMap { brand in
+            ["Isotonic Power Gel with Electrolytes", "Recovery Protein Shake Professional", "Salt Capsules", "Energy Bar Oat and Fruit",
+             "Hydro Carbohydrate Drink Mix"].flatMap { product in
+                ["Peach", "Cola", "Vanilla", "Strawberry and Banana", "Lemon Lime", "Chocolate Hazelnut Cream", "Neutral", "Apple"]
+                    .map { "\(brand)|\(product)|\($0)|gel|piece|1|40||75||" }
+            }
+        }.joined(separator: ";")
+
     private let hold = Hold()
+    private let largeText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 
     override func setUp() { continueAfterFailure = false }
 
-    private func openBrowser(dark: Bool, list: String, held: Bool = false) -> XCUIApplication {
+    private func start(dark: Bool, list: String, held: Bool = false, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = XCUIApplication.testArguments(dark: dark)
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + arguments
         app.launchEnvironment["CarbStockCatalog"] = ""
         app.launchEnvironment["CarbStockCatalogList"] = list
         if held {
@@ -25,14 +36,38 @@ final class CatalogBrowseUITests: XCTestCase {
         }
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 15))
+        return app
+    }
+
+    /// Through the product form.
+    private func openBrowser(dark: Bool, list: String, held: Bool = false) -> XCUIApplication {
+        let app = start(dark: dark, list: list, held: held)
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
-        let browse = app.buttons["Im Katalog stöbern"]
+        let browse = app.buttons["formBrowseCatalog"]
         reveal(browse, app, swipes: 4)
         shot(app, "92-katalog-vorher", dark: dark)
         browse.tap()
         XCTAssertTrue(app.navigationBars["Katalog"].waitForExistence(timeout: 10))
         return app
+    }
+
+    /// From the inventory screen, the way somebody looks for the catalog.
+    private func openFromInventory(_ app: XCUIApplication) {
+        let browse = app.buttons["browseCatalog"]
+        XCTAssertTrue(browse.waitForExistence(timeout: 5), "The inventory offers no catalog")
+        browse.tap()
+        XCTAssertTrue(app.navigationBars["Katalog"].waitForExistence(timeout: 10))
+    }
+
+    /// Right after picking, without any scrolling: the button that takes the suggestion over is on the screen.
+    private func takeButtonInSight(_ app: XCUIApplication) -> XCUIElement {
+        XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 10))
+        let take = app.buttons["Vorschlag übernehmen"]
+        XCTAssertTrue(poll(5) { take.exists && take.isHittable && take.frame.maxY < app.frame.maxY - 20 },
+                      "The button to take the suggestion over is not in sight after picking")
+        _ = app.settled()
+        return take
     }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
@@ -82,12 +117,8 @@ final class CatalogBrowseUITests: XCTestCase {
         shot(app, "90-katalog-4-geschmack", dark: dark)
         row(app, "Peach").tap()
 
-        let take = app.buttons["Vorschlag übernehmen"]
-        XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
-        _ = app.settled()
-        reveal(take, app, swipes: 5) // below the fold of the lazy list
-        XCTAssertTrue(take.isHittable, "Picking a flavour shows no suggestion")
-        shot(app, "90-katalog-5-vorschlag", dark: dark)
+        let take = takeButtonInSight(app)
+        shot(app, "90-katalog-5-nach-auswahl", dark: dark)
         take.tap()
         let feedback = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Vorschlag übernommen: „Power Gel“")).firstMatch
         let name = app.textFields["Name"]
@@ -126,14 +157,81 @@ final class CatalogBrowseUITests: XCTestCase {
 
     private func checkLoading(dark: Bool) {
         let app = openBrowser(dark: dark, list: list, held: true)
-        XCTAssertTrue(app.staticTexts["Lade den Katalog …"].waitForExistence(timeout: 5), "No loading state")
+        let placeholders = app.descendants(matching: .any)["catalogSkeleton"]
+        XCTAssertTrue(placeholders.waitForExistence(timeout: 5), "No placeholders while loading")
         shot(app, "92-katalog-laedt", dark: dark)
         hold.release()
         XCTAssertTrue(row(app, "Acme Sport").waitForExistence(timeout: 30))
-        XCTAssertFalse(app.staticTexts["Lade den Katalog …"].exists)
+        XCTAssertFalse(placeholders.exists)
         shot(app, "92-katalog-geladen", dark: dark)
     }
 
+    private func checkEmpty(dark: Bool) {
+        let app = openBrowser(dark: dark, list: "")
+        XCTAssertTrue(app.staticTexts["Der Katalog ist noch leer"].waitForExistence(timeout: 10))
+        shot(app, "91-katalog-leer", dark: dark)
+        app.buttons["Von Hand eintragen"].tap()
+        XCTAssertTrue(app.navigationBars["Katalog"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Produkt anlegen"].exists)
+    }
+
+    private func checkFromInventory(dark: Bool) {
+        let app = start(dark: dark, list: list)
+        shot(app, "93-bestand-1-leer", dark: dark)
+        openFromInventory(app)
+        row(app, "Acme Sport").tap()
+        row(app, "Power Gel").tap()
+        row(app, "Cola").tap()
+        let take = takeButtonInSight(app)
+        shot(app, "93-bestand-2-nach-auswahl", dark: dark)
+        take.tap()
+        let save = app.buttons["Sichern"]
+        XCTAssertTrue(poll(5) { save.isEnabled })
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Power Gel"].firstMatch.waitForExistence(timeout: 10), "Product was not saved")
+        XCTAssertTrue(app.buttons["browseCatalog"].waitForExistence(timeout: 5), "No catalog entry beside products")
+        shot(app, "93-bestand-3-mit-produkt", dark: dark)
+    }
+
+    /// An empty catalog opened from the inventory leads on to the form.
+    func testByHandFromInventory() {
+        let app = start(dark: false, list: "")
+        openFromInventory(app)
+        app.buttons["Von Hand eintragen"].tap()
+        XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 10))
+    }
+
+    private func checkManyEntries(dark: Bool, largest: Bool) {
+        let app = start(dark: dark, list: manyEntries, arguments: largest ? largeText : [])
+        let name = largest ? "95-groesste-schrift" : "94-viele"
+        if largest { shot(app, "\(name)-0-bestand", dark: dark) }
+        let browse = app.buttons["browseCatalog"]
+        reveal(browse, app, swipes: 4)
+        if largest { shot(app, "\(name)-0b-bestand-gescrollt", dark: dark) }
+        openFromInventory(app)
+        XCTAssertTrue(row(app, "Acme Sport").waitForExistence(timeout: 10))
+        shot(app, "\(name)-1-marken", dark: dark)
+        row(app, "Acme Sport").tap()
+        XCTAssertTrue(app.navigationBars["Acme Sport Nutrition International"].waitForExistence(timeout: 5))
+        shot(app, "\(name)-2-produkte", dark: dark)
+        reveal(row(app, "Isotonic Power Gel"), app, swipes: 8)
+        row(app, "Isotonic Power Gel").tap()
+        XCTAssertTrue(app.navigationBars["Isotonic Power Gel with Electrolytes"].waitForExistence(timeout: 5))
+        shot(app, "\(name)-3-geschmack", dark: dark)
+        reveal(row(app, "Peach"), app, swipes: 12)
+        row(app, "Peach").tap()
+        _ = takeButtonInSight(app)
+        shot(app, "\(name)-4-nach-auswahl", dark: dark)
+    }
+
+    func testEmptyLight() { checkEmpty(dark: false) }
+    func testEmptyDark() { checkEmpty(dark: true) }
+    func testFromInventoryLight() { checkFromInventory(dark: false) }
+    func testFromInventoryDark() { checkFromInventory(dark: true) }
+    func testManyEntriesLight() { checkManyEntries(dark: false, largest: false) }
+    func testManyEntriesDark() { checkManyEntries(dark: true, largest: false) }
+    func testLargestTextLight() { checkManyEntries(dark: false, largest: true) }
+    func testLargestTextDark() { checkManyEntries(dark: true, largest: true) }
     func testLoadingLight() { checkLoading(dark: false) }
     func testLoadingDark() { checkLoading(dark: true) }
     func testBrowseAndTakeOverLight() { checkBrowseAndTakeOver(dark: false) }
