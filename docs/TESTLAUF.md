@@ -19,7 +19,7 @@ scripts/app-tests.sh -only-testing:CarbStockUITests/LookUITests  # einzelne Test
 CARBSTOCK_LOOK=both CARBSTOCK_SHOTS=/tmp/shots scripts/app-tests.sh        # alles mit Bildern in Hell und Dunkel
 ```
 
-`scripts/app-tests.sh` legt einen eigenen Simulator an, startet ihn neben dem Bauen und löscht ihn danach. Am Ende stehen die Zeiten im Protokoll (`== build`, `== tests`, `== total`).
+`scripts/app-tests.sh` legt einen eigenen Simulator an, startet ihn nach dem Bauen, nimmt Dienste heraus, die niemand braucht (Siri, Widgets, Push …), und löscht ihn am Ende. Am Ende stehen die Zeiten im Protokoll (`== build`, `== tests`, `== total`).
 
 Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer alles.
 

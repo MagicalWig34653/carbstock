@@ -17,7 +17,7 @@ read -r runtime root < <(xcrun simctl list runtimes ios -j | python3 -I -c 'impo
 r = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]
 print(r["identifier"], r["runtimeRoot"])')
 device="$(xcrun simctl create "CarbStock tests $$" 'iPhone 18 Pro' "$runtime")"
-trap 'kill "${build:-}" 2>/dev/null || true; xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true' EXIT
+trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true' EXIT
 
 # Services of the simulated iPhone that neither the app nor a test uses (Siri, widgets, push, news, home, music, …). A CI Mac
 # has 7 GB and three cores: with all of them running it had no free memory, and `apsd` with its log took two of the cores.
@@ -41,31 +41,15 @@ unused=(accessibility.heard activityawardsd activitysharingd amsaccountsd amseng
 settings=(-project CarbStock.xcodeproj -scheme CarbStock -derivedDataPath "$DERIVED"
   CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO COMPILATION_CACHE_ENABLE_CACHING=YES COMPILER_INDEX_STORE_ENABLE=NO)
 xcodebuild build-for-testing "${settings[@]}" -destination 'generic/platform=iOS Simulator' "ARCHS=$(uname -m)" \
-  -showBuildTimingSummary >"$BUILD_LOG" 2>&1 &
-build=$!
-# The simulator boots beside the build, but only once the build is at work: xcodebuild asks CoreSimulator before it starts,
-# and on a CI Mac it got no answer for three to six minutes while a new simulator was booting.
-for _ in $(seq 120); do
-  if grep -q "Building targets" "$BUILD_LOG" || ! kill -0 "$build" 2>/dev/null; then break; fi
-  sleep 1
-done
-since "build started"
-{
-  xcrun simctl bootstatus "$device" -b >/dev/null
-  # Only once it is up, a boot never ends without them; `simctl boot --disabledJob` has no effect with Xcode 27.3.
-  jobs=("${unused[@]/#/$root/System/Library/LaunchDaemons/com.apple.}")
-  xcrun simctl spawn "$device" launchctl bootout user/foreground "${jobs[@]/%/.plist}" || true
-  since boot
-  # The first app on a new simulator takes long as well.
-  xcrun simctl launch "$device" com.apple.Preferences >/dev/null 2>&1 || true
-  xcrun simctl terminate "$device" com.apple.Preferences >/dev/null 2>&1 || true
-  since "first app"
-} &
-boot=$!
-wait "$build" || { grep -E "error:|\*\* " "$BUILD_LOG" | sort -u; exit 1; }
+  -showBuildTimingSummary >"$BUILD_LOG" 2>&1 || { grep -E "error:|\*\* " "$BUILD_LOG" | sort -u; exit 1; }
 since build
-wait "$boot"
-since "build and boot"
+# Not beside the build: a CI Mac has no memory for both, each waited for the other and together they took ten minutes.
+booting=$SECONDS
+xcrun simctl bootstatus "$device" -b >/dev/null
+# Only once it is up, a boot never ends without them; `simctl boot --disabledJob` has no effect with Xcode 27.3.
+jobs=("${unused[@]/#/$root/System/Library/LaunchDaemons/com.apple.}")
+xcrun simctl spawn "$device" launchctl bootout user/foreground "${jobs[@]/%/.plist}" || true
+since boot "$booting"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 
 started=$SECONDS
