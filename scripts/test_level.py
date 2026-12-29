@@ -32,7 +32,7 @@ INVENTORY = ["CareRoundUITests", "EmptyStateGoesAwayUITests/testInventoryEmptySt
 BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/testCatalogHitLight", "CatalogUITests/testLookupStatesLight"]
 SHOPPING = ["PurchaseVerdictUITests", "HigFixesUITests/testShoppingSheetsAsk", "HigFixesUITests/testShoppingAndHistoryActions",
             "HigFixesUITests/testHistoryDetailDelete", "HigFixesUITests/testOfferSurvivesSwitching",
-            "HigFixesUITests/testFieldsKeepTheirLabels"]
+            "HigFixesUITests/testFieldsKeepTheirLabels", "SodiumUITests/testSaltCapsuleLight"]
 TRAINING = ["HigFixesUITests/testTrainingSheetsAsk", "HigFixesUITests/testSessionActionsAndDelete",
             "EmptyStateGoesAwayUITests/testTrainingEmptyStateGoesAway", "HigFixesUITests/testFieldsKeepTheirLabels"]
 # Changed file -> UI tests of its area. The unit tests always run too.
@@ -40,7 +40,8 @@ SMALL = {
     "App/Features/Demand/DemandView.swift": ["EmptyStateGoesAwayUITests/testDemandEmptyStateGoesAway",
                                              "EmptyStateUITests/testEveryTabShowsANeutralEmptyState"],
     "App/Features/UseFirst/UseFirstView.swift": ["EmptyStateUITests/testEveryTabShowsANeutralEmptyState",
-                                                 "ReviewPicturesUITests/testReviewPictures"],
+                                                 "ReviewPicturesUITests/testReviewPictures",
+                                                 "SodiumUITests/testBicarbonateAndGelLight"],
     "App/Features/Inventory/BarcodeLogic.swift": BARCODE,
     "App/Features/Inventory/BarcodeScanView.swift": BARCODE,
     "App/Features/Inventory/ProductBarcodeSection.swift": BARCODE,
