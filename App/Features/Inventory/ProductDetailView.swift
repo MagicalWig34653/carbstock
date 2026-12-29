@@ -122,13 +122,13 @@ struct ProductDetailView: View {
     /// The pack as it looks on the shelf, next to the big count.
     private func header(_ summary: ProductSummary) -> some View {
         let unit = product.baseUnit
+        let pack = Self.packPrint(baseUnit: unit, carbsPerPortionG: product.carbsPerPortionG,
+                                   sodiumPerPortionMg: product.sodiumPerPortionMg)
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 18))
         return layout {
             FoilPack(look: shelf.look(product.id), empty: summary.stock <= 0, name: product.name,
-                     number: (summary.isCarbFree ? product.sodiumPerPortionMg ?? 0 : product.carbsPerPortionG)
-                         .formatted(.number.precision(.fractionLength(0))),
-                     caption: summary.isCarbFree ? "mg Natrium" : unit == .gram ? "g je Portion" : "g Carbs")
+                     number: pack.number, caption: pack.caption)
                 .tearOff(torn, look: shelf.look(product.id), width: 138)
                 .dropIn(dropped, look: shelf.look(product.id), width: 138)
             VStack(alignment: .leading, spacing: 4) {
@@ -152,6 +152,16 @@ struct ProductDetailView: View {
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 26, trailing: 8))
+    }
+
+    /// The big number on the pack and the line under it.
+    static func packPrint(baseUnit: BaseUnit, carbsPerPortionG: Double,
+                          sodiumPerPortionMg: Double?) -> (number: String, caption: String) {
+        let perPortion = baseUnit == .gram ? " je Portion" : ""
+        func whole(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0))) }
+        if carbsPerPortionG != 0 { return (whole(carbsPerPortionG), baseUnit == .gram ? "g je Portion" : "g Carbs") }
+        guard let sodiumPerPortionMg else { return ("?", "Natrium unbekannt") }
+        return (whole(sodiumPerPortionMg), "mg Natrium" + perPortion)
     }
 
     static func sodiumText(_ mg: Double?) -> String {
