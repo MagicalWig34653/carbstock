@@ -48,7 +48,7 @@ jobs:
     needs: level
     if: github.event_name == 'workflow_dispatch' && needs.level.outputs.level != 'docs'
     runs-on: xcode-27
-    # Measured 20 to 26 minutes in a full run; a slow Mac needs half as long again.
+    # The target is 30 minutes in a full run (docs/TESTLAUF.md); a slow Mac needs half as long again.
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app

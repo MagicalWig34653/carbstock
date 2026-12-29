@@ -1,6 +1,8 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 28.12.2026
+**Stand:** 29.12.2026
+
+**Testlauf (29.12.):** Stufen Doku, klein und voll, der volle Lauf auf fünf Macs verteilt, `scripts/test.sh changed` prüft nur das Betroffene. Stufen, Rezept und Zeiten: `docs/TESTLAUF.md`.
 
 **Natrium, Bicarb, 0 g Kohlenhydrate (28.12.):** Produkte ohne Kohlenhydrate (nur mit Natrium), Bicarb-Schalter, Zeichen an der Packung, beides im Katalog, in der Sicherung und im Schema **Development**. Die Veröffentlichung nach Production macht Lino **einmal** mit allen Feldern vom 27. und 28.12. (`docs/KATALOG-SCHEMA.md`). Offen (Sortiments-Karte): Kategorie im Katalog, Recovery-Produkte, Natrium aus Open Food Facts.
 
