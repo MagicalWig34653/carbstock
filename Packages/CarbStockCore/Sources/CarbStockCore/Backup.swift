@@ -267,12 +267,13 @@ public enum DuplicateProducts {
             .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
 
-    /// Groups of at least two non-archived products with the same name, brand, flavor and additives (ignoring case, accents, spacing).
+    /// Groups of at least two non-archived products with the same name, brand, flavor, additives and bicarbonate switch
+    /// (ignoring case, accents, spacing).
     public static func groups(in products: [ProductInfo]) -> [[ProductInfo]] {
         var order: [String] = []
         var byKey: [String: [ProductInfo]] = [:]
         for p in products where !p.isArchived {
-            let key = normalised(p.name) + "|" + normalised(p.brand) + "|" + normalised(p.flavor) + "|\(p.hasCaffeine)|\(p.hasLactate)"
+            let key = normalised(p.name) + "|" + normalised(p.brand) + "|" + normalised(p.flavor) + "|\(p.hasCaffeine)|\(p.hasLactate)|\(p.hasBicarbonate)"
             if byKey[key] == nil { order.append(key) }
             byKey[key, default: []].append(p)
         }
@@ -284,7 +285,14 @@ public enum DuplicateProducts {
     public static func canMerge(_ source: ProductInfo, into target: ProductInfo) -> Bool {
         source.id != target.id && source.baseUnit == target.baseUnit
             && abs(source.carbsPerBaseUnit - target.carbsPerBaseUnit) < 1e-9
-            && source.sodiumPerPortionMg.map { $0 / source.portionAmount } == target.sodiumPerPortionMg.map { $0 / target.portionAmount }
+            && sameDensity(source.sodiumPerPortionMg.map { $0 / source.portionAmount },
+                           target.sodiumPerPortionMg.map { $0 / target.portionAmount })
             && source.hasBicarbonate == target.hasBicarbonate
+    }
+
+    /// Unknown only matches unknown; known values may differ by rounding.
+    private static func sameDensity(_ a: Double?, _ b: Double?) -> Bool {
+        if let a, let b { return abs(a - b) < 1e-9 }
+        return a == nil && b == nil
     }
 }
