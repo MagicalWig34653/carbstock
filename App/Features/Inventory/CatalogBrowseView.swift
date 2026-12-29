@@ -160,13 +160,13 @@ struct CatalogBrowseView: View {
         .buttonStyle(.plain)
     }
 
-    /// "30 g Carbs je Stück · 75 mg Koffein"; what is missing is not invented.
+    /// "30 g Kohlenhydrate je Stück · 75 mg Koffein"; what is missing is not invented. The same word as in the suggestion.
     static func facts(_ item: CatalogItem) -> String {
         var parts: [String] = []
         if let carbs = item.carbsPerPortionG {
             let per = item.baseUnit == .piece ? "je Stück"
                 : item.portionAmount.map { "je \(ProductBarcodeSection.grams($0))" } ?? "je Portion"
-            parts.append("\(ProductBarcodeSection.grams(carbs)) Carbs \(per)")
+            parts.append("\(ProductBarcodeSection.grams(carbs)) Kohlenhydrate \(per)")
         } else {
             parts.append(item.category.title)
         }

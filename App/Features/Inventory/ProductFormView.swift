@@ -7,6 +7,7 @@ import SwiftUI
 struct ProductFormView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var name = ""
     @State private var brand = ""
@@ -135,7 +136,9 @@ struct ProductFormView: View {
                     // has left and the new rows are there.
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(400))
-                        withAnimation { proxy.scrollTo(ProductBarcodeSection.suggestionEndID, anchor: .bottom) }
+                        withAnimation(reduceMotion ? nil : .default) {
+                            proxy.scrollTo(ProductBarcodeSection.suggestionEndID, anchor: .bottom)
+                        }
                     }
                 })
             FoilSection("Produkt") {
