@@ -174,6 +174,48 @@ final class CatalogBrowseUITests: XCTestCase {
         shot(app, "92-katalog-geladen", dark: dark)
     }
 
+    // The placeholders also go when nothing comes of the loading: not reachable, nothing there, closed before the answer.
+
+    func testPlaceholdersGoWhenUnreachable() {
+        let app = openBrowser(dark: false, list: "down", held: true)
+        let placeholders = app.descendants(matching: .any)["catalogSkeleton"]
+        let unreachable = app.staticTexts["Katalog nicht erreichbar"]
+        XCTAssertTrue(placeholders.waitForExistence(timeout: 5))
+        hold.release()
+        XCTAssertTrue(unreachable.waitForExistence(timeout: 30))
+        XCTAssertFalse(placeholders.exists)
+        // Trying again: they come back for as long as that takes, then go again.
+        app.buttons["Erneut versuchen"].tap()
+        XCTAssertTrue(placeholders.waitForExistence(timeout: 5))
+        hold.release()
+        XCTAssertTrue(unreachable.waitForExistence(timeout: 30))
+        XCTAssertFalse(placeholders.exists)
+    }
+
+    func testPlaceholdersGoWhenNothingIsThere() {
+        let app = openBrowser(dark: false, list: "", held: true)
+        let placeholders = app.descendants(matching: .any)["catalogSkeleton"]
+        XCTAssertTrue(placeholders.waitForExistence(timeout: 5))
+        hold.release()
+        XCTAssertTrue(app.staticTexts["Der Katalog ist noch leer"].waitForExistence(timeout: 30))
+        XCTAssertFalse(placeholders.exists)
+    }
+
+    func testPlaceholdersGoWhenClosedWhileLoading() {
+        let app = openBrowser(dark: false, list: list, held: true)
+        let placeholders = app.descendants(matching: .any)["catalogSkeleton"]
+        XCTAssertTrue(placeholders.waitForExistence(timeout: 5))
+        app.navigationBars["Katalog"].buttons["Schließen"].tap()
+        XCTAssertTrue(app.navigationBars["Katalog"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(placeholders.exists)
+        // Opened again it loads afresh. Two answers: the abandoned request holds the first place.
+        app.buttons["formBrowseCatalog"].tap()
+        XCTAssertTrue(placeholders.waitForExistence(timeout: 5))
+        hold.release(2)
+        XCTAssertTrue(row(app, "Acme Sport").waitForExistence(timeout: 30))
+        XCTAssertFalse(placeholders.exists)
+    }
+
     private func checkEmpty(dark: Bool) {
         let app = openBrowser(dark: dark, list: "")
         XCTAssertTrue(app.staticTexts["Der Katalog ist noch leer"].waitForExistence(timeout: 10))
