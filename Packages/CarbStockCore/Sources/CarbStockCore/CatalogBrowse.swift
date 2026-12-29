@@ -42,7 +42,7 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
             let value = (fields[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
             return value?.isEmpty == false ? value : nil
         }
-        func number(_ key: String) -> Double? { (fields[key] as? Double).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } }
+        func number(_ key: String) -> Double? { CatalogRecord.number(fields[key]).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } }
         guard let name = text("name"), let unit = text("baseUnit").flatMap(BaseUnit.init(rawValue:)) else { return nil }
         let portion = number("portionAmount")
         self.init(id: id, brand: text("brand") ?? "Ohne Marke", name: name, flavor: text("flavor"),

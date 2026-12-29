@@ -64,6 +64,11 @@ struct PackColorSection: View {
         }
     }
 
+    /// What VoiceOver adds to "Automatisch": the colour it stands for.
+    static func automaticValue(isAutomatic: Bool, shownHex: UInt32) -> String {
+        isAutomatic ? PackHue.named(hex: shownHex)?.title ?? "Eigene Farbe" : ""
+    }
+
     static func name(of choice: PackColorChoice, flavor: String?) -> String {
         switch choice {
         case .suggested: PackHue.suggested(forFlavor: flavor).map { "\($0.title), passend zum Geschmack" } ?? "Automatisch"
@@ -129,6 +134,8 @@ private struct PackColorPicker: View {
                         if isAutomatic { Image(systemName: "checkmark").foregroundStyle(Color.ink) }
                     }
                 }
+                .accessibilityValue(PackColorSection.automaticValue(
+                    isAutomatic: isAutomatic, shownHex: isFlavor ? preview().flavor : preview().pack))
                 .accessibilityAddTraits(isAutomatic ? .isSelected : [])
             }
             FoilSection {

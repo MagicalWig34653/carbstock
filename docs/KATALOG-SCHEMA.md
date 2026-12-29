@@ -106,11 +106,9 @@ Der Maintainer hat alle Felder vom 27.12. und 28.12. am 28.12. in einem Schritt 
   `CatalogSubmission`, Beitragsmodell), `ProductLookup` fragt erst den Katalog, dann Open Food Facts, nur auf Knopfdruck;
   „Zum Katalog beitragen“ in der Produktansicht mit Bestätigungsdialog. Unsignierte Builds (`CARBSTOCK_CLOUDKIT=NO`) und Tests
   greifen nie auf CloudKit zu.
-- **Wichtig:** Ein Build, der gegen Production läuft (TestFlight, App Store), findet `CatalogEntry` dort nicht (Schema nicht
-  deployt): die Abfrage meldet „nicht erreichbar“ und die App fällt auf Open Food Facts zurück; Beiträge schlagen fehl und zeigen
-  eine Meldung. Kein Eingriff in Production nötig, aber auch noch kein Nutzen, bis der Maintainer das Schema deployt.
+- **Production:** `CatalogSubmission` und `CatalogEntry` stehen seit dem 22.12. in Production, die Felder vom 27. und 28.12. seit dem 28.12.
 - **Stufe 3 (offen):** (a) Prüf-Werkzeug für Maintainer/Agent (Beiträge laden, Vorschlag zeigen, `CatalogEntry` schreiben): braucht
   einen **CloudKit-User-Token** für die öffentliche Datenbank (`cktool save-token --type user`, nur der Maintainer kann ihn
   ausstellen); der gespeicherte Management-Token reicht nur für das Schema. (b) Beiträge zurückziehen und Meldefunktion in der
   App. (c) Admin-Rolle einem Account zuweisen und mit zwei Konten prüfen. (d) Datenschutzerklärung und Label freigeben
-  (`docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`), dann Production-Deploy durch den Maintainer.
+  (`docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`).

@@ -103,18 +103,7 @@ public enum CatalogMerge {
     /// jüngste Beitrag. Text ohne Groß-/Kleinschreibung und Leerraum verglichen, Kohlenhydrate auf 0,1 g gerundet.
     /// Beiträge zu anderen Barcodes und ungültige Beiträge zählen nicht. Ergebnis hängt nicht von der Reihenfolge ab.
     public static func merge(_ submissions: [CatalogSubmission]) -> MergedCatalogEntry? {
-        guard let code = submissions.first(where: \.isValid)?.barcode ?? submissions.first?.barcode else { return nil }
-        // Reihenfolge-unabhängig: der Barcode mit den meisten gültigen Beiträgen, sonst der kleinste.
-        let valid = submissions.filter(\.isValid)
-        let target = Dictionary(grouping: valid, by: \.barcode.digits)
-            .max { ($0.value.count, $1.key) < ($1.value.count, $0.key) }.flatMap { $0.value.first?.barcode } ?? code
-        var latest: [String: CatalogSubmission] = [:]
-        for s in valid where s.barcode == target {
-            if let old = latest[s.contributor], order(old, s) { latest[s.contributor] = s } else if latest[s.contributor] == nil { latest[s.contributor] = s }
-        }
-        let all = Array(latest.values)
-        // Erst die Einheit: „1 Stück“ und „60 g“ sind keine konkurrierenden Portionen, sondern verschiedene Angaben.
-        guard let unit = vote(all, key: { Optional($0.baseUnit) }, value: { $0.baseUnit }) else { return nil }
+        guard let (target, all, unit) = electorate(submissions) else { return nil }
         let subs = all.filter { $0.baseUnit == unit.value }
         guard !subs.isEmpty,
               let name = vote(subs, key: { Optional(textKey($0.name)) }, value: { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) }),
@@ -132,6 +121,25 @@ public enum CatalogMerge {
         return MergedCatalogEntry(barcode: target, name: name, brand: brand, flavor: flavor, category: category, baseUnit: unit, portionAmount: portion,
                                   carbsPerPortionG: carbs, sodiumPerPortionMg: sodium, hasBicarbonate: bicarbonate,
                                   contributors: all.count)
+    }
+
+    /// Who votes: per person the latest valid contribution for the most contributed barcode, and the unit most of them
+    /// use. `merge` and `CatalogModeration` count the same contributions.
+    static func electorate(_ submissions: [CatalogSubmission])
+        -> (barcode: Barcode, all: [CatalogSubmission], unit: Confirmed<BaseUnit>)? {
+        guard let code = submissions.first(where: \.isValid)?.barcode ?? submissions.first?.barcode else { return nil }
+        // Reihenfolge-unabhängig: der Barcode mit den meisten gültigen Beiträgen, sonst der kleinste.
+        let valid = submissions.filter(\.isValid)
+        let target = Dictionary(grouping: valid, by: \.barcode.digits)
+            .max { ($0.value.count, $1.key) < ($1.value.count, $0.key) }.flatMap { $0.value.first?.barcode } ?? code
+        var latest: [String: CatalogSubmission] = [:]
+        for s in valid where s.barcode == target {
+            if let old = latest[s.contributor], order(old, s) { latest[s.contributor] = s } else if latest[s.contributor] == nil { latest[s.contributor] = s }
+        }
+        let all = Array(latest.values)
+        // Erst die Einheit: „1 Stück“ und „60 g“ sind keine konkurrierenden Portionen, sondern verschiedene Angaben.
+        guard let unit = vote(all, key: { Optional($0.baseUnit) }, value: { $0.baseUnit }) else { return nil }
+        return (target, all, unit)
     }
 
     /// `a` ist älter als `b` (Gleichstand: feste Ordnung nach Kennung und Name).
@@ -327,10 +335,15 @@ public enum CatalogModeration {
                            (.hasBicarbonate, entry.hasBicarbonate.confirmations)] where n > 1 && c * 2 <= n {
             flags.append(.disputed(field))
         }
-        // Only contributions that state sodium take part in this vote.
-        let sodiumVotes = Set(submissions.filter { $0.barcode == entry.barcode && $0.sodiumPerPortionMg != nil }.map(\.contributor)).count
+        // The same voters as in the merge; only those that state sodium take part in this vote.
+        let voters = CatalogMerge.electorate(submissions)?.all.filter { $0.baseUnit == entry.baseUnit.value } ?? []
+        let sodiumVotes = voters.filter { $0.sodiumPerPortionMg != nil }.count
         if let sodium = entry.sodiumPerPortionMg, sodiumVotes > 1, sodium.confirmations * 2 <= sodiumVotes {
             flags.append(.disputed(.sodiumPerPortionMg))
+        }
+        // "No bicarbonate" also stands for contributions from before the field existed: it never silently beats a "yes".
+        if !entry.hasBicarbonate.value, voters.contains(where: \.hasBicarbonate), !flags.contains(.disputed(.hasBicarbonate)) {
+            flags.append(.disputed(.hasBicarbonate))
         }
         if entry.baseUnit.value == .gram, entry.carbsPerPortionG.value > entry.portionAmount.value { flags.append(.implausibleCarbs) }
         return ReviewProposal(entry: entry, flags: flags)
@@ -389,9 +402,9 @@ public enum CatalogRecord {
         let category = (fields["category"] as? String).flatMap(ProductCategory.init(rawValue:))
         guard let raw = fields["barcode"] as? String, let code = try? Barcode(raw),
               let name = (fields["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
-              let portion = fields["portionAmount"] as? Double, portion > 0,
-              let carbs = fields["carbsPerPortionG"] as? Double,
-              Nutrition.isUsable(carbs: carbs, sodium: fields["sodiumPerPortionMg"] as? Double, category: category),
+              let portion = number(fields["portionAmount"]), portion > 0,
+              let carbs = number(fields["carbsPerPortionG"]),
+              Nutrition.isUsable(carbs: carbs, sodium: number(fields["sodiumPerPortionMg"]), category: category),
               let n = fields["confirmations"] as? Int, n >= 1,
               let unit = (fields["baseUnit"] as? String).flatMap(BaseUnit.init(rawValue:)) else { return nil }
         let brand = (fields["brand"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
@@ -403,13 +416,18 @@ public enum CatalogRecord {
                                   baseUnit: .init(value: unit, confirmations: n),
                                   portionAmount: .init(value: portion, confirmations: n),
                                   carbsPerPortionG: .init(value: carbs, confirmations: n),
-                                  sodiumPerPortionMg: (fields["sodiumPerPortionMg"] as? Double).map { .init(value: $0, confirmations: n) },
+                                  sodiumPerPortionMg: number(fields["sodiumPerPortionMg"]).map { .init(value: $0, confirmations: n) },
                                   hasBicarbonate: .init(value: fields["hasBicarbonate"] as? Int == 1, confirmations: n),
                                   contributors: n)
     }
 
     public static func suggestion(from fields: [String: any Sendable]) -> ProductSuggestion? {
         entry(from: fields)?.suggestion ?? CatalogItem(id: "", fields: fields)?.suggestion
+    }
+
+    /// A CloudKit number can arrive as whole number even where the field is a `DOUBLE`.
+    static func number(_ value: (any Sendable)?) -> Double? {
+        (value as? Double) ?? (value as? Int).map(Double.init)
     }
 
     /// Pseudonyme Kennung aus der iCloud-Nutzerkennung: SHA-256 mit Salz, 32 Hex-Zeichen. Nicht umkehrbar, ohne Name oder E-Mail.

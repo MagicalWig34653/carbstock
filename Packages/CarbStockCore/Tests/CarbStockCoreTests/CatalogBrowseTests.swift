@@ -50,6 +50,17 @@ import Testing
         #expect(powder?.portionAmount == nil)
     }
 
+    @Test func itemReadsWholeNumbersFromCloudKit() {
+        let read = CatalogItem(id: "item-3", fields: ["name": "Bar", "brand": "Acme", "category": "bar", "baseUnit": "piece",
+                                                      "portionAmount": 1, "carbsPerPortionG": 40, "sodiumPerPortionMg": 120,
+                                                      "caffeinePerPortionMg": 0, "proteinPerPortionG": 5])
+        #expect(read?.portionAmount == 1)
+        #expect(read?.carbsPerPortionG == 40)
+        #expect(read?.sodiumPerPortionMg == 120)
+        #expect(read?.caffeinePerPortionMg == 0)
+        #expect(read?.proteinPerPortionG == 5)
+    }
+
     @Test func itemCarriesEverythingIntoTheSuggestion() {
         let read = CatalogItem(id: "entry-4006381333931", fields: [
             "barcode": "4006381333931", "name": "Power Gel", "brand": "Acme", "flavor": "Orange", "category": "gel",

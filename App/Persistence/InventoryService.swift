@@ -58,7 +58,7 @@ final class InventoryService {
             hasCaffeine: product.hasCaffeine, hasLactate: product.hasLactate, category: product.category,
             baseUnit: product.baseUnit, sodiumPerPortionMg: product.sodiumPerPortionMg,
             hasBicarbonate: product.hasBicarbonate, isCarbFree: product.carbsPerPortionG == 0,
-            sodiumTotalMg: Double(total) * (product.sodiumPerPortionMg ?? 0) / product.info.portionAmount,
+            sodiumTotalMg: product.sodiumPerPortionMg.map { Double(total) * $0 / product.info.portionAmount },
             isArchived: product.isArchived, stock: total,
             carbsTotalG: Double(total) * product.info.carbsPerBaseUnit,
             earliestExpiry: expiries.compactMap { $0 }.min(), batchesWithStock: expiries)
@@ -127,7 +127,10 @@ final class InventoryService {
         product.name = draft.name.trimmingCharacters(in: .whitespaces)
         product.brand = brand.isEmpty ? nil : brand
         product.flavor = Flavor.normalised(draft.flavor)
-        product.categoryRaw = draft.category.rawValue
+        // A category from a newer version reads as `.gel`; saving that fallback would overwrite it.
+        if ProductCategory(rawValue: product.categoryRaw) != nil || draft.category != .gel {
+            product.categoryRaw = draft.category.rawValue
+        }
         product.baseUnitRaw = draft.baseUnit.rawValue
         product.portionAmount = draft.effectivePortion
         product.carbsPerPortionG = draft.carbsPerPortionG ?? 0
