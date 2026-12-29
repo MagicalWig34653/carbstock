@@ -79,8 +79,13 @@ struct OfferDeciderView: View {
 
     /// What is shown about a product already in stock.
     static func facts(of product: ProductInfo) -> [(label: String, value: String)] {
-        var facts = [(label: "Carbs", value: "\(product.carbsPerPortionG.formatted()) g je \(product.baseUnit == .gram ? "Portion" : "Stück")")]
-        if let sodium = product.sodiumPerPortionMg { facts.append((label: "Natrium", value: Fmt.milligrams(sodium))) }
+        let per = "je \(product.baseUnit == .gram ? "Portion" : "Stück")"
+        var facts = [(label: "Carbs", value: "\(product.carbsPerPortionG.formatted()) g \(per)")]
+        if let sodium = product.sodiumPerPortionMg {
+            let none = sodium == 0 ? " (ohne Elektrolyte)" : ""
+            facts.append((label: "Natrium", value: "\(Fmt.milligrams(sodium)) \(per)\(none)"))
+        }
+        if product.hasBicarbonate { facts.append((label: "Bicarb", value: "Ja")) }
         return facts
     }
 

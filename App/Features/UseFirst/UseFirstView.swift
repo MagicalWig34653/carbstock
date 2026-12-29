@@ -86,7 +86,12 @@ struct UseFirstView: View {
 
     /// Quantity and content of a batch row.
     static func rowText(product: ProductInfo, quantity: Int, carbsG: Double) -> String {
-        "\(Fmt.quantity(quantity, unit: product.baseUnit)) · \(Fmt.content(carbsG: carbsG, sodiumMg: Double(quantity) * (product.sodiumPerPortionMg ?? 0) / product.portionAmount, carbFree: product.carbsPerPortionG == 0))"
+        let sodium = product.sodiumPerPortionMg.map { Double(quantity) * $0 / product.portionAmount }
+        let content = Fmt.content(carbsG: carbsG, sodiumMg: sodium, carbFree: product.carbsPerPortionG == 0)
+        // In words what the marks on the pack show: they are hidden from VoiceOver.
+        return ([Fmt.quantity(quantity, unit: product.baseUnit), content]
+            + ProductSummary.sodiumNotes(product.sodiumPerPortionMg, hasBicarbonate: product.hasBicarbonate))
+            .joined(separator: " · ")
     }
 
     private func row(_ e: UseFirstEntry) -> some View {

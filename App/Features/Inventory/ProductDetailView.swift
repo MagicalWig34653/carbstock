@@ -157,9 +157,11 @@ struct ProductDetailView: View {
     /// The big number on the pack and the line under it.
     static func packPrint(baseUnit: BaseUnit, carbsPerPortionG: Double,
                           sodiumPerPortionMg: Double?) -> (number: String, caption: String) {
-        let carbFree = carbsPerPortionG == 0
-        return ((carbFree ? sodiumPerPortionMg ?? 0 : carbsPerPortionG).formatted(.number.precision(.fractionLength(0))),
-                carbFree ? "mg Natrium" : baseUnit == .gram ? "g je Portion" : "g Carbs")
+        let perPortion = baseUnit == .gram ? " je Portion" : ""
+        func whole(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0))) }
+        if carbsPerPortionG != 0 { return (whole(carbsPerPortionG), baseUnit == .gram ? "g je Portion" : "g Carbs") }
+        guard let sodiumPerPortionMg else { return ("?", "Natrium unbekannt") }
+        return (whole(sodiumPerPortionMg), "mg Natrium" + perPortion)
     }
 
     static func sodiumText(_ mg: Double?) -> String {

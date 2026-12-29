@@ -2,6 +2,8 @@
 
 **Stand:** 29.12.2026
 
+**Zweitprüfung Natrium und Essensplan (29.12.):** Fehler im Rechenkern (Salz und Natrium im Ist, Trinkmomente, Fälligkeit, Vorschlag, Katalog-Abgleich) und in der Anzeige (unbekanntes Natrium, Kopfzeile, Kauf-Text, VoiceOver) behoben, je mit Test. Entscheidungen in `docs/entscheidungen.md`.
+
 **Essensplan auf dem Karoo (29.12.):** Abgenommenes Konzept mit Entscheidungen, Testfällen und Reihenfolge zum Bauen in `docs/konzept-karoo.md`; die Route ist freiwillig, Strecke und Zeit reichen (Abschnitt 5.1). Der Rechenkern ist auf `main`, die Test-App liegt im Repo `carbstock-karoo`; die Datenfelder auf dem Karoo (Stufe 4) folgen.
 
 **Natrium, Bicarb, 0 g Kohlenhydrate (28.12.):** Produkte ohne Kohlenhydrate (nur mit Natrium), Bicarb-Schalter, Zeichen an der Packung, beides im Katalog, in der Sicherung und im Schema. Alle Felder vom 27. und 28.12. sind in Production veröffentlicht (Lino 28.12., am 29.12. lesend geprüft). Offen (Sortiments-Karte): Kategorie im Katalog, Recovery-Produkte, Natrium aus Open Food Facts.
@@ -116,7 +118,7 @@ Nicht geprüft: Erinnerungen auf einem echten Gerät (Spike S3), Tippen auf Meld
 - **Spike S4 (zwei Geräte, echte Health-Daten):** ungeprüft. Die App nimmt nicht an, dass jede Fahrt auf jedem Gerät liegt; der Abgleich läuft zeitbasiert (AC-X3), nicht über die Health-UUID.
 - **Sicht-Prüfung mit Health-Daten** steht aus: Leerzustand von „Fahrten“ im Simulator gesehen (23.11.), aber ohne Fahrten; Listen, Vorschläge und „Vielleicht doppelt“ nur durch Attrappen-Tests belegt.
 
-## CloudKit-Schema (in Production, zuletzt 29.11.)
+## CloudKit-Schema (in Production, zuletzt 28.12.)
 - **Stand:** Der Maintainer hat das Schema am 25.11. nach Production deployt und am 29.11. um die Barcode-Felder ergänzt. Am 29.11. per `scripts/pruefe-cloudkit-schema.py --environment production` (nur lesend) belegt: `CD_Batch` (18 Felder), `CD_Product` (23, mit `CD_barcode` STRING und `CD_barcode_ckAsset` ASSET), `CD_PurchaseEvaluation` (13), `CD_ShoppingListItem` (16), `CD_StockMovement` (17), „Schema stimmt überein“. Development ebenso.
 - **Wie angelegt:** `cloudkit/schema.ckdb` per `cktool` nach Development importiert, ohne iCloud-Anmeldung (gespeicherter CloudKit-Management-Token):
   ```
