@@ -32,9 +32,10 @@ final class ReviewPicturesUITests: XCTestCase {
 
         product.tap()
         let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'von '")).firstMatch
-        appears(batch)
+        appears(app.buttons["Bearbeiten"])
         try shot("02-product")
-        for _ in 0..<4 where !batch.isHittable { app.swipeUp() }
+        // The batches sit below the fold, and a lazy list only builds them once scrolled to.
+        for _ in 0..<4 where !(batch.exists && batch.isHittable) { app.swipeUp() }
         batch.tap()
         appears(app.navigationBars["Buchen"])
         try shot("03-booking")

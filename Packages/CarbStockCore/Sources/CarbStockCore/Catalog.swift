@@ -15,11 +15,15 @@ public struct CatalogSubmission: Hashable, Sendable {
     public var baseUnit: BaseUnit
     public var portionAmount: Double
     public var carbsPerPortionG: Double
+    /// `nil` = unknown, 0 = without electrolytes.
+    public var sodiumPerPortionMg: Double?
+    public var hasBicarbonate: Bool
     public var submittedAt: Date
 
     public init(barcode: Barcode, contributor: String, name: String, brand: String? = nil, flavor: String? = nil,
                 baseUnit: BaseUnit = .piece,
-                portionAmount: Double, carbsPerPortionG: Double, submittedAt: Date) {
+                portionAmount: Double, carbsPerPortionG: Double, sodiumPerPortionMg: Double? = nil,
+                hasBicarbonate: Bool = false, submittedAt: Date) {
         self.barcode = barcode
         self.contributor = contributor
         self.name = name
@@ -28,11 +32,14 @@ public struct CatalogSubmission: Hashable, Sendable {
         self.baseUnit = baseUnit
         self.portionAmount = portionAmount
         self.carbsPerPortionG = carbsPerPortionG
+        self.sodiumPerPortionMg = sodiumPerPortionMg
+        self.hasBicarbonate = hasBicarbonate
         self.submittedAt = submittedAt
     }
 
     var isValid: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && portionAmount > 0 && carbsPerPortionG > 0
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && portionAmount > 0
+            && Nutrition.isUsable(carbs: carbsPerPortionG, sodium: sodiumPerPortionMg)
     }
 
     /// Was einem eigenen Produkt zum Beitragen fehlt.
@@ -43,7 +50,7 @@ public struct CatalogSubmission: Hashable, Sendable {
         if (try? Barcode(product.barcode ?? "")) == nil { list.append(.barcode) }
         if product.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { list.append(.name) }
         if product.baseUnit == .gram, !(product.portionAmount > 0) { list.append(.portion) }
-        if !(product.carbsPerPortionG > 0) { list.append(.carbs) }
+        if !Nutrition.isUsable(carbs: product.carbsPerPortionG, sodium: product.sodiumPerPortionMg) { list.append(.carbs) }
         return list
     }
 
@@ -57,7 +64,8 @@ public struct CatalogSubmission: Hashable, Sendable {
                   brand: brand?.isEmpty == false ? brand : nil, flavor: flavor?.isEmpty == false ? flavor : nil,
                   baseUnit: product.baseUnit,
                   portionAmount: product.baseUnit == .piece ? 1 : product.portionAmount,
-                  carbsPerPortionG: product.carbsPerPortionG, submittedAt: submittedAt)
+                  carbsPerPortionG: product.carbsPerPortionG, sodiumPerPortionMg: product.sodiumPerPortionMg,
+                  hasBicarbonate: product.hasBicarbonate, submittedAt: submittedAt)
     }
 }
 
@@ -80,6 +88,9 @@ public struct MergedCatalogEntry: Hashable, Sendable {
     public var baseUnit: Confirmed<BaseUnit>
     public var portionAmount: Confirmed<Double>
     public var carbsPerPortionG: Confirmed<Double>
+    /// `nil` if nobody stated a value; contributions without one do not vote.
+    public var sodiumPerPortionMg: Confirmed<Double>?
+    public var hasBicarbonate: Confirmed<Bool>
     /// Beitragende mit gültigem Beitrag (einer je Person).
     public var contributors: Int
 }
@@ -111,8 +122,12 @@ public enum CatalogMerge {
                          value: { $0.brand?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" })
         let flavor = vote(subs, key: { $0.flavor.map(textKey).flatMap { $0.isEmpty ? nil : $0 } },
                           value: { $0.flavor?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" })
+        let sodium = vote(subs, key: { $0.sodiumPerPortionMg.map { Int($0.rounded()) } },
+                          value: { $0.sodiumPerPortionMg ?? 0 })
+        guard let bicarbonate = vote(subs, key: { Optional($0.hasBicarbonate) }, value: { $0.hasBicarbonate }) else { return nil }
         return MergedCatalogEntry(barcode: target, name: name, brand: brand, flavor: flavor, baseUnit: unit, portionAmount: portion,
-                                  carbsPerPortionG: carbs, contributors: all.count)
+                                  carbsPerPortionG: carbs, sodiumPerPortionMg: sodium, hasBicarbonate: bicarbonate,
+                                  contributors: all.count)
     }
 
     /// `a` ist älter als `b` (Gleichstand: feste Ordnung nach Kennung und Name).
@@ -244,7 +259,8 @@ extension MergedCatalogEntry {
         // Bei Stück-Einträgen ist die Portion „1 Stück“, keine Gramm-Angabe.
         ProductSuggestion(name: name.value, brand: brand?.value, flavor: flavor?.value,
                           portionAmount: baseUnit.value == .gram ? portionAmount.value : nil,
-                          carbsPerPortionG: carbsPerPortionG.value, portionUnit: baseUnit.value,
+                          carbsPerPortionG: carbsPerPortionG.value, sodiumPerPortionMg: sodiumPerPortionMg?.value,
+                          hasBicarbonate: hasBicarbonate.value, portionUnit: baseUnit.value,
                           confirmations: carbsPerPortionG.confirmations)
     }
 }
@@ -266,7 +282,7 @@ extension ScanResolver {
 
 // MARK: Moderation
 
-public enum CatalogField: Hashable, Sendable { case name, baseUnit, portionAmount, carbsPerPortionG }
+public enum CatalogField: Hashable, Sendable { case name, baseUnit, portionAmount, carbsPerPortionG, sodiumPerPortionMg, hasBicarbonate }
 
 /// Vorschlag für den Prüfer (Maintainer oder Claude-Agent): zusammengeführter Eintrag und Auffälligkeiten.
 public struct ReviewProposal: Equatable, Sendable {
@@ -292,8 +308,14 @@ public enum CatalogModeration {
         let n = entry.contributors
         for (field, c) in [(CatalogField.name, entry.name.confirmations), (.baseUnit, entry.baseUnit.confirmations),
                            (.portionAmount, entry.portionAmount.confirmations),
-                           (.carbsPerPortionG, entry.carbsPerPortionG.confirmations)] where n > 1 && c * 2 <= n {
+                           (.carbsPerPortionG, entry.carbsPerPortionG.confirmations),
+                           (.hasBicarbonate, entry.hasBicarbonate.confirmations)] where n > 1 && c * 2 <= n {
             flags.append(.disputed(field))
+        }
+        // Only contributions that state sodium take part in this vote.
+        let sodiumVotes = Set(submissions.filter { $0.barcode == entry.barcode && $0.sodiumPerPortionMg != nil }.map(\.contributor)).count
+        if let sodium = entry.sodiumPerPortionMg, sodiumVotes > 1, sodium.confirmations * 2 <= sodiumVotes {
+            flags.append(.disputed(.sodiumPerPortionMg))
         }
         if entry.baseUnit.value == .gram, entry.carbsPerPortionG.value > entry.portionAmount.value { flags.append(.implausibleCarbs) }
         return ReviewProposal(entry: entry, flags: flags)
@@ -324,6 +346,9 @@ public enum CatalogRecord {
         ]
         if let brand = entry.brand { f["brand"] = brand.value }
         if let flavor = entry.flavor { f["flavor"] = flavor.value }
+        if let sodium = entry.sodiumPerPortionMg { f["sodiumPerPortionMg"] = sodium.value }
+        // CloudKit has no boolean; no field means no.
+        if entry.hasBicarbonate.value { f["hasBicarbonate"] = 1 }
         return f
     }
 
@@ -336,6 +361,8 @@ public enum CatalogRecord {
         ]
         if let brand = submission.brand { f["brand"] = brand }
         if let flavor = submission.flavor { f["flavor"] = flavor }
+        if let sodium = submission.sodiumPerPortionMg { f["sodiumPerPortionMg"] = sodium }
+        if submission.hasBicarbonate { f["hasBicarbonate"] = 1 }
         return f
     }
 
@@ -345,7 +372,8 @@ public enum CatalogRecord {
         guard let raw = fields["barcode"] as? String, let code = try? Barcode(raw),
               let name = (fields["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty,
               let portion = fields["portionAmount"] as? Double, portion > 0,
-              let carbs = fields["carbsPerPortionG"] as? Double, carbs > 0,
+              let carbs = fields["carbsPerPortionG"] as? Double,
+              Nutrition.isUsable(carbs: carbs, sodium: fields["sodiumPerPortionMg"] as? Double),
               let n = fields["confirmations"] as? Int, n >= 1,
               let unit = (fields["baseUnit"] as? String).flatMap(BaseUnit.init(rawValue:)) else { return nil }
         let brand = (fields["brand"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
@@ -355,7 +383,10 @@ public enum CatalogRecord {
                                   flavor: flavor.map { .init(value: $0, confirmations: n) },
                                   baseUnit: .init(value: unit, confirmations: n),
                                   portionAmount: .init(value: portion, confirmations: n),
-                                  carbsPerPortionG: .init(value: carbs, confirmations: n), contributors: n)
+                                  carbsPerPortionG: .init(value: carbs, confirmations: n),
+                                  sodiumPerPortionMg: (fields["sodiumPerPortionMg"] as? Double).map { .init(value: $0, confirmations: n) },
+                                  hasBicarbonate: .init(value: fields["hasBicarbonate"] as? Int == 1, confirmations: n),
+                                  contributors: n)
     }
 
     /// Pseudonyme Kennung aus der iCloud-Nutzerkennung: SHA-256 mit Salz, 32 Hex-Zeichen. Nicht umkehrbar, ohne Name oder E-Mail.

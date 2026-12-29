@@ -35,6 +35,10 @@ struct ProductDetailView: View {
                 }
                 LabeledContent(product.baseUnit == .gram ? "Carbs je Portion (\(Fmt.grams(product.portionAmount)))" : "Carbs je Stück",
                                value: Fmt.grams(product.carbsPerPortionG))
+                LabeledContent(product.baseUnit == .gram ? "Natrium je Portion" : "Natrium je Stück",
+                               value: Self.sodiumText(product.sodiumPerPortionMg))
+                    .accessibilityElement(children: .combine)
+                if product.hasBicarbonate { LabeledContent("Bicarb", value: "Ja") }
                 LabeledContent("Geschmack", value: product.flavor ?? "Keiner")
                 LabeledContent("Barcode", value: product.barcode ?? "Keiner")
                     .accessibilityElement(children: .combine)
@@ -122,8 +126,9 @@ struct ProductDetailView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 18))
         return layout {
             FoilPack(look: shelf.look(product.id), empty: summary.stock <= 0, name: product.name,
-                     number: product.carbsPerPortionG.formatted(.number.precision(.fractionLength(0))),
-                     caption: unit == .gram ? "g je Portion" : "g Carbs")
+                     number: (summary.isCarbFree ? product.sodiumPerPortionMg ?? 0 : product.carbsPerPortionG)
+                         .formatted(.number.precision(.fractionLength(0))),
+                     caption: summary.isCarbFree ? "mg Natrium" : unit == .gram ? "g je Portion" : "g Carbs")
                 .tearOff(torn, look: shelf.look(product.id), width: 138)
                 .dropIn(dropped, look: shelf.look(product.id), width: 138)
             VStack(alignment: .leading, spacing: 4) {
@@ -135,7 +140,7 @@ struct ProductDetailView: View {
                     .accessibilityLabel("Bestand \(Fmt.quantity(summary.stock, unit: unit))")
                 Group {
                     Text(unit == .gram ? "Gramm da" : "Stück da")
-                    Text("\(Fmt.grams(summary.carbsTotalG)) Carbs gesamt")
+                    Text("\(Fmt.content(carbsG: summary.carbsTotalG, sodiumMg: summary.sodiumTotalMg, carbFree: summary.isCarbFree)) gesamt")
                     if let brand = product.brand { Text(brand) }
                 }
                 .foregroundStyle(Color.muted)
@@ -147,6 +152,11 @@ struct ProductDetailView: View {
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 12, leading: 14, bottom: 26, trailing: 8))
+    }
+
+    static func sodiumText(_ mg: Double?) -> String {
+        guard let mg else { return "Unbekannt" }
+        return mg == 0 ? "0 mg (ohne Elektrolyte)" : Fmt.milligrams(mg)
     }
 
     /// Active batches in Core FEFO order, then archived ones.

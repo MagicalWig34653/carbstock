@@ -37,6 +37,10 @@ enum SampleData {
             mix.name = "Eigene Mischung"; mix.category = .homemade; mix.carbsPerPortionG = 60; mix.quantity = 3
             mix.packColor = .picked(.hue(.lime))
             _ = try? service.createProduct(mix)
+            var capsule = ProductDraft()
+            capsule.name = "Salzkapsel"; capsule.category = .supplement; capsule.carbsPerPortionG = 0
+            capsule.sodiumPerPortionMg = 215; capsule.quantity = 30
+            _ = try? service.createProduct(capsule)
             for product in (try? context.fetch(FetchDescriptor<Product>())) ?? [] {
                 switch product.name {
                 case "Kurbel Gel 25": (product.packColor, product.flavorColor) = ("black", "orange")

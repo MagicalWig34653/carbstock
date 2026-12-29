@@ -115,6 +115,8 @@ struct ProductBarcodeSection: View {
             if let flavor = suggestion.flavor { row("Geschmack", flavor) }
             if let size = suggestion.sizeText { row("Packung", size) }
             row("Kohlenhydrate", Self.carbsText(suggestion))
+            if let sodium = suggestion.sodiumPerPortionMg { row("Natrium", Self.milligrams(sodium)) }
+            if suggestion.hasBicarbonate == true { row("Bicarb", "Ja") }
             // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
             if fromCatalog, suggestion.confirmations != nil {
                 Label(Self.confirmationsText(suggestion), systemImage: "person.2")
@@ -151,6 +153,10 @@ struct ProductBarcodeSection: View {
         value.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "de_DE"))) + " g"
     }
 
+    static func milligrams(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "de_DE"))) + " mg"
+    }
+
     static func carbsText(_ s: ProductSuggestion) -> String {
         let g = grams
         guard let portion = s.carbsPerPortionG else {
@@ -174,6 +180,8 @@ struct ProductBarcodeSection: View {
         var values = [fill.name, fill.brand, fill.flavor].compactMap { $0 }.map { "„\($0)“" }
         if let portion = fill.portion { values.append("Portion \(grams(portion))") }
         if let carbs = fill.carbs { values.append("\(grams(carbs)) Kohlenhydrate") }
+        if let sodium = fill.sodium { values.append("\(milligrams(sodium)) Natrium") }
+        if fill.bicarbonate == true { values.append("Bicarb") }
         let list = values.isEmpty ? "" : " " + values.joined(separator: ", ") + "."
         return fill.carbs == nil
             ? "Vorschlag übernommen:\(list) Kohlenhydrate bitte von Hand eintragen."

@@ -37,6 +37,10 @@ final class Product {
     /// Fields of the one schema step for the next card (assortment); not filled yet.
     var proteinPerPortionG: Double?
     var caffeinePerPortionMg: Double?
+    /// Additive: `nil` = unknown, 0 = without electrolytes.
+    var sodiumPerPortionMg: Double?
+    /// Additive with default: old records are not bicarbonate.
+    var hasBicarbonate: Bool = false
     var isArchived: Bool = false
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
@@ -76,7 +80,8 @@ final class Product {
                     glucoseFructoseRatio: glucoseFructoseRatio, isArchived: isArchived,
                     hasCaffeine: hasCaffeine, hasLactate: hasLactate, barcode: barcode, packColor: packColor,
                     flavorColor: flavorColor, proteinPerPortionG: proteinPerPortionG,
-                    caffeinePerPortionMg: caffeinePerPortionMg)
+                    caffeinePerPortionMg: caffeinePerPortionMg, sodiumPerPortionMg: sodiumPerPortionMg,
+                    hasBicarbonate: hasBicarbonate)
     }
 
     var catalogContribution: CatalogContribution? {

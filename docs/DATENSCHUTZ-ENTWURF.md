@@ -17,9 +17,9 @@ auf deinem Gerät und, wenn du iCloud nutzt, in deinem privaten iCloud-Bereich (
    - *Abfrage:* Sendet die Barcode-Nummer an die öffentliche CloudKit-Datenbank des Entwicklers. Apple verarbeitet dabei
      Verbindungsdaten nach eigenen Bedingungen.
    - *Beitragen (nur wenn du „Zum Katalog beitragen“ wählst):* Gesendet werden Barcode, Produktname, Marke, Geschmack (falls eingetragen), Einheit (Stück oder Gramm), Portionsgröße,
-     Kohlenhydrate je Portion und eine pseudonyme Kennung (aus deiner iCloud-Kennung abgeleitet, nicht umkehrbar, ohne Name oder
+     Kohlenhydrate je Portion, Natrium je Portion (falls eingetragen), ob es Natriumbikarbonat ist, und eine pseudonyme Kennung (aus deiner iCloud-Kennung abgeleitet, nicht umkehrbar, ohne Name oder
      E-Mail). Beiträge sind zuerst nicht öffentlich. Ein Moderator (der Entwickler oder ein in seinem Auftrag arbeitender
-     KI-Agent) prüft sie und veröffentlicht nur den zusammengeführten Eintrag (Name, Marke, Geschmack, Portion, Kohlenhydrate, Zahl der
+     KI-Agent) prüft sie und veröffentlicht nur den zusammengeführten Eintrag (Name, Marke, Geschmack, Portion, Kohlenhydrate, Natrium, Bicarb, Zahl der
      Bestätigungen), **ohne** Kennung. Nie gesendet werden Bestände, Preise, Käufe, Training oder Gesundheitsdaten.
    - *Löschen:* Du kannst deine Beiträge zurückziehen; ein bereits veröffentlichter zusammengeführter Eintrag wird beim nächsten
      Prüfdurchlauf ohne deinen Beitrag neu berechnet. Auf Anfrage löscht der Entwickler deine Beiträge: `[Kontakt]`.

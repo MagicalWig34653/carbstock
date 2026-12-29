@@ -128,7 +128,13 @@ final class CatalogUITests: XCTestCase {
         reveal(apply, app)
         Thread.sleep(forTimeInterval: 1) // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
         let feedback = text(app, containing: "Vorschlag übernommen: „\(name)“")
-        XCTAssertTrue(tap(apply, until: feedback, timeout: 5), "Übernehmen wirkt nicht")
+        for _ in 0..<3 where apply.exists && apply.isHittable {
+            apply.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        // The feedback sits above the fold once the suggestion has collapsed.
+        sheetUp(app, until: feedback)
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5), "Übernehmen wirkt nicht")
         XCTAssertTrue(feedback.label.contains("\(carbs) g Kohlenhydrate"), "Rückmeldung ohne Kohlenhydrate: \(feedback.label)")
         let form = app.navigationBars["Produkt anlegen"]
         if let shotName {

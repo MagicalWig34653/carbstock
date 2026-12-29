@@ -34,14 +34,15 @@ enum OfferDiscountKind: String, CaseIterable, Identifiable, Sendable {
 /// Angebot, wie die Nutzerin/der Nutzer es eingibt (Spec 4.4). Kein Gedankenspiel-Zustand wird gespeichert.
 struct OfferDraft: Equatable, Sendable {
     enum Problem: Error, Hashable, Sendable {
-        case nameMissing, carbsNotPositive, portionNotPositive
+        case nameMissing, carbsUnusable, sodiumNegative, portionNotPositive
         case quantityNotPositive, priceNegative, shippingNegative, discountNegative, discountAbove100Percent
         case horizonOutOfRange
 
         var message: String {
             switch self {
             case .nameMissing: "Bitte einen Produktnamen eingeben."
-            case .carbsNotPositive: "Carbs je Portion müssen größer als 0 sein."
+            case .carbsUnusable: ProductDraft.Problem.carbsMessage
+            case .sodiumNegative: ProductDraft.Problem.sodiumNegative.message
             case .portionNotPositive: "Die Portionsgröße muss größer als 0 sein."
             case .quantityNotPositive: "Bitte die Menge des Angebots eingeben (größer als 0)."
             case .priceNegative: "Der Preis darf nicht negativ sein."
@@ -77,7 +78,8 @@ struct OfferDraft: Equatable, Sendable {
         if existingProductID == nil {
             let p = newProduct
             if p.name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.nameMissing) }
-            if !(p.carbsPerPortionG > 0) { list.append(.carbsNotPositive) }
+            if !Nutrition.isUsable(carbs: p.carbsPerPortionG, sodium: p.sodiumPerPortionMg.map { max(0, $0) }) { list.append(.carbsUnusable) }
+            if let sodium = p.sodiumPerPortionMg, sodium < 0 { list.append(.sodiumNegative) }
             if !(p.effectivePortion > 0) { list.append(.portionNotPositive) }
         }
         if (quantity ?? 0) <= 0 { list.append(.quantityNotPositive) }
@@ -98,9 +100,10 @@ struct OfferDraft: Equatable, Sendable {
         let brand = p.brand.trimmingCharacters(in: .whitespaces)
         return ProductInfo(id: newProductID, name: p.name.trimmingCharacters(in: .whitespaces),
                            brand: brand.isEmpty ? nil : brand, flavor: Flavor.normalised(p.flavor), category: p.category, baseUnit: p.baseUnit,
-                           portionAmount: p.effectivePortion, carbsPerPortionG: p.carbsPerPortionG,
+                           portionAmount: p.effectivePortion, carbsPerPortionG: p.carbsPerPortionG ?? 0,
                            glucoseFructoseRatio: p.glucoseFructoseRatio,
-                           hasCaffeine: p.category == .gel && p.hasCaffeine, hasLactate: p.category == .gel && p.hasLactate)
+                           hasCaffeine: p.category == .gel && p.hasCaffeine, hasLactate: p.category == .gel && p.hasLactate,
+                           sodiumPerPortionMg: p.sodiumPerPortionMg, hasBicarbonate: p.hasBicarbonate)
     }
 
     /// Angebotspreis nach Versand und Rabatt (Core `OfferPricing`). Nil ohne Preis oder bei ungültiger Eingabe.
@@ -143,6 +146,9 @@ struct OfferSnapshot: Codable, Equatable, Sendable {
     var baseUnitRaw: String
     var portionAmount: Double
     var carbsPerPortionG: Double
+    /// Optional: history from before sodium has no such fields.
+    var sodiumPerPortionMg: Double?
+    var hasBicarbonate: Bool?
     var glucoseFructoseRatio: Double?
     var quantity: Int
     /// Endpreis nach Versand und Rabatt.
@@ -162,6 +168,7 @@ struct OfferSnapshot: Codable, Equatable, Sendable {
         var d = ProductDraft()
         d.name = productName; d.brand = brand ?? ""; d.flavor = flavor ?? ""; d.hasCaffeine = hasCaffeine ?? false; d.hasLactate = hasLactate ?? false; d.category = category; d.baseUnit = baseUnit
         d.portionAmount = portionAmount; d.carbsPerPortionG = carbsPerPortionG
+        d.sodiumPerPortionMg = sodiumPerPortionMg; d.hasBicarbonate = hasBicarbonate ?? false
         d.glucoseFructoseRatio = glucoseFructoseRatio
         return d
     }
@@ -368,7 +375,8 @@ struct BoughtDraft: Equatable, Sendable {
         if productID == nil {
             let p = newProduct
             if p.name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.newProduct(.nameMissing)) }
-            if !(p.carbsPerPortionG > 0) { list.append(.newProduct(.carbsNotPositive)) }
+            if !Nutrition.isUsable(carbs: p.carbsPerPortionG, sodium: p.sodiumPerPortionMg.map { max(0, $0) }) { list.append(.newProduct(.carbsUnusable)) }
+            if let sodium = p.sodiumPerPortionMg, sodium < 0 { list.append(.newProduct(.sodiumNegative)) }
             if !(p.effectivePortion > 0) { list.append(.newProduct(.portionNotPositive)) }
         }
         if quantity <= 0 { list.append(.quantityNotPositive) }

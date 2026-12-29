@@ -7,14 +7,16 @@ enum PackShelf {
     static let automaticHues: [PackHue] = [.orange, .blue, .green, .red, .violet, .yellow]
 
     /// `index` is the place of the product on the shelf, oldest first.
-    static func look(category: ProductCategory, packColor: String?, flavorColor: String?, index: Int) -> PackLook {
+    static func look(category: ProductCategory, packColor: String?, flavorColor: String?, index: Int,
+                     marks: [ProductMark] = []) -> PackLook {
         let pack = PackColor(storage: packColor)?.hex ?? automaticHues[index % automaticHues.count].hex
-        return PackLook(category: category, pack: pack, flavor: PackColor(storage: flavorColor)?.hex ?? pack)
+        return PackLook(category: category, pack: pack, flavor: PackColor(storage: flavorColor)?.hex ?? pack, marks: marks)
     }
 
     static func assign(_ productsByAge: [ProductInfo]) -> [UUID: PackLook] {
         Dictionary(productsByAge.enumerated().map { index, p in
-            (p.id, look(category: p.category, packColor: p.packColor, flavorColor: p.flavorColor, index: index))
+            (p.id, look(category: p.category, packColor: p.packColor, flavorColor: p.flavorColor, index: index,
+                  marks: ProductMark.of(p)))
         }, uniquingKeysWith: { first, _ in first })
     }
 }

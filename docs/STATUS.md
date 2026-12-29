@@ -2,6 +2,8 @@
 
 **Stand:** 28.12.2026
 
+**Natrium, Bicarb, 0 g Kohlenhydrate (28.12.):** Produkte ohne Kohlenhydrate (nur mit Natrium), Bicarb-Schalter, Zeichen an der Packung, beides im Katalog, in der Sicherung und im Schema **Development**. Die Veröffentlichung nach Production macht Lino **einmal** mit allen Feldern vom 27. und 28.12. (`docs/KATALOG-SCHEMA.md`). Offen (Sortiments-Karte): Kategorie im Katalog, Recovery-Produkte, Natrium aus Open Food Facts.
+
 **Packungen und Farben (28.12., PR 14):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog; dazu HIG-Behebungen (VoiceOver nennt die Farbe auch bei „Automatisch“) und erfundene Namen in den Beispieldaten. Das Schema ist in Production veröffentlicht (Lino 27.12., am 28.12. lesend geprüft). Nächster TestFlight-Build: 0.1.0 (11).
 
 **App-Symbol (27.12.):** gefülltes Gel auf Orange (Linos Wahl „A“) liegt auf `main`, kommt mit dem nächsten TestFlight-Build.
@@ -11,6 +13,8 @@
 **HIG-Befunde (25.12.):** Produkt und Charge bearbeitbar, Rückfrage vor Verwerfen, Löschen und Zusammenführen, Aktionen auch ohne Wischen, dauerhafte Feldbeschriftungen, tippbare Buchungsmengen. Entscheidungen in `docs/entscheidungen.md`, E2E in `AppUITests/HigFixesUITests.swift`.
 
 **App-Symbol (24.12., Karte C704E22F):** neues Symbol (hell, dunkel, getönt), TestFlight-Build 6 intern, in App Store Connect VALID, „Was testen“ gesetzt, keine externe Prüfung eingereicht. Am Gerät ungeprüft.
+**Essensplan, Rechenkern (28.12., Teil A):** `FuelPlan.swift` und `FuelSuggestion.swift` in `CarbStockCore` (Flaschen, Vorschlag, Soll/Ist, Verspätung, Salz/Bicarb, Planformat v1), K-1 bis K-12 und K-14 bis K-16 als gemeinsame JSON-Testfälle. Noch ohne Oberfläche und ohne Speicherung.
+
 Diese Datei ist die Quelle der Wahrheit für den Arbeitsstand. Bei jeder Änderung des Stands mitpflegen.
 
 ## Design „Folie“ (auf `main`)

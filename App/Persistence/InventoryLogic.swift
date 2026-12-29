@@ -46,6 +46,11 @@ struct ProductSummary: Identifiable, Hashable, Sendable {
     var hasLactate = false
     var category: ProductCategory
     var baseUnit: BaseUnit
+    var sodiumPerPortionMg: Double?
+    var hasBicarbonate = false
+    /// No carbohydrates: lists show the sodium instead.
+    var isCarbFree = false
+    var sodiumTotalMg: Double = 0
     var isArchived: Bool
     var stock: Int
     var carbsTotalG: Double
@@ -58,6 +63,8 @@ struct ProductSummary: Identifiable, Hashable, Sendable {
         var parts = [brand, flavor].compactMap { Flavor.normalised($0) }
         if hasCaffeine { parts.append("mit Koffein") }
         if hasLactate { parts.append("mit Laktat") }
+        if sodiumPerPortionMg == 0 { parts.append("ohne Elektrolyte") }
+        if hasBicarbonate { parts.append("mit Bicarb") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
     var hasStock: Bool { stock > 0 }
@@ -127,12 +134,15 @@ enum InventoryList {
 /// Input of "Produkt anlegen" (spec 4.1) with its validation.
 struct ProductDraft: Equatable, Sendable {
     enum Problem: Error, Hashable, Sendable {
-        case nameMissing, carbsNotPositive, portionNotPositive, quantityNegative, priceNegative, quantityMissing
+        case nameMissing, carbsUnusable, sodiumNegative, portionNotPositive, quantityNegative, priceNegative, quantityMissing
         case barcodeInvalid(Barcode.Failure)
+        static let carbsMessage = "Bitte die Carbs eingeben. 0 g geht nur mit Natrium über 0 mg."
+
         var message: String {
             switch self {
             case .nameMissing: "Bitte einen Namen eingeben."
-            case .carbsNotPositive: "Carbs je Portion müssen größer als 0 sein."
+            case .carbsUnusable: Self.carbsMessage
+            case .sodiumNegative: "Natrium darf nicht negativ sein."
             case .portionNotPositive: "Die Portionsgröße muss größer als 0 sein."
             case .quantityNegative: "Die Menge darf nicht negativ sein."
             case .priceNegative: "Der Preis darf nicht negativ sein."
@@ -150,7 +160,11 @@ struct ProductDraft: Equatable, Sendable {
     var category: ProductCategory = .gel
     var baseUnit: BaseUnit = .piece
     var portionAmount: Double = 1
-    var carbsPerPortionG: Double = 0
+    /// `nil` = not entered yet; 0 g is a value.
+    var carbsPerPortionG: Double?
+    /// `nil` = unknown, 0 = without electrolytes.
+    var sodiumPerPortionMg: Double?
+    var hasBicarbonate = false
     var glucoseFructoseRatio: Double?
     var quantity: Int = 0
     var totalPriceCents: Int?
@@ -169,6 +183,7 @@ struct ProductDraft: Equatable, Sendable {
         hasCaffeine = product.hasCaffeine; hasLactate = product.hasLactate
         category = product.category; baseUnit = product.baseUnit; portionAmount = product.portionAmount
         carbsPerPortionG = product.carbsPerPortionG; glucoseFructoseRatio = product.glucoseFructoseRatio
+        sodiumPerPortionMg = product.sodiumPerPortionMg; hasBicarbonate = product.hasBicarbonate
         barcode = product.barcode ?? ""
         packColor = PackColorChoice(stored: product.packColor)
         flavorColor = PackColorChoice(stored: product.flavorColor)
@@ -180,7 +195,8 @@ struct ProductDraft: Equatable, Sendable {
     var problems: [Problem] {
         var list: [Problem] = []
         if name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.nameMissing) }
-        if !(carbsPerPortionG > 0) { list.append(.carbsNotPositive) }
+        if !Nutrition.isUsable(carbs: carbsPerPortionG, sodium: sodiumPerPortionMg.map { max(0, $0) }) { list.append(.carbsUnusable) }
+        if let sodiumPerPortionMg, sodiumPerPortionMg < 0 { list.append(.sodiumNegative) }
         if !(effectivePortion > 0) { list.append(.portionNotPositive) }
         if quantity < 0 { list.append(.quantityNegative) }
         if let p = totalPriceCents, p < 0 { list.append(.priceNegative) }

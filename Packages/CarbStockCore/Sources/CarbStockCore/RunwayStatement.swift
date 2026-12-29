@@ -39,7 +39,8 @@ public enum StockBreakdown {
         for b in batches where !b.isArchived {
             guard let p = byID[b.productID] else { continue }
             let q = ledger.quantity(ofBatch: b.id)
-            guard q > 0 else { continue }
+            // Capsules without carbohydrates add no empty category.
+            guard q > 0, p.carbsPerPortionG > 0 else { continue }
             sums[p.category, default: 0] += Double(q) * p.carbsPerBaseUnit
         }
         let order = ProductCategory.allCases

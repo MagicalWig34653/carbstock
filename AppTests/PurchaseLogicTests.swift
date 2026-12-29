@@ -14,7 +14,7 @@ import Testing
 
     @Test func emptyDraftListsEveryMissingField() {
         let d = OfferDraft()
-        #expect(d.problems() == [.nameMissing, .carbsNotPositive, .quantityNotPositive])
+        #expect(d.problems() == [.nameMissing, .carbsUnusable, .quantityNotPositive])
         #expect(d.problems().allSatisfy { !$0.message.isEmpty })
         #expect(gelDraft().problems().isEmpty)
     }
@@ -151,7 +151,7 @@ import Testing
 
     @Test func boughtDraftValidationAndPrefill() throws {
         var d = BoughtDraft()
-        #expect(d.problems == [.newProduct(.nameMissing), .newProduct(.carbsNotPositive), .quantityNotPositive])
+        #expect(d.problems == [.newProduct(.nameMissing), .newProduct(.carbsUnusable), .quantityNotPositive])
         d.productID = UUID(); d.quantity = 5; d.totalPriceCents = -1
         #expect(d.problems == [.priceNegative])
         let item = ShoppingListItem(freeText: "Riegel", plannedQuantity: 12, estimatedTotalPriceCents: 1800)
