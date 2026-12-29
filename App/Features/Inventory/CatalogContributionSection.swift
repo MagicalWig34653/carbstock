@@ -26,7 +26,7 @@ struct CatalogContributionSection: View {
             case .ready, .failed:
                 if let since = model.changedSince {
                     HintLabel(CatalogContributionModel.changedText(since, previousBarcode: model.changedBarcode,
-                                                                        lacksFlavorOnly: model.lacksFlavorOnly),
+                                                                        lacking: model.lacking),
                               systemImage: "clock.arrow.circlepath")
                 }
                 Button(model.changedSince == nil ? "Zum Katalog beitragen" : "Geänderte Werte beitragen",

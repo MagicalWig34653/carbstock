@@ -136,7 +136,7 @@ struct ProductBarcodeSection: View {
             if let size = suggestion.sizeText { row("Packung", size) }
             row("Kohlenhydrate", Self.carbsText(suggestion))
             if let protein = suggestion.proteinPerPortionG { row("Eiweiß", Self.grams(protein)) }
-            if let caffeine = suggestion.caffeinePerPortionMg { row("Koffein", Self.milligrams(caffeine)) }
+            if let caffeine = suggestion.caffeinePerPortionMg { row("Koffein", caffeine > 0 ? Self.milligrams(caffeine) : "ohne") }
             if let sodium = suggestion.sodiumPerPortionMg { row("Natrium", Self.milligrams(sodium)) }
             if let category = suggestion.category { row("Kategorie", category.title) }
             if suggestion.hasBicarbonate == true { row("Bicarb", "Ja") }
@@ -206,7 +206,7 @@ struct ProductBarcodeSection: View {
         if let carbs = fill.carbs { values.append("\(grams(carbs)) Kohlenhydrate") }
         if let sodium = fill.sodium { values.append("\(milligrams(sodium)) Natrium") }
         if fill.bicarbonate == true { values.append("Bicarb") }
-        if let caffeine = fill.caffeine, caffeine > 0 { values.append("\(milligrams(caffeine)) Koffein") }
+        if let caffeine = fill.caffeine { values.append(caffeine > 0 ? "\(milligrams(caffeine)) Koffein" : "ohne Koffein") }
         let list = values.isEmpty ? "" : " " + values.joined(separator: ", ") + "."
         return fill.carbs == nil
             ? "Vorschlag übernommen:\(list) Kohlenhydrate bitte von Hand eintragen."

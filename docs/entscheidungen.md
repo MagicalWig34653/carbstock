@@ -124,5 +124,6 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Die Blätter „Kamera“ und „Katalog“ hängen am Knopf: am Abschnitt schlossen sie das ganze Formular (Kamera-Knopf war so schon auf `main` betroffen).
 
 ## 2026-12-29: Koffein im gemeinsamen Katalog
-- Der Beitrag sendet Koffein je Portion nur, wenn eine Menge über 0 mg eingetragen ist (Maintainer-Entscheidung 29.12.: Koffein und Kategorie mitschicken). Das Katalog-Feld ist eine Menge, „mit Koffein“ ohne Zahl sendet nichts.
+- Der Beitrag sendet Koffein je Portion und Kategorie (Maintainer-Entscheidung 29.12.). 0 mg heißt „ohne Koffein“ (Gel mit ausgeschaltetem „Mit Koffein“), ein fehlendes Feld heißt „unbekannt“; „mit Koffein“ ohne Zahl wird nie als 0 gesendet. Grund: Das Produktdetail sagt für diese Gels schon „Koffein: Nein“, und die Bestätigung vor dem Senden nennt den Wert.
+- Ältere Beiträge ohne Kategorie oder Koffein gelten als unvollständig: Das Produkt bietet den neuen Beitrag an und nennt genau, was fehlte (Karte 29.12.). Folge: Das Angebot erscheint einmal bei jedem früher beigetragenen Produkt.
 - Dafür gibt es unter „Mit Koffein“ ein freiwilliges Feld „Koffein (mg)“. Grund: Ohne Eingabe käme bei selbst angelegten Gels nie etwas mit.

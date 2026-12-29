@@ -140,7 +140,7 @@ extension SuggestionFill {
         self.init(name: suggestion.name, brand: suggestion.brand, flavor: suggestion.flavor)
         let unit = canChangeUnit ? suggestion.portionUnit ?? current : current
         if unit != current { baseUnit = unit }
-        if (suggestion.caffeinePerPortionMg ?? 0) > 0 { hasCaffeine = true }
+        if let amount = suggestion.caffeinePerPortionMg { hasCaffeine = amount > 0 }
         barcode = suggestion.barcode
         switch unit {
         case .piece:
