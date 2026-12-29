@@ -125,6 +125,30 @@ final class SodiumUITests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
         }
 
+        // Contributed without a caffeine amount, added later: the offer says exactly what was missing.
+        openForm()
+        type("productBarcode", "5901234123457")
+        type("Name", "Testgel mit Koffein")
+        toggle("Mit Koffein")
+        type("Carbs je Stück (g)", "25")
+        type("Menge (Stück)", "4")
+        saveAndContribute(["Kategorie „Gel“", "Koffein: keine Angabe"], picture: nil)
+        app.staticTexts["Testgel mit Koffein"].firstMatch.tap()
+        app.buttons["Bearbeiten"].tap()
+        type("Koffein (mg)", "80")
+        app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()
+        let supplement = app.buttons["contributeToCatalog"]
+        reach(text("damals noch ohne Angabe zum Koffein"))
+        reach(supplement)
+        app.swipeUp() // clear of the tab bar
+        shot("69-supplement-offer")
+        supplement.tap()
+        XCTAssertTrue(app.alerts.buttons["Beitragen"].waitForExistence(timeout: 5))
+        for part in ["Kategorie „Gel“", "80 mg Koffein je Stück"] { XCTAssertTrue(text(part).exists, "Confirmation without \(part)") }
+        shot("70-supplement-confirm")
+        app.alerts.buttons["Abbrechen"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
         // Without sodium, 0 g is not enough: the form says what is missing.
         openForm()
         type("Name", "Ohne Angabe")

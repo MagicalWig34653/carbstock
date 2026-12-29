@@ -215,7 +215,7 @@ final class CatalogUITests: XCTestCase {
         // Bestätigung nennt die Werte; Abbrechen sendet nichts.
         contribute.tap()
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Bestätigung fehlt")
-        for part in ["Barcode \(code)", "„NRGY Unit Gel“", "45 g Kohlenhydrate je Stück", "Nummer statt deines Namens",
+        for part in ["Barcode \(code)", "„NRGY Unit Gel“", "45 g Kohlenhydrate je Stück", "Kategorie „Gel“", "Ohne Koffein", "Nummer statt deines Namens",
                      "Nie Bestände, Preise oder Training", "erst nach Prüfung"] {
             XCTAssertTrue(text(app, containing: part).exists, "Bestätigung ohne „\(part)“")
         }

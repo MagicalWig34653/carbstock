@@ -267,6 +267,9 @@ struct CatalogContribution: Equatable, Sendable {
     let date: Date
     let values: String
 
+    /// What an older contribution can lack.
+    enum Part: CaseIterable, Sendable { case flavor, category, caffeine }
+
     /// Barcode, unter dem dieser Beitrag liegt (erstes Feld des Fingerabdrucks).
     var barcode: Barcode? {
         values.split(separator: "|", omittingEmptySubsequences: false).first.flatMap { try? Barcode(String($0)) }
@@ -303,6 +306,7 @@ final class CatalogContributionModel {
     private(set) var changedSince: Date?
     /// Der frühere Beitrag unterscheidet sich nur darin, dass der Geschmack noch fehlt.
     private(set) var lacksFlavorOnly = false
+    private(set) var lacking: [CatalogContribution.Part] = []
     /// Früher beigetragen und seitdem den Barcode geändert: der alte Barcode (der Beitrag liegt noch dort).
     private(set) var changedBarcode: String?
     /// Zuletzt gesendet, aber vor diesem Beitrag unter einem anderen Barcode: dort zurückgezogen.
@@ -399,7 +403,8 @@ final class CatalogContributionModel {
         "Du hast dieses Produkt am \(day(date)) zum Katalog beigetragen. Beiträge werden geprüft, bevor andere sie sehen."
     }
 
-    static func changedText(_ date: Date, previousBarcode: String? = nil, lacksFlavorOnly: Bool = false) -> String {
+    static func changedText(_ date: Date, previousBarcode: String? = nil, lacksFlavorOnly: Bool = false,
+                            lacking: [CatalogContribution.Part] = []) -> String {
         if lacksFlavorOnly {
             return "Am \(day(date)) hast du dieses Produkt beigetragen, damals noch ohne Geschmack. Ein neuer Beitrag ergänzt ihn."
         }

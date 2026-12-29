@@ -56,9 +56,9 @@ import Testing
     @Test func contributionsWithoutFlavourKeepTheirFingerprint() throws {
         var info = ProductInfo(name: "Testgel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, barcode: "4006381333931")
         let plain = try #require(CatalogContribution.values(of: info))
-        #expect(plain.split(separator: "|", omittingEmptySubsequences: false).count == 6)
+        #expect(plain.split(separator: "|", omittingEmptySubsequences: false).count == 8)
         info.flavor = "Kirsche"
-        #expect(CatalogContribution.values(of: info) == plain + "|Kirsche")
+        #expect(CatalogContribution.values(of: info) == plain.replacingOccurrences(of: "|25.0|", with: "|25.0|Kirsche|"))
         #expect(CatalogContributionModel.preview(of: info)?.contains("Geschmack „Kirsche“") == true)
     }
 
@@ -70,8 +70,8 @@ import Testing
         let stub = try #require(TestCatalog(["CarbStockCatalog": "none"]))
         await model.check(info, previous: older, using: stub)
         #expect(model.state == .ready)
-        #expect(model.lacksFlavorOnly)
-        #expect(CatalogContributionModel.changedText(older.date, lacksFlavorOnly: true).contains("ohne Geschmack"))
+        #expect(model.lacking == [.flavor])
+        #expect(CatalogContributionModel.changedText(older.date, lacking: model.lacking).contains("ohne Geschmack"))
     }
 
     @Test func theCatalogSuggestionFillsTheFlavour() throws {
