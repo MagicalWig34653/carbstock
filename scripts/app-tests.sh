@@ -13,9 +13,30 @@ mkdir -p "$SHOTS" "$DERIVED"
 since() { echo "== $1: $((SECONDS - ${2:-0})) s"; }
 
 xcodegen generate --quiet
-runtime="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
+read -r runtime root < <(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re
+r = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]
+print(r["identifier"], r["runtimeRoot"])')
 device="$(xcrun simctl create "CarbStock tests $$" 'iPhone 18 Pro' "$runtime")"
 trap 'kill "${build:-}" 2>/dev/null || true; xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true' EXIT
+
+# Services of the simulated iPhone that neither the app nor a test uses (Siri, widgets, push, news, home, music, …). A CI Mac
+# has 7 GB and three cores: with all of them running it had no free memory, and `apsd` with its log took two of the cores.
+# Not on the list: files, notifications, keyboard, health, contacts, installing and starting apps. `sleepd` has to stay, the
+# alarm service asks for it without end, and `gamed` and `gamesaved`: without them ending an app takes ten seconds longer.
+unused=(accessibility.heard activityawardsd activitysharingd amsaccountsd amsengagementd amsondevicestoraged announced
+  ap.adprivacyd ap.promotedcontentd appstorecomponentsd appstored apsd assistant_cdmd assistant_service assistantd avatarsd
+  avconferenced biomesyncd bookdatastored businessservicesd calaccessd callintelligenced chronod cloudphotod commandandcontrol
+  corespeechd dataaccess.dataaccessd email.maild exchangesyncd familycircled familynotificationd financed findmy.findmylocated
+  finhealthd fitcore fitcore.session fitnesscoachingd fitnessintelligenced generativeexperiencesd geoanalyticsd
+  healthappd healthcontentd healtheventsd healthrecordsd homed homeeventsd icloudmailagent imageplaygroundd imtransferagent
+  intelligencecontextd intelligenceflowd intelligenceplatformd intelligencetasksd itunescloudd itunesstored
+  knowledgeconstructiond Maps.geocorrectiond Maps.mapssyncd Maps.pushdaemon maps.destinationd mediaanalysisd
+  mediaanalysisd.service mediastream.mstreamd merchantd mlhostd modelcatalogd modelmanagerd musicd nanobackupd nanoprefsyncd
+  nanoregistryd nanotimekitcompaniond navd newsd parsec-fbf parsecd passd peopled photoanalysisd photosface
+  proactiveeventtrackerd rapportd remindd routined safetycheckd ScreenTimeAgent ScreenTimeSettingsAgent sensorkitd shazamd
+  shazameventsd siriactionsd siriinferenced siriknowledged sirittsd sociallayerd speechmaintenanced spotlightknowledged
+  spotlightknowledged.updater StatusKitAgent stickersd suggestd synapse.contentlinkingd textunderstandingd tipsd translationd
+  triald tvremoted UsageTrackingAgent ValidUpdater videosubscriptionsd voicebankingd wcd weatherd)
 
 settings=(-project CarbStock.xcodeproj -scheme CarbStock -derivedDataPath "$DERIVED"
   CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO COMPILATION_CACHE_ENABLE_CACHING=YES COMPILER_INDEX_STORE_ENABLE=NO)
@@ -31,6 +52,9 @@ done
 since "build started"
 {
   xcrun simctl bootstatus "$device" -b >/dev/null
+  # Only once it is up, a boot never ends without them; `simctl boot --disabledJob` has no effect with Xcode 27.3.
+  jobs=("${unused[@]/#/$root/System/Library/LaunchDaemons/com.apple.}")
+  xcrun simctl spawn "$device" launchctl bootout user/foreground "${jobs[@]/%/.plist}" || true
   since boot
   # The first app on a new simulator takes long as well.
   xcrun simctl launch "$device" com.apple.Preferences >/dev/null 2>&1 || true

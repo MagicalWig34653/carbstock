@@ -39,6 +39,8 @@ final class HigFixesUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement) {
         if bottom == 0 { bottom = app.frame.maxY }
+        // Right after a change of screens the element may still be on its way: swiping then moves the wrong list.
+        if !element.exists { _ = element.waitForExistence(timeout: 1) }
         // At the very bottom edge an element counts as hittable but does not take the focus.
         for _ in 0..<6 {
             if element.exists && element.isHittable && element.frame.maxY < bottom - 100 { break }
@@ -99,6 +101,8 @@ final class HigFixesUITests: XCTestCase {
 
     private func openGel() {
         tap(app.staticTexts["Kurbel Gel 25"].firstMatch)
+        let edit = app.buttons["Bearbeiten"]
+        XCTAssertTrue(poll(15) { edit.exists && edit.isHittable }, "The product does not open")
     }
 
     private func firstBatchMenu() -> XCUIElement {
