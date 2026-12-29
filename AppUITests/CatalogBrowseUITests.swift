@@ -13,18 +13,20 @@ final class CatalogBrowseUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
-    private func openBrowser(dark: Bool, list: String) -> XCUIApplication {
+    private func openBrowser(dark: Bool, list: String, delayMs: Int = 0) -> XCUIApplication {
         XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         app.launchArguments = ["-CarbStockInMemory"]
         app.launchEnvironment["CarbStockCatalog"] = ""
         app.launchEnvironment["CarbStockCatalogList"] = list
+        app.launchEnvironment["CarbStockCatalogDelayMs"] = "\(delayMs)"
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 15))
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
         let browse = app.buttons["Im Katalog stöbern"]
         for _ in 0..<4 where !(browse.exists && browse.isHittable) { app.swipeUp() }
+        shot(app, "92-katalog-vorher", dark: dark)
         browse.tap()
         XCTAssertTrue(app.navigationBars["Katalog"].waitForExistence(timeout: 10))
         return app
@@ -115,6 +117,17 @@ final class CatalogBrowseUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Barcode scannen"].exists, "Scanner closed again")
     }
 
+    private func checkLoading(dark: Bool) {
+        let app = openBrowser(dark: dark, list: list, delayMs: 15000)
+        XCTAssertTrue(app.staticTexts["Lade den Katalog …"].waitForExistence(timeout: 5), "No loading state")
+        shot(app, "92-katalog-laedt", dark: dark)
+        XCTAssertTrue(row(app, "Acme Sport").waitForExistence(timeout: 30))
+        XCTAssertFalse(app.staticTexts["Lade den Katalog …"].exists)
+        shot(app, "92-katalog-geladen", dark: dark)
+    }
+
+    func testLoadingLight() { checkLoading(dark: false) }
+    func testLoadingDark() { checkLoading(dark: true) }
     func testBrowseAndTakeOverLight() { checkBrowseAndTakeOver(dark: false) }
     func testBrowseAndTakeOverDark() { checkBrowseAndTakeOver(dark: true) }
     func testUnreachableLight() { checkUnreachable(dark: false) }

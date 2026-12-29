@@ -44,7 +44,7 @@ jobs:
           - look: light
             tests: ""
           - look: dark
-            tests: "-only-testing:CarbStockUITests/ReviewPicturesUITests -only-testing:CarbStockUITests/HigFixesUITests -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitLight -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitDark -only-testing:CarbStockUITests/SodiumUITests/testProductsWithoutCarbohydratesDark -only-testing:CarbStockUITests/CatalogBrowseUITests/testBrowseAndTakeOverDark -only-testing:CarbStockUITests/CatalogBrowseUITests/testUnreachableDark"
+            tests: "-only-testing:CarbStockUITests/ReviewPicturesUITests -only-testing:CarbStockUITests/HigFixesUITests -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitLight -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitDark -only-testing:CarbStockUITests/SodiumUITests/testProductsWithoutCarbohydratesDark -only-testing:CarbStockUITests/CatalogBrowseUITests/testBrowseAndTakeOverDark -only-testing:CarbStockUITests/CatalogBrowseUITests/testUnreachableDark -only-testing:CarbStockUITests/CatalogBrowseUITests/testLoadingDark"
     steps:
       - uses: actions/checkout@v4
       - name: Tools
