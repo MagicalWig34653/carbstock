@@ -27,7 +27,10 @@ final class ReviewPicturesUITests: XCTestCase {
         appears(app.buttons["Bearbeiten"])
         try shot("02-product")
         // The batches sit below the fold, and a lazy list only builds them once scrolled to.
-        for _ in 0..<4 where !(batch.exists && batch.isHittable) { app.swipeUp() }
+        for _ in 0..<4 {
+            if batch.exists && batch.isHittable { break }
+            app.swipeUp()
+        }
         batch.tap()
         appears(app.navigationBars["Buchen"])
         try shot("03-booking")
@@ -69,7 +72,10 @@ final class ReviewPicturesUITests: XCTestCase {
     }
 
     private func reach(_ element: XCUIElement, _ app: XCUIApplication) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
+        for _ in 0..<8 {
+            if element.exists && element.isHittable { break }
+            app.swipeUp()
+        }
         appears(element)
     }
 
@@ -131,7 +137,10 @@ final class ReviewPicturesUITests: XCTestCase {
         // With stock, so the saved pack shows its colours and not the empty silhouette.
         type(app.textFields["Menge (Stück)"], "3")
         // Back up to the colour rows.
-        for _ in 0..<6 where !(row("Packungsfarbe").exists && row("Packungsfarbe").isHittable) { app.swipeDown() }
+        for _ in 0..<6 {
+            if row("Packungsfarbe").exists && row("Packungsfarbe").isHittable { break }
+            app.swipeDown()
+        }
         says("Packungsfarbe", "Kirsche")
         says("Geschmacksfarbe", "Kirsche")
         try Pictures.take(app, "12-colour-suggested")

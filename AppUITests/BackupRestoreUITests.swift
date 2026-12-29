@@ -9,7 +9,7 @@ final class BackupRestoreUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
@@ -84,27 +84,29 @@ final class BackupRestoreUITests: XCTestCase {
         }
         shot(app, "30-sicherung-1-sichern", dark: dark)
         // The dialog is gone before iOS has replaced an older file: without the message of the app the test went on too early.
-        let written = XCTDarwinNotificationExpectation(notificationName: "de.linolaske.carbstock.exported")
+        let written = AppEvent("exported")
         save.tap()
-        confirmReplace(app)
+        confirmReplace(app, until: written)
+        XCTAssertTrue(poll(60) { written.check() }, "Die Sicherung wird nicht geschrieben")
         XCTAssertTrue(filesDialog(app).waitForNonExistence(timeout: 90), "Sichern schließt den Dialog nicht")
-        XCTAssertEqual(XCTWaiter.wait(for: [written], timeout: 60), .completed, "Die Sicherung wird nicht geschrieben")
     }
 
     private func filesDialog(_ app: XCUIApplication) -> XCUIElement { app.navigationBars["FullDocumentManagerViewControllerNavigationBar"] }
 
     /// Liegt von einem früheren Lauf schon eine Datei da, fragt iOS erst nach einigen Sekunden, ob sie ersetzt werden
-    /// soll. Die Abfrage kommt vom System (meist SpringBoard). Solange gewartet wird, bis sie bestätigt ist oder der
-    /// Dialog nach einer Mindestzeit ohne Abfrage verschwunden ist.
-    private func confirmReplace(_ app: XCUIApplication) {
+    /// soll. Die Abfrage kommt vom System (meist SpringBoard). Solange gewartet wird, bis sie bestätigt oder die Datei
+    /// ohne Abfrage geschrieben ist.
+    private func confirmReplace(_ app: XCUIApplication, until written: AppEvent) {
         let hosts = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app]
         let start = Date()
-        while Date().timeIntervalSince(start) < 30 {
+        while Date().timeIntervalSince(start) < 60 {
             for host in hosts {
+                if written.check() { return }
                 let replace = host.buttons.matching(NSPredicate(format: "label IN %@", ["Ersetzen", "Replace"])).firstMatch
-                if replace.waitForExistence(timeout: 1) { return replace.tap() }
+                // A question that is still appearing can swallow the tap: ask until the file is written.
+                if replace.exists, replace.isHittable { replace.tap(); if poll(2, { written.check() }) { return } }
             }
-            if Date().timeIntervalSince(start) > 10 && !filesDialog(app).exists { return }
+            Thread.sleep(forTimeInterval: 0.2)
         }
         for host in hosts { attachTree(host, "dialog-ersetzen") }
     }
@@ -121,7 +123,9 @@ final class BackupRestoreUITests: XCTestCase {
         }
         shot(app, "30-sicherung-3-auswaehlen", dark: dark)
         file.tap()
-        first(app, ["Öffnen", "Open"], timeout: 3)?.tap()
+        // Depending on the view a tap opens the file at once or only selects it.
+        let open = app.buttons.matching(NSPredicate(format: "label IN %@", ["Öffnen", "Open"])).firstMatch
+        if poll(3, { app.alerts.firstMatch.exists || open.exists }), !app.alerts.firstMatch.exists { open.tap() }
         // A freshly shown picker can swallow the first tap (seen on the CI simulator): tap the thumbnail once more.
         if !app.alerts.firstMatch.waitForExistence(timeout: 5) && file.exists {
             file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()

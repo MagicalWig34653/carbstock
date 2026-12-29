@@ -6,7 +6,7 @@ final class DisabledMinusUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func attach(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
@@ -22,7 +22,10 @@ final class DisabledMinusUITests: XCTestCase {
     private func openBooking(_ app: XCUIApplication) {
         app.staticTexts["Kurbel Gel 25"].firstMatch.tap()
         let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'von '")).firstMatch
-        for _ in 0..<4 where !batch.isHittable { app.swipeUp() }
+        for _ in 0..<4 {
+            if batch.isHittable { break }
+            app.swipeUp()
+        }
         batch.tap()
         XCTAssertTrue(app.navigationBars["Buchen"].waitForExistence(timeout: 5))
     }

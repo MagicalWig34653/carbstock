@@ -18,10 +18,17 @@ trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl dele
 
 # The first boot takes minutes on a CI Mac, so it runs beside the build. The tests wait for it: the test runner stalls
 # and crashes on a simulator that is still booting.
-xcrun simctl bootstatus "$device" -b >/dev/null &
+{
+  xcrun simctl bootstatus "$device" -b >/dev/null
+  since boot
+  # The first app on a new simulator takes minutes on a CI Mac: get that over with while the build still runs.
+  xcrun simctl launch "$device" com.apple.Preferences >/dev/null 2>&1 || true
+  xcrun simctl terminate "$device" com.apple.Preferences >/dev/null 2>&1 || true
+  since "first app"
+} &
 boot=$!
 settings=(-project CarbStock.xcodeproj -scheme CarbStock -derivedDataPath "$DERIVED"
-  CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO COMPILATION_CACHE_ENABLE_CACHING=YES)
+  CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO COMPILATION_CACHE_ENABLE_CACHING=YES COMPILER_INDEX_STORE_ENABLE=NO)
 xcodebuild build-for-testing "${settings[@]}" -destination 'generic/platform=iOS Simulator' "ARCHS=$(uname -m)" -quiet
 since build
 wait "$boot"

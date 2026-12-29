@@ -25,7 +25,7 @@ final class EmptyStateUITests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ look: Look, _ name: String) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(look.name)"
         a.lifetime = .keepAlways
         add(a)

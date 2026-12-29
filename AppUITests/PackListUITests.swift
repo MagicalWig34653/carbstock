@@ -6,7 +6,7 @@ final class PackListUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)

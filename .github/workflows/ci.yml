@@ -89,6 +89,12 @@ jobs:
           name: review-pictures-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: test-log-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/dd/app-tests.log
+          if-no-files-found: ignore
 
   linux:
     name: Linux check

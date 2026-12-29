@@ -38,12 +38,12 @@ final class CatalogUITests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
         if let folder = ProcessInfo.processInfo.environment["CARBSTOCK_SHOTS"] {
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(a.name!).png"))
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(a.name!).png"))
         }
     }
 
@@ -61,7 +61,8 @@ final class CatalogUITests: XCTestCase {
     /// Im Formular (Sheet) nach oben, bis `element` frei steht. Langsame Züge mit Halten am Ende: Ein schneller Wisch ganz
     /// oben schließt das Sheet samt Eingaben (so endeten frühere Läufe unter Last auf „Bestand“); ein gehaltener Zug federt zurück.
     private func sheetUp(_ app: XCUIApplication, until element: XCUIElement) {
-        for _ in 0..<8 where !(element.exists && element.isHittable && element.frame.minY > 160) {
+        for _ in 0..<8 {
+            if element.exists && element.isHittable && element.frame.minY > 160 { break }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.45))
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.6)),
                        withVelocity: .slow, thenHoldForDuration: 0.3)

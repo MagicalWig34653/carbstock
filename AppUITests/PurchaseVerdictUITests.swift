@@ -5,7 +5,7 @@ final class PurchaseVerdictUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
         a.lifetime = .keepAlways
         add(a)
@@ -58,10 +58,16 @@ final class PurchaseVerdictUITests: XCTestCase {
 
         // Die Bewertung des Produkts aus dem Bestand steht danach im Verlauf.
         let save = app.buttons["Im Verlauf sichern"]
-        for _ in 0..<8 where !(save.exists && save.isHittable && save.frame.maxY < app.frame.maxY - 100) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 {
+            if save.exists && save.isHittable && save.frame.maxY < app.frame.maxY - 100 { break }
+            app.swipeUp(velocity: .slow)
+        }
         save.tap()
         let history = app.buttons["Verlauf"]
-        for _ in 0..<5 where !(history.exists && history.isHittable) { app.swipeDown(velocity: .fast) }
+        for _ in 0..<5 {
+            if history.exists && history.isHittable { break }
+            app.swipeDown(velocity: .fast)
+        }
         history.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Kurbel Gel'")).firstMatch.waitForExistence(timeout: 5),
                       "Bewertung fehlt im Verlauf")

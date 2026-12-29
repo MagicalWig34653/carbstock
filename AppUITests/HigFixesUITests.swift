@@ -40,7 +40,8 @@ final class HigFixesUITests: XCTestCase {
     private func reveal(_ element: XCUIElement) {
         if bottom == 0 { bottom = app.frame.maxY }
         // At the very bottom edge an element counts as hittable but does not take the focus.
-        for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.maxY < bottom - 100) {
+        for _ in 0..<6 {
+            if element.exists && element.isHittable && element.frame.maxY < bottom - 100 { break }
             app.swipeUp(velocity: .slow)
         }
     }

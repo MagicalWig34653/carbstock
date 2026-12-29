@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 // Shared by all UI tests: waiting for what is on the screen instead of fixed pauses. docs/TESTLAUF.md has the numbers.
@@ -29,12 +30,13 @@ extension XCUIApplication {
     }
 
     /// Waits until two pictures in a row are the same, at most `limit` seconds, and returns the last one.
+    /// Takes the whole screen: asking the app for its picture looks the app up first, a fifth of a second each time.
     @discardableResult func settled(limit: TimeInterval = 1.5) -> XCUIScreenshot {
         let end = Date().addingTimeInterval(limit)
-        var last = screenshot()
+        var last = XCUIScreen.main.screenshot()
         while Date() < end {
             Thread.sleep(forTimeInterval: 0.15)
-            let next = screenshot()
+            let next = XCUIScreen.main.screenshot()
             if next.pngRepresentation == last.pngRepresentation { return next }
             last = next
         }
@@ -57,7 +59,7 @@ enum Pictures {
         try write(first, "\(name)-\(look == "dark" ? "dark" : "light")")
         guard look == "both" else { return }
         try write(change(app, to: "dark", from: first), "\(name)-dark")
-        _ = change(app, to: "light", from: app.screenshot())
+        _ = change(app, to: "light", from: XCUIScreen.main.screenshot())
     }
 
     /// Changes the look of the running app and returns the settled picture; fails when the screen stays as it was.
@@ -65,7 +67,7 @@ enum Pictures {
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
                                              .init("de.linolaske.carbstock.look.\(look)" as CFString), nil, nil, true)
         let old = before.pngRepresentation
-        XCTAssertTrue(poll(5) { app.screenshot().pngRepresentation != old }, "The app does not change to \(look)")
+        XCTAssertTrue(poll(5) { XCUIScreen.main.screenshot().pngRepresentation != old }, "The app does not change to \(look)")
         return app.settled()
     }
 
@@ -98,5 +100,27 @@ final class Hold {
             if Date() >= end { return false }
             Thread.sleep(forTimeInterval: 0.1)
         }
+    }
+}
+
+/// Something the app tells the test because the screen does not show it (`TestWindows.tell`). Created before the step that
+/// causes it; unlike `XCTDarwinNotificationExpectation` it can be asked again and again while the test looks at the screen.
+final class AppEvent {
+    private var token: Int32 = 0
+    private(set) var happened = false
+
+    init(_ name: String) {
+        XCTAssertEqual(notify_register_check("de.linolaske.carbstock.\(name)", &token), UInt32(NOTIFY_STATUS_OK))
+        _ = check() // The first question is always answered with yes.
+        happened = false
+    }
+
+    deinit { notify_cancel(token) }
+
+    func check() -> Bool {
+        var new: Int32 = 0
+        notify_check(token, &new)
+        if new != 0 { happened = true }
+        return happened
     }
 }
