@@ -54,6 +54,12 @@ struct TestHold: Sendable {
         }
     }
 
+    /// Tells a waiting UI test (`XCTDarwinNotificationExpectation`) about something the screen does not show.
+    static func tell(_ event: String) {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             .init("de.linolaske.carbstock.\(event)" as CFString), nil, nil, true)
+    }
+
     private static func observe(_ look: String, _ callback: @escaping CFNotificationCallback) {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, callback,
                                         "de.linolaske.carbstock.look.\(look)" as CFString, nil, .deliverImmediately)

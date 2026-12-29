@@ -83,9 +83,12 @@ final class BackupRestoreUITests: XCTestCase {
             return XCTFail("Dateien-Dialog zum Sichern erscheint nicht\n\(app.debugDescription)")
         }
         shot(app, "30-sicherung-1-sichern", dark: dark)
+        // The dialog is gone before iOS has replaced an older file: without the message of the app the test went on too early.
+        let written = XCTDarwinNotificationExpectation(notificationName: "de.linolaske.carbstock.exported")
         save.tap()
         confirmReplace(app)
         XCTAssertTrue(filesDialog(app).waitForNonExistence(timeout: 90), "Sichern schließt den Dialog nicht")
+        XCTAssertEqual(XCTWaiter.wait(for: [written], timeout: 60), .completed, "Die Sicherung wird nicht geschrieben")
     }
 
     private func filesDialog(_ app: XCUIApplication) -> XCUIElement { app.navigationBars["FullDocumentManagerViewControllerNavigationBar"] }
