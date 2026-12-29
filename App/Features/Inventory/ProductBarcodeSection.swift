@@ -206,6 +206,7 @@ struct ProductBarcodeSection: View {
         if let carbs = fill.carbs { values.append("\(grams(carbs)) Kohlenhydrate") }
         if let sodium = fill.sodium { values.append("\(milligrams(sodium)) Natrium") }
         if fill.bicarbonate == true { values.append("Bicarb") }
+        if let caffeine = fill.caffeine, caffeine > 0 { values.append("\(milligrams(caffeine)) Koffein") }
         let list = values.isEmpty ? "" : " " + values.joined(separator: ", ") + "."
         return fill.carbs == nil
             ? "Vorschlag übernommen:\(list) Kohlenhydrate bitte von Hand eintragen."

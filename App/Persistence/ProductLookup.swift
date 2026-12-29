@@ -146,12 +146,14 @@ extension SuggestionFill {
         case .piece:
             carbs = suggestion.carbsPerPortionG
             sodium = suggestion.sodiumPerPortionMg
+            caffeine = suggestion.caffeinePerPortionMg
         case .gram:
             // Portionsgröße und Kohlenhydrate gehören zusammen. „Je Stück“ aus dem Katalog sagt nichts über Gramm.
             if suggestion.portionUnit == .piece { break }
             if let size = suggestion.portionAmount, let value = suggestion.carbsPerPortionG {
                 (portion, carbs) = (size, value)
                 sodium = suggestion.sodiumPerPortionMg
+                caffeine = suggestion.caffeinePerPortionMg
             } else if let value = suggestion.carbsPer100 {
                 (portion, carbs) = (100, value)
             }

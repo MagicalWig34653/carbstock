@@ -122,3 +122,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Die Kategorie steht nur dann im Merker „schon beigetragen“, wenn sie nicht zum Bedarf zählt, sonst würden alle alten Beiträge neu angeboten.
 - Importierte Einträge haben erzeugte Record-Namen (`cktool` kann keine setzen); die App sucht deshalb zusätzlich über `barcode`. Einträge ohne Kohlenhydrate findet der Scan trotzdem.
 - Die Blätter „Kamera“ und „Katalog“ hängen am Knopf: am Abschnitt schlossen sie das ganze Formular (Kamera-Knopf war so schon auf `main` betroffen).
+
+## 2026-12-29: Koffein im gemeinsamen Katalog
+- Der Beitrag sendet Koffein je Portion nur, wenn eine Menge über 0 mg eingetragen ist (Maintainer-Entscheidung 29.12.: Koffein und Kategorie mitschicken). Das Katalog-Feld ist eine Menge, „mit Koffein“ ohne Zahl sendet nichts.
+- Dafür gibt es unter „Mit Koffein“ ein freiwilliges Feld „Koffein (mg)“. Grund: Ohne Eingabe käme bei selbst angelegten Gels nie etwas mit.

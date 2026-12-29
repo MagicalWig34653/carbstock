@@ -115,6 +115,7 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
             if submission.category == nil { record["category"] = nil }
             if submission.sodiumPerPortionMg == nil { record["sodiumPerPortionMg"] = nil }
             if !submission.hasBicarbonate { record["hasBicarbonate"] = nil }
+            if submission.caffeinePerPortionMg == nil { record["caffeinePerPortionMg"] = nil }
             _ = try await database.save(record)
         } catch {
             throw CatalogError.unavailable
@@ -163,7 +164,7 @@ enum CatalogAccess {
 
 #if DEBUG
 /// Nachgestellte Katalog-Datenbank für UI-Tests, nie CloudKit.
-/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb]]]` mit Einheit
+/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb[|Koffein]]]]` mit Einheit
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
 /// `CarbStockCatalogList`: entries for browsing, separated by `;`, each
 /// `Brand|Name|Flavour|category|unit|portion|carbs|sodium|caffeine|barcode|protein` (empty = missing); `down` fails.
@@ -223,10 +224,11 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         try await Task.sleep(for: .milliseconds(delayMs))
         if entry == "down" { throw CatalogError.unavailable }
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-        guard (6...9).contains(parts.count) else { return nil }
+        guard (6...10).contains(parts.count) else { return nil }
         var fields: [String: any Sendable] = [:]
         if parts.count > 7, let sodium = Double(parts[7]) { fields["sodiumPerPortionMg"] = sodium }
         if parts.count > 8, parts[8] == "bicarb" { fields["hasBicarbonate"] = 1 }
+        if parts.count > 9, let caffeine = Double(parts[9]) { fields["caffeinePerPortionMg"] = caffeine }
         return CatalogRecord.entry(from: fields.merging([
             "flavor": parts.count > 6 ? parts[6] : "",
             "barcode": code.digits, "name": parts[0], "brand": parts[1], "baseUnit": parts[2],
@@ -270,8 +272,8 @@ struct CatalogContribution: Equatable, Sendable {
         values.split(separator: "|", omittingEmptySubsequences: false).first.flatMap { try? Barcode(String($0)) }
     }
 
-    /// Only what a contribution contains (barcode, name, brand, unit, portion, carbs, flavour, sodium, bicarbonate); nil if
-    /// nothing would be sent. Missing flavour, sodium and bicarbonate add no part, so older remembered contributions still match.
+    /// Only what a contribution contains (barcode, name, brand, unit, portion, carbs, flavour, category, sodium,
+    /// bicarbonate, caffeine); nil if nothing would be sent. Missing optional values add no part, so older remembered contributions still match.
     static func values(of product: ProductInfo) -> String? {
         guard let s = CatalogSubmission(product: product, contributor: "", submittedAt: .distantPast) else { return nil }
         var optional = s.flavor.map { [$0] } ?? []
@@ -279,6 +281,7 @@ struct CatalogContribution: Equatable, Sendable {
         if let category = s.category, !category.countsAsFuel { optional.append("category=\(category.rawValue)") }
         if let sodium = s.sodiumPerPortionMg { optional.append("sodium=\(sodium)") }
         if s.hasBicarbonate { optional.append("bicarbonate") }
+        if let caffeine = s.caffeinePerPortionMg { optional.append("caffeine=\(caffeine)") }
         return ([s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"] + optional)
             .joined(separator: "|")
     }
@@ -462,6 +465,9 @@ final class CatalogContributionModel {
             lines.append("\(ProductBarcodeSection.milligrams(sodium)) Natrium je \(s.baseUnit == .piece ? "Stück" : "Portion")")
         }
         if s.hasBicarbonate { lines.append("Natriumbikarbonat (Bicarb)") }
+        if let caffeine = s.caffeinePerPortionMg {
+            lines.append("\(ProductBarcodeSection.milligrams(caffeine)) Koffein je \(s.baseUnit == .piece ? "Stück" : "Portion")")
+        }
         return lines.joined(separator: "\n")
     }
 }

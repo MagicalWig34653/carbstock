@@ -101,10 +101,12 @@ final class SodiumUITests: XCTestCase {
         type("productBarcode", "4012345678901")
         type("Name", "Testgel ohne Salz")
         toggle("Mit Koffein")
+        type("Koffein (mg)", "75")
+        shot("65-caffeine-form")
         type("Carbs je Stück (g)", "40")
         type("Natrium (mg)", "0")
         type("Menge (Stück)", "6")
-        saveAndContribute(["40 g Kohlenhydrate je Stück", "0 mg Natrium"], picture: nil)
+        saveAndContribute(["40 g Kohlenhydrate je Stück", "0 mg Natrium", "75 mg Koffein je Stück"], picture: "66-caffeine-contribute")
 
         XCTAssertTrue(app.staticTexts["Salzkapsel"].waitForExistence(timeout: 10))
         XCTAssertTrue(text("6.450 mg Natrium").exists, "List shows no sodium for the capsule")
