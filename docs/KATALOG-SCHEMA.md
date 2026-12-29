@@ -79,8 +79,8 @@ Die App nutzt davon jetzt die Farben am Produkt und `flavor` im Katalog; der Res
 Kategorien (Recovery, Nahrungsergänzung) brauchen kein weiteres Feld: die Kategorie ist Text. Ältere App-Versionen lesen
 unbekannte Felder nicht und laufen weiter; ein Beitrag ohne Geschmack bleibt gültig.
 
-## Nachtrag 28.12.2026: Natrium und Bicarb (Development)
-Additiv, noch vor der Veröffentlichung nach Production. Vollständiger Export: `cloudkit/development-stand-2026-12-28.ckdb`.
+## Nachtrag 28.12.2026: Natrium und Bicarb
+Additiv, in Development und Production. Vollständiger Export: `cloudkit/development-stand-2026-12-28.ckdb`.
 
 | Satztyp | Neue Felder |
 |---|---|
@@ -90,12 +90,9 @@ Additiv, noch vor der Veröffentlichung nach Production. Vollständiger Export: 
 Ein Eintrag mit 0 g Kohlenhydraten ist nur mit Natrium über 0 mg gültig. Die Kategorie sendet die App noch nicht
 (Sortiments-Karte); bei 0 g schlägt sie beim Übernehmen „Nahrungsergänzung“ vor.
 
-### Veröffentlichen nach Production (nur Lino, einmal, mit allen Feldern vom 27.12. und 28.12.)
-1. [CloudKit Console](https://icloud.developer.apple.com) öffnen → CloudKit Database → Container `iCloud.de.linolaske.carbstock`.
-2. Oben auf **Development** stehen, links **Deploy Schema Changes…** wählen.
-3. Die Liste prüfen: nur neue Felder, nichts gelöscht. `CatalogSubmission`, `CatalogEntry` und die Rolle `Admin` stehen schon
-   in Production (nur lesend geprüft am 27.12.); dort kommen ebenfalls nur Felder dazu.
-4. **Deploy** bestätigen und kurz Bescheid geben. Danach prüft `scripts/pruefe-cloudkit-schema.py --environment production`.
+### In Production veröffentlicht
+Der Maintainer hat alle Felder vom 27.12. und 28.12. am 28.12. in einem Schritt veröffentlicht. Nur lesend geprüft am
+29.12. mit `scripts/pruefe-cloudkit-schema.py --environment production`: „Schema stimmt überein“ (`CD_Product` 34 Felder).
 
 ## Stufe 2 (App, nur gegen Development) und Stufe 3
 - **Gebaut (Commit siehe Karte):** `App/Persistence/CloudKitCatalog.swift` (Abfrage `CatalogEntry` per Record-Name, Beitrag
