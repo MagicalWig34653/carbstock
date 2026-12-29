@@ -10,22 +10,25 @@ final class CatalogBrowseUITests: XCTestCase {
         "Nord Fuel|Salt Capsules||supplement|piece|1|0|500|||",
     ].joined(separator: ";")
 
-    override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
+    private let hold = Hold()
 
-    private func openBrowser(dark: Bool, list: String, delayMs: Int = 0) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
+    override func setUp() { continueAfterFailure = false }
+
+    private func openBrowser(dark: Bool, list: String, held: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         app.launchEnvironment["CarbStockCatalog"] = ""
         app.launchEnvironment["CarbStockCatalogList"] = list
-        app.launchEnvironment["CarbStockCatalogDelayMs"] = "\(delayMs)"
+        if held {
+            app.launchEnvironment["CarbStockHold"] = hold.path
+            app.launchEnvironment["CarbStockCatalogHeld"] = "1"
+        }
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 15))
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
         let browse = app.buttons["Im Katalog stöbern"]
-        for _ in 0..<4 where !(browse.exists && browse.isHittable) { app.swipeUp() }
+        reveal(browse, app, swipes: 4)
         shot(app, "92-katalog-vorher", dark: dark)
         browse.tap()
         XCTAssertTrue(app.navigationBars["Katalog"].waitForExistence(timeout: 10))
@@ -33,14 +36,18 @@ final class CatalogBrowseUITests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        Thread.sleep(forTimeInterval: 1)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let picture = app.settled()
+        let attachment = XCTAttachment(screenshot: picture)
         attachment.name = "\(name)-\(dark ? "dunkel" : "hell")"
         attachment.lifetime = .keepAlways
         add(attachment)
         if let folder = ProcessInfo.processInfo.environment["CARBSTOCK_SHOTS"] {
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(attachment.name!).png"))
+            try? picture.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(attachment.name!).png"))
         }
+    }
+
+    private func reveal(_ element: XCUIElement, _ app: XCUIApplication, swipes: Int) {
+        app.scroll(to: element, swipes: swipes)
     }
 
     private func row(_ app: XCUIApplication, _ part: String) -> XCUIElement {
@@ -77,15 +84,15 @@ final class CatalogBrowseUITests: XCTestCase {
 
         let take = app.buttons["Vorschlag übernehmen"]
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
-        Thread.sleep(forTimeInterval: 1)
-        for _ in 0..<5 where !(take.exists && take.isHittable) { app.swipeUp() } // below the fold of the lazy list
+        _ = app.settled()
+        reveal(take, app, swipes: 5) // below the fold of the lazy list
         XCTAssertTrue(take.isHittable, "Picking a flavour shows no suggestion")
-        Thread.sleep(forTimeInterval: 1)
         shot(app, "90-katalog-5-vorschlag", dark: dark)
         take.tap()
         let feedback = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Vorschlag übernommen: „Power Gel“")).firstMatch
         let name = app.textFields["Name"]
-        for _ in 0..<6 where !(name.exists && name.isHittable && name.frame.minY > 160) {
+        for _ in 0..<6 {
+            if name.exists && name.isHittable && name.frame.minY > 160 { break }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.45))
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.65)),
                        withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -108,7 +115,7 @@ final class CatalogBrowseUITests: XCTestCase {
     /// The same trap the browse button had: a sheet on the form section closed the whole form.
     func testScannerOpensOverTheForm() {
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = XCUIApplication.testArguments()
         app.launch()
         app.buttons["Produkt anlegen"].firstMatch.tap()
         app.buttons["Mit der Kamera scannen"].tap()
@@ -118,9 +125,10 @@ final class CatalogBrowseUITests: XCTestCase {
     }
 
     private func checkLoading(dark: Bool) {
-        let app = openBrowser(dark: dark, list: list, delayMs: 15000)
+        let app = openBrowser(dark: dark, list: list, held: true)
         XCTAssertTrue(app.staticTexts["Lade den Katalog …"].waitForExistence(timeout: 5), "No loading state")
         shot(app, "92-katalog-laedt", dark: dark)
+        hold.release()
         XCTAssertTrue(row(app, "Acme Sport").waitForExistence(timeout: 30))
         XCTAssertFalse(app.staticTexts["Lade den Katalog …"].exists)
         shot(app, "92-katalog-geladen", dark: dark)

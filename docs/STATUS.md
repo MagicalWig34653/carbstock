@@ -2,6 +2,8 @@
 
 **Stand:** 29.12.2026
 
+**Testlauf (29.12.):** Stufen Doku, klein und voll, der volle Lauf auf fünf Macs verteilt, `scripts/test.sh changed` prüft nur das Betroffene. Stufen, Rezept und Zeiten: `docs/TESTLAUF.md`.
+
 **Zweitprüfung Natrium und Essensplan (29.12.):** Fehler im Rechenkern (Salz und Natrium im Ist, Trinkmomente, Fälligkeit, Vorschlag, Katalog-Abgleich) und in der Anzeige (unbekanntes Natrium, Kopfzeile, Kauf-Text, VoiceOver) behoben, je mit Test. Entscheidungen in `docs/entscheidungen.md`.
 
 **Essensplan auf dem Karoo (29.12.):** Abgenommenes Konzept mit Entscheidungen, Testfällen und Reihenfolge zum Bauen in `docs/konzept-karoo.md`; die Route ist freiwillig, Strecke und Zeit reichen (Abschnitt 5.1). Der Rechenkern ist auf `main`, die Test-App liegt im Repo `carbstock-karoo`; die Datenfelder auf dem Karoo (Stufe 4) folgen.
