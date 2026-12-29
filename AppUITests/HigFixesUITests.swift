@@ -38,6 +38,9 @@ final class HigFixesUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement) {
+        // Right after a push the element may not be there yet, and an early swipe scrolls the new screen away
+        // from what is checked next. A row further down of a lazy list only appears by swiping, after this wait.
+        _ = element.waitForExistence(timeout: 3)
         // At the very bottom edge an element counts as hittable but does not take the focus.
         for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 100) {
             app.swipeUp(velocity: .slow)
