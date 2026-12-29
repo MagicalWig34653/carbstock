@@ -21,6 +21,8 @@ CARBSTOCK_LOOK=both CARBSTOCK_SHOTS=/tmp/shots scripts/app-tests.sh        # all
 
 `scripts/app-tests.sh` legt einen eigenen Simulator an, startet ihn nach dem Bauen, nimmt Dienste heraus, die niemand braucht (Siri, Widgets, Push …), und löscht ihn am Ende. Am Ende stehen die Zeiten im Protokoll (`== build`, `== tests`, `== total`).
 
+Der erste Start eines neuen Simulators dauert auf einem GitHub-Mac 2 bis 5 Minuten. Deshalb packt ein voller Lauf einen einmal gestarteten Simulator ein (GitHub-Cache `simulator-<Fassung>`), und die anderen Läufe beginnen damit (`CARBSTOCK_SIMULATOR`). Andere Zweige sehen nur, was ein voller Lauf auf `main` abgelegt hat, also der Nachtlauf. Fehlt der Cache, startet der Lauf wie bisher einen neuen.
+
 Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer alles.
 
 ## Schnelle UI-Tests schreiben
@@ -30,7 +32,6 @@ Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer all
 - Auf ein Element warten (`waitForExistence`, `poll`), keine festen Pausen.
 - Antworten von Diensten anhalten und freigeben (`Hold`), keine Verzögerung in Millisekunden.
 - Was der Test nicht selbst prüft, beim Start laden (`SampleData`, Umgebungswerte `CarbStockSample…`) statt es einzutippen.
-
 - Was der Bildschirm nicht zeigt, meldet die App im Test über `TestWindows.tell`, zum Beispiel dass die Sicherung geschrieben ist. Ein verschwundener Dialog ist kein Beweis dafür.
 - Bricht ein Test in Minutenschritten ein, wartet XCTest auf eine Bewegung, die nicht endet. Der Lauf nennt solche Tests am Ende („min lost“).
 
@@ -42,9 +43,10 @@ Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer all
 
 | | vorher | nachher |
 |---|---|---|
-| Voll bei GitHub, je Mac von Anfang bis Ende | 125 min (hell) und 55 min (dunkel), Lauf 52348881967 | 22,2 / 24,8 / 22,7 / 24,1 / 26,1 min, Lauf 52529467496 |
+| Voll bei GitHub, je Mac von Anfang bis Ende | 125 min (hell) und 55 min (dunkel), Lauf 52348881967 | 25,8 / 23,6 / 26,7 / 25,8 / 24,3 min, Lauf 52560764631 |
 | Voll lokal, je Teil, ein Simulator | nicht gemessen | 7 bis 8 min, alle fünf nacheinander etwa 40 min |
-| Klein lokal, großer Fall (Produktformular: 10 UI-Tests, 265 App-Tests, frischer Ordner) | gab es nicht, immer 125 min | 7,1 min |
+| Klein lokal, größter Fall (Produktformular: 12 UI-Tests, 276 App-Tests) | gab es nicht, immer 125 min | 7,1 min |
+| Klein lokal, echte Änderung im Einkauf (7 UI-Tests, 276 App-Tests) | 125 min | 5,3 min |
 | Rechenkern | 1,3 min | 0,3 min lokal |
 
 Ein GitHub-Mac braucht für dieselben Tests etwa das 2,3-Fache, und die Macs dort sind verschieden schnell. Wartezeit auf einen freien Mac ist nicht mitgezählt.

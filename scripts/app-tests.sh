@@ -2,6 +2,8 @@
 # App and UI tests on a simulator of their own: created here, deleted at the end. Used by CI, the local recipe and by hand.
 # Usage: scripts/app-tests.sh [-only-testing:CarbStockUITests/Class/test …]     (no argument: everything)
 # CARBSTOCK_LOOK: light (default), dark or both (every review picture in both looks). CARBSTOCK_SHOTS: folder for the pictures. CARBSTOCK_DERIVED: build folder.
+# CARBSTOCK_SIMULATOR: archive of a simulator that has booted before; the first boot of a new one takes minutes on a CI Mac.
+# Without the archive the run boots a new one, and with CARBSTOCK_SAVE_SIMULATOR=true it also writes the archive.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DERIVED="${CARBSTOCK_DERIVED:-build/DerivedData}"
@@ -18,6 +20,13 @@ r = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.sear
 print(r["identifier"], r["runtimeRoot"])')
 device="$(xcrun simctl create "CarbStock tests $$" 'iPhone 18 Pro' "$runtime")"
 trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true' EXIT
+
+home="$HOME/Library/Developer/CoreSimulator/Devices/$device"
+archive="${CARBSTOCK_SIMULATOR:-}"
+if [ -s "$archive" ]; then
+  rm -rf "$home/data"
+  tar -C "$home" -xzf "$archive"
+fi
 
 # Services of the simulated iPhone that neither the app nor a test uses (Siri, widgets, push, news, home, music, …). A CI Mac
 # has 7 GB and three cores: with all of them running it had no free memory, and `apsd` with its log took two of the cores.
@@ -44,13 +53,22 @@ settings=(-project CarbStock.xcodeproj -scheme CarbStock -derivedDataPath "$DERI
 xcodebuild build-for-testing "${settings[@]}" -destination 'generic/platform=iOS Simulator' "ARCHS=$(uname -m)" \
   -showBuildTimingSummary >"$BUILD_LOG" 2>&1 || { grep -E "error:|\*\* " "$BUILD_LOG" | sort -u; exit 1; }
 since build
+jobs=("${unused[@]/#/$root/System/Library/LaunchDaemons/com.apple.}")
+boot() {
+  xcrun simctl boot "$device" # its option --disabledJob has no effect with Xcode 27.3, so they are taken out before they get going
+  xcrun simctl spawn "$device" launchctl bootout user/foreground "${jobs[@]/%/.plist}" || true
+  perl -e 'alarm 900; exec @ARGV' xcrun simctl bootstatus "$device" >/dev/null ||
+    { echo "error: the simulator does not boot; with a new iOS, check the list of unused services"; exit 1; }
+}
 # Not beside the build: a CI Mac has no memory for both, each waited for the other and together they took ten minutes.
 booting=$SECONDS
-xcrun simctl boot "$device" # its option --disabledJob has no effect with Xcode 27.3, so they are taken out before they get going
-jobs=("${unused[@]/#/$root/System/Library/LaunchDaemons/com.apple.}")
-xcrun simctl spawn "$device" launchctl bootout user/foreground "${jobs[@]/%/.plist}" || true
-perl -e 'alarm 900; exec @ARGV' xcrun simctl bootstatus "$device" >/dev/null ||
-  { echo "error: the simulator does not boot; with a new iOS, check the list of unused services"; exit 1; }
+boot
+if [ -n "$archive" ] && [ ! -s "$archive" ] && [ "${CARBSTOCK_SAVE_SIMULATOR:-}" = true ]; then
+  xcrun simctl shutdown "$device"
+  mkdir -p "$(dirname "$archive")"
+  tar -C "$home" -czf "$archive" data
+  boot
+fi
 since boot "$booting"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 

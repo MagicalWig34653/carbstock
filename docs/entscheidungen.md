@@ -164,3 +164,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Der Import verlangt eine Farbliste (`--colors`), zugeordnet nach Marke, Produkt und Geschmack. Grund: Ein Import ändert Einträge nie, vergessene Farben ließen sich nur noch von Hand nachtragen.
 - „Vorschlag übernehmen“ setzt die Farben des Eintrags ins Formular. Eine selbst gewählte Farbe (und eine aus einer neueren Version) bleibt. Die Farben eines vorher übernommenen Vorschlags werden ersetzt. Grund: Die Wahl des Nutzers geht vor; die Automatik soll nicht vom ersten Treffer hängen bleiben.
 - Gesendet werden Farben weiterhin nie (Beiträge tragen keine).
+
+## 2026-12-29: Läufe bei GitHub beginnen mit einem Simulator, der schon einmal gestartet ist
+- Entscheidung: Ein voller Lauf packt den Datenordner eines einmal gestarteten Simulators ein (rund 100 bis 180 MB) und legt ihn im GitHub-Cache ab, Schlüssel ist die Fassung der installierten Simulatoren. `scripts/app-tests.sh` packt ihn in den neu angelegten Simulator aus. Kleine Läufe bekommen je Mac höchstens 2 statt 2,5 Minuten Tests.
+- Grund: Der erste kleine Lauf bei GitHub (52572397275) brauchte 6,0 bis 13,4 Minuten statt höchstens 10. Davon war der erste Start des Simulators 98 bis 297 s. Mit dem eingepackten Simulator: 80 statt 140 s auf demselben GitHub-Mac, lokal 3 statt 24 s.
+- Verworfen: Dienste schon vor dem Start abschalten (`disabled.plist` des Simulators). `simctl` löscht die Datei beim Start eines neuen Simulators.
