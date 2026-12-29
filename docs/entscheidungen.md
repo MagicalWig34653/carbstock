@@ -130,3 +130,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Bicarb bleibt im Katalog ein „ja/nein“; sagt ein Beitrag „ja“ und die Mehrheit nicht, gilt der Eintrag als umstritten. Grund: Ein „nein“ lässt sich von einem alten Beitrag ohne Feld nicht unterscheiden, und ein neues Feld braucht es so nicht.
 - Unbekanntes Natrium wird als „unbekannt“ gezeigt, nie als 0 mg.
 - Eine Kategorie, die diese App-Version nicht kennt, bleibt beim Speichern erhalten (vorher wurde daraus „Gel“). Bereits ausgelieferte Builds kann das nicht ändern.
+
+## 2026-12-29: Farben aus dem Katalog
+- Der Import verlangt eine Farbliste (`--colors`), zugeordnet nach Marke, Produkt und Geschmack. Grund: Ein Import ändert Einträge nie, vergessene Farben ließen sich nur noch von Hand nachtragen.
+- „Vorschlag übernehmen“ setzt die Farben des Eintrags ins Formular. Eine selbst gewählte Farbe (und eine aus einer neueren Version) bleibt. Die Farben eines vorher übernommenen Vorschlags werden ersetzt. Grund: Die Wahl des Nutzers geht vor; die Automatik soll nicht vom ersten Treffer hängen bleiben.
+- Gesendet werden Farben weiterhin nie (Beiträge tragen keine).

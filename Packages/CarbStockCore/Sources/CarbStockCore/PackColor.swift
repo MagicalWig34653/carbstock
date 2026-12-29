@@ -122,6 +122,18 @@ public enum PackColorChoice: Hashable, Sendable {
         }
     }
 
+    /// The choice after a catalog suggestion was taken over: the colour of the entry, unless the user chose one or a
+    /// newer app wrote one. `previous` is what an earlier suggestion put here, `unset` what the form opened with.
+    public func takingOver(_ color: PackColor?, previous: PackColor?, unset: PackColorChoice) -> PackColorChoice {
+        switch self {
+        case .kept: return self
+        case .picked(let own) where own != previous: return self
+        default: break
+        }
+        if let color { return .picked(color) }
+        return previous == nil ? self : unset
+    }
+
     /// What the product stores after saving.
     public func storage(flavor: String?, current: String?) -> String? {
         switch self {

@@ -4,7 +4,7 @@ import XCTest
 /// brand, product, flavour; search; taking an entry into the form and saving; an unreachable catalog. Light and dark.
 final class CatalogBrowseUITests: XCTestCase {
     private let list = [
-        "Acme Sport|Power Gel|Peach|gel|piece|1|40|||4006381333931|",
+        "Acme Sport|Power Gel|Peach|gel|piece|1|40|||4006381333931||navy|#18a999",
         "Acme Sport|Power Gel|Cola|gel|piece|1|40||75||",
         "Acme Sport|Recovery Shake|Vanilla|recovery|gram|50|20|||5901234123457|25",
         "Nord Fuel|Salt Capsules||supplement|piece|1|0|500|||",
@@ -94,6 +94,14 @@ final class CatalogBrowseUITests: XCTestCase {
         XCTAssertEqual(name.value as? String, "Power Gel")
         XCTAssertEqual(app.textFields["productBarcode"].value as? String, "4006381333931")
         shot(app, "90-katalog-6-uebernommen", dark: dark)
+        // The colours of the entry stand in the form, on the drawn pack and in both rows.
+        let flavorColour = app.buttons["Geschmacksfarbe"]
+        for _ in 0..<6 where !(flavorColour.exists && flavorColour.isHittable && flavorColour.frame.maxY < app.frame.height - 120) {
+            app.swipeUp()
+        }
+        XCTAssertEqual(app.buttons["Packungsfarbe"].value as? String, "Dunkelblau")
+        XCTAssertEqual(flavorColour.value as? String, "Eigene Farbe")
+        shot(app, "93-katalog-farben", dark: dark)
         app.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["Power Gel"].firstMatch.waitForExistence(timeout: 10), "Product was not saved")
     }

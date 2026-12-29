@@ -132,6 +132,8 @@ struct SuggestionFill: Equatable, Sendable {
     var baseUnit: BaseUnit?
     var hasCaffeine: Bool?
     var barcode: String?
+    var packColor: PackColor?
+    var flavorColor: PackColor?
 }
 
 extension SuggestionFill {
@@ -141,6 +143,7 @@ extension SuggestionFill {
         if unit != current { baseUnit = unit }
         if (suggestion.caffeinePerPortionMg ?? 0) > 0 { hasCaffeine = true }
         barcode = suggestion.barcode
+        (packColor, flavorColor) = (suggestion.packColor, suggestion.flavorColor)
         switch unit {
         case .piece:
             carbs = suggestion.carbsPerPortionG

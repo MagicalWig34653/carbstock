@@ -2,6 +2,8 @@
 
 **Stand:** 29.12.2026
 
+**Katalog-Farben (29.12.):** Der Import setzt Packungs- und Geschmacksfarbe aus einer Farbliste (`--colors`); „Vorschlag übernehmen“ trägt sie ins Formular ein (nächste App-Version, Build 12 noch nicht). Der Import selbst steht noch aus (Maintainer: Token, Admin-Rolle, Probelauf in Development).
+
 **Zweitprüfung Natrium und Essensplan (29.12.):** Fehler im Rechenkern (Salz und Natrium im Ist, Trinkmomente, Fälligkeit, Vorschlag, Katalog-Abgleich) und in der Anzeige (unbekanntes Natrium, Kopfzeile, Kauf-Text, VoiceOver) behoben, je mit Test. Entscheidungen in `docs/entscheidungen.md`.
 
 **Essensplan auf dem Karoo (29.12.):** Abgenommenes Konzept mit Entscheidungen, Testfällen und Reihenfolge zum Bauen in `docs/konzept-karoo.md`; die Route ist freiwillig, Strecke und Zeit reichen (Abschnitt 5.1). Der Rechenkern ist auf `main`, die Test-App liegt im Repo `carbstock-karoo`; die Datenfelder auf dem Karoo (Stufe 4) folgen.
