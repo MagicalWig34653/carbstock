@@ -81,6 +81,25 @@ import Testing
         #expect(!DuplicateProducts.canMerge(a, into: a))
     }
 
+    @Test func bicarbonateProductsAreNoDuplicatesOfOtherOnes() {
+        func p(_ bicarbonate: Bool) -> ProductInfo {
+            ProductInfo(name: "Salt", category: .supplement, baseUnit: .piece, carbsPerPortionG: 0,
+                        sodiumPerPortionMg: 500, hasBicarbonate: bicarbonate)
+        }
+        #expect(DuplicateProducts.groups(in: [p(false), p(true)]).isEmpty)
+    }
+
+    /// 0.1 g/g of sodium entered for two portion sizes differs only in the last bit.
+    @Test func mergeToleratesRoundingOfTheSodiumDensity() {
+        func p(_ portion: Double, _ sodium: Double?) -> ProductInfo {
+            ProductInfo(name: "Powder", category: .drink, baseUnit: .gram, portionAmount: portion, carbsPerPortionG: portion * 0.8,
+                        sodiumPerPortionMg: sodium)
+        }
+        #expect(DuplicateProducts.canMerge(p(30, 30 * 0.1), into: p(3, 0.3)))
+        #expect(!DuplicateProducts.canMerge(p(30, 3), into: p(30, 4)))
+        #expect(!DuplicateProducts.canMerge(p(30, nil), into: p(30, 0)))
+    }
+
     // MARK: Geschmacksrichtungen
 
     @Test func displayNameShowsFlavorOnlyWhenSet() {

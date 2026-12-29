@@ -22,6 +22,9 @@ struct CarbStockApp: App {
         if ProcessInfo.processInfo.arguments.contains("-CarbStockSampleData") {
             SampleData.insert(into: stores.container.mainContext)
         }
+        if ProcessInfo.processInfo.arguments.contains("-CarbStockSampleCapsule") {
+            SampleData.insertCapsule(into: stores.container.mainContext)
+        }
         #endif
     }
 

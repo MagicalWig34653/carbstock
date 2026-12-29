@@ -133,3 +133,11 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Entscheidung: Die laufende Lade-Naht (`SeamProgress`) steht im Testlauf still wie bei „Bewegung reduzieren“. Nach dem Exportieren schickt die App im Debug-Build eine Mitteilung, auf die der Sicherungstest wartet.
 - Grund: Wurde ein Feld angetippt, während die Naht lief, wartete XCTest manchmal vor jedem weiteren Schritt 60 Sekunden (`testLookupCancelled…`, bis zu 5 Minuten, auch schon vor dem Umbau). Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
 - Die Ursache des 60-Sekunden-Wartens ist nicht bewiesen, nur eingegrenzt: Es trat nur bei laufender Naht auf und ließ sich lokal nicht gezielt auslösen.
+
+## 2026-12-29: Zweitprüfung Natrium und Essensplan
+- Der Vorschlag hält den Mindestabstand zu festen Posten auch dann ein, wenn er dafür später liegt als bisher (Minute 61 statt 49 im Testfall). Passt ein Posten nirgends, entfällt er und seine Carbs gelten als fehlend.
+- Offene Posten sind nie früher fällig als der zuletzt gegessene plus Mindestabstand; die Verspätung richtet sich nach der zeitlich letzten Mahlzeit, feste Posten bleiben stehen. Übersprungene haben keine Fälligkeit.
+- Jede Flasche mit Inhalt (auch nur Salz) bekommt Trinkmomente.
+- Bicarb bleibt im Katalog ein „ja/nein“; sagt ein Beitrag „ja“ und die Mehrheit nicht, gilt der Eintrag als umstritten. Grund: Ein „nein“ lässt sich von einem alten Beitrag ohne Feld nicht unterscheiden, und ein neues Feld braucht es so nicht.
+- Unbekanntes Natrium wird als „unbekannt“ gezeigt, nie als 0 mg.
+- Eine Kategorie, die diese App-Version nicht kennt, bleibt beim Speichern erhalten (vorher wurde daraus „Gel“). Bereits ausgelieferte Builds kann das nicht ändern.

@@ -188,7 +188,143 @@ private func close(_ a: Double, _ b: Double, _ tolerance: Double = 0.001) -> Boo
         #expect(result.items.map(\.anchor.minute) == [30, 53, 120, 187])
         let moved = FuelSuggestion.suggest(for: plan, stock: [.init(product: product(40), portions: 10)],
                                            avoid: [50...60], pauses: [130])
-        #expect(moved.items.map(\.anchor.minute) == [30, 49, 130, 187])
+        // Out of the descent, but not to 49: that would be 19 minutes after the pinned item.
+        #expect(moved.items.map(\.anchor.minute) == [30, 61, 130, 187])
+    }
+
+    // MARK: Sodium of the ride
+
+    @Test func refillSaltCountsWhenItIsDrunk() {
+        let bottle = PlanBottle(volumeMl: 500)
+        let plan = FuelPlan(title: "salt", durationMinutes: 120, carbsPerHourG: 60, bottles: [bottle])
+        let log = [RideLogEntry(kind: .refilled, minute: 40, bottleID: bottle.id, saltG: 1),
+                   RideLogEntry(kind: .level, minute: 60, bottleID: bottle.id, level: 0.5)]
+        #expect(close(plan.actual(log).sodium.mg, Salt.sodiumMg(saltG: 1) / 2))
+    }
+
+    @Test func drunkBottleContentWithUnknownSodiumReadsAtLeast() {
+        let bottle = PlanBottle(volumeMl: 500, ingredients: [BottleIngredient(product(40, sodium: nil, name: "Powder"), portions: 1)])
+        let plan = FuelPlan(title: "unknown", durationMinutes: 120, carbsPerHourG: 60, bottles: [bottle])
+        #expect(plan.actual([]).sodium.unknown.isEmpty)
+        let sipped = plan.actual([RideLogEntry(kind: .sips, minute: 15, bottleID: bottle.id, sips: 2)])
+        #expect(sipped.sodium.unknown == ["Powder"])
+        // Emptied and refilled with water: what was drunk stays "at least".
+        let emptied = plan.actual([RideLogEntry(kind: .level, minute: 30, bottleID: bottle.id, level: 0),
+                                   RideLogEntry(kind: .refilled, minute: 31, bottleID: bottle.id)])
+        #expect(emptied.sodium.isAtLeast)
+    }
+
+    @Test func unknownSodiumOfAnEmptiedBottleDoesNotTaintTheRefill() {
+        var state = BottleState(PlanBottle(volumeMl: 500, ingredients: [BottleIngredient(product(40, sodium: nil, name: "Powder"), portions: 1)]))
+        state.level(0)
+        state.refill(saltG: 1)
+        state.drink(sips: 5, sipMl: 50)
+        #expect(state.drunkSodium.unknown == ["Powder"])
+        var untouched = BottleState(PlanBottle(volumeMl: 500))
+        untouched.refill([BottleIngredient(product(40, sodium: nil, name: "Powder"), portions: 1)])
+        #expect(untouched.drunkSodium.unknown.isEmpty)
+    }
+
+    @Test func drunkBicarbonateKeepsItsOwnLine() {
+        let bottle = PlanBottle(volumeMl: 500, ingredients: [
+            BottleIngredient(product(0, sodium: 5470, category: .supplement, bicarbonate: true), portions: 1),
+        ])
+        let plan = FuelPlan(title: "bicarb", durationMinutes: 120, carbsPerHourG: 60, bottles: [bottle])
+        let total = plan.actual([RideLogEntry(kind: .level, minute: 10, bottleID: bottle.id, level: 0.5)]).sodium
+        #expect(close(total.bicarbonateMg, 2735))
+        #expect(total.mg == 0)
+    }
+
+    // MARK: Drink moments
+
+    @Test func bottlesWithoutCarbohydratesGetDrinkMoments() {
+        let salt = PlanBottle(volumeMl: 300, saltG: 1)
+        let tablet = PlanBottle(volumeMl: 300, ingredients: [BottleIngredient(product(0, sodium: 300, category: .supplement), portions: 1)])
+        let water = PlanBottle(volumeMl: 500)
+        let plan = FuelPlan(title: "s", durationMinutes: 120, carbsPerHourG: 60, bottles: [salt, water, tablet])
+        let moments = plan.drinkMoments()
+        #expect(Set(moments.compactMap(\.bottleID)) == [salt.id, tablet.id])
+        #expect(moments.reduce(0) { $0 + ($1.sips ?? 0) } == 20)
+    }
+
+    @Test func bottlesWithoutVolumeGetNoDrinkMoments() {
+        let content = [BottleIngredient(product(40), portions: 1)]
+        for volume in [0.0, -500, .infinity, .nan] {
+            let plan = FuelPlan(title: "v", durationMinutes: 120, carbsPerHourG: 60,
+                                bottles: [PlanBottle(volumeMl: volume, ingredients: content),
+                                          PlanBottle(volumeMl: 300, ingredients: content)])
+            #expect(plan.drinkMoments().reduce(0) { $0 + ($1.sips ?? 0) } == 10, "\(volume)")
+        }
+    }
+
+    @Test func rideShorterThanTheDrinkIntervalHasNoDrinkMoments() {
+        let plan = FuelPlan(title: "short", durationMinutes: 10, carbsPerHourG: 60, bottles: [PlanBottle(volumeMl: 300, saltG: 1)])
+        #expect(plan.drinkMoments().isEmpty)
+    }
+
+    // MARK: Due times
+
+    private func eatItems(_ minutes: [Int]) -> [PlanItem] {
+        minutes.map { PlanItem(anchor: PlanAnchor(minute: $0), product: product(40)) }
+    }
+
+    @Test func skippedItemsHaveNoDueTimeAndDoNotPushOthers() {
+        let items = eatItems([85, 130, 140])
+        let plan = FuelPlan(title: "skip", durationMinutes: 240, carbsPerHourG: 60, delayMode: .protectGap, items: items)
+        let due = plan.dueMinutes(eaten: [:], skipped: [items[1].id])
+        #expect(due[items[1].id] == nil)
+        #expect(due[items[2].id] == 140)
+    }
+
+    /// A later item eaten early: the open one is not due before that, whatever the plan order says.
+    @Test func openItemIsNotDueBeforeSomethingAlreadyEaten() {
+        let items = eatItems([85, 130, 175])
+        let eaten = [items[0].id: 90, items[2].id: 170]
+        for (mode, expected) in [(DelayMode.shiftAll, 190), (.protectGap, 190), (.fixed, 130)] {
+            let plan = FuelPlan(title: "early", durationMinutes: 240, carbsPerHourG: 60, delayMode: mode, items: items)
+            #expect(plan.dueMinutes(eaten: eaten)[items[1].id] == expected, "\(mode)")
+        }
+    }
+
+    /// Late, open and pulled forward mixed: the delay is that of the last meal, not of the last one in plan order.
+    @Test func delayFollowsTheLastMealByTime() {
+        let items = eatItems([85, 130, 175, 220])
+        let plan = FuelPlan(title: "mixed", durationMinutes: 300, carbsPerHourG: 60, delayMode: .shiftAll, items: items)
+        let due = plan.dueMinutes(eaten: [items[0].id: 150, items[1].id: 120])
+        #expect(due[items[2].id] == 240)
+        #expect(due[items[3].id] == 285)
+    }
+
+    // MARK: Suggestion limits
+
+    private func gels(_ count: Int = 20) -> [FuelSuggestion.Stock] { [.init(product: product(40), portions: count)] }
+
+    @Test func suggestionNeverLeavesTheRide() {
+        // 70 minutes leave 20...50 for items, all of it a descent.
+        let plan = FuelPlan(title: "short", durationMinutes: 70, builtWithRoute: true, carbsPerHourG: 60)
+        let result = FuelSuggestion.suggest(for: plan, stock: gels(), avoid: [0...50])
+        #expect(result.items.isEmpty)
+        #expect(result.missingCarbsG == 70)
+    }
+
+    @Test func twoItemsDoNotShareOnePause() {
+        let plan = FuelPlan(title: "pause", durationMinutes: 80, builtWithRoute: true, carbsPerHourG: 60)
+        let minutes = FuelSuggestion.suggest(for: plan, stock: gels(), pauses: [40]).items.map(\.anchor.minute)
+        #expect(minutes.count == 2)
+        #expect(zip(minutes, minutes.dropFirst()).allSatisfy { $1 - $0 >= plan.minGapMinutes }, "\(minutes)")
+        #expect(minutes.allSatisfy { (20...60).contains($0) }, "\(minutes)")
+    }
+
+    @Test func newItemsKeepTheirDistanceToPinnedOnes() {
+        let pinned = [60, 100].map { PlanItem(anchor: PlanAnchor(minute: $0), product: product(40), isPinned: true) }
+        let plan = FuelPlan(title: "pinned", durationMinutes: 180, carbsPerHourG: 90, items: pinned)
+        let result = FuelSuggestion.suggest(for: plan, stock: gels())
+        let minutes = result.items.map(\.anchor.minute)
+        #expect(zip(minutes, minutes.dropFirst()).allSatisfy { $1 - $0 >= plan.minGapMinutes }, "\(minutes)")
+        #expect(minutes.allSatisfy { (20...160).contains($0) }, "\(minutes)")
+        // 140 minutes hold 7 places, two are taken: 270 g wanted, 80 g pinned, 5 more gels fit at most.
+        #expect(result.items.count <= 7)
+        #expect(result.missingCarbsG == max(0, 270 - result.items.reduce(0) { $0 + plan.carbsG(of: $1) }))
     }
 
     @Test func planFormatRoundTripAndUnknownVersion() throws {

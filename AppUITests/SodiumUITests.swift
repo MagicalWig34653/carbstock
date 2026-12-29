@@ -13,8 +13,11 @@ final class SodiumUITests: XCTestCase {
         app.launchEnvironment["CarbStockCatalog"] = "down"
         app.launchEnvironment["CarbStockCatalogAccount"] = "available"
         app.launchEnvironment["CarbStockCatalogSubmit"] = "ok"
+        // The second test starts with the salt capsule in stock: the first one shows how it is entered.
+        if product == .bicarbonateAndGel { app.launchArguments.append("-CarbStockSampleCapsule") }
         app.launch()
-        XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 30))
+        let start = product == .saltCapsule ? "Noch kein Vorrat" : "Salzkapsel"
+        XCTAssertTrue(app.staticTexts[start].waitForExistence(timeout: 30))
 
         func shot(_ name: String) {
             let picture = app.settled()
@@ -107,6 +110,18 @@ final class SodiumUITests: XCTestCase {
             shot("62-inventory-marks-1")
             details(["Salzkapsel"], from: 1)
 
+            app.tabBars.buttons["Einkauf"].tap()
+            let choice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Produkt'")).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 10))
+            choice.tap()
+            app.buttons.matching(NSPredicate(format: "label CONTAINS 'Salzkapsel'")).firstMatch.tap()
+            XCTAssertTrue(text("215 mg je Stück").waitForExistence(timeout: 5))
+            type("Menge (Stück)", "30")
+            shot("67-offer-capsule")
+            reach(text("weder am Bedarf"))
+            shot("68-verdict-capsule")
+            app.tabBars.buttons["Bestand"].tap()
+
             // Without sodium, 0 g is not enough: the form says what is missing.
             openForm()
             type("Name", "Ohne Angabe")
@@ -126,13 +141,14 @@ final class SodiumUITests: XCTestCase {
             type("Menge (Stück)", "20")
             saveAndContribute(["270 mg Natrium", "Natriumbikarbonat (Bicarb)"], picture: nil)
 
-            // Gel without electrolytes, with caffeine: 0 mg is a value.
+            // Gel without electrolytes, with caffeine and bicarbonate: 0 mg is a value, and three marks on one pack.
             openForm()
             type("productBarcode", "4012345678901")
             type("Name", "Testgel ohne Salz")
             toggle("Mit Koffein")
             type("Carbs je Stück (g)", "40")
             type("Natrium (mg)", "0")
+            toggle("Natriumbikarbonat (Bicarb)")
             type("Menge (Stück)", "6")
             saveAndContribute(["40 g Kohlenhydrate je Stück", "0 mg Natrium"], picture: nil)
 
@@ -141,6 +157,16 @@ final class SodiumUITests: XCTestCase {
             XCTAssertTrue(text("ohne Elektrolyte").exists)
             shot("62-inventory-marks-2")
             details(["Natronkapsel", "Testgel ohne Salz"], from: 2)
+
+            // Only products without carbohydrates shown: the header names their sodium.
+            app.buttons["Nahrungsergänzung"].firstMatch.tap()
+            XCTAssertTrue(text("11.850").waitForExistence(timeout: 5), "Header shows no sodium")
+            shot("65-inventory-supplements")
+            app.buttons["Alle"].firstMatch.tap()
+
+            app.tabBars.buttons["Zuerst"].tap()
+            XCTAssertTrue(text("ohne Elektrolyte · mit Bicarb").waitForExistence(timeout: 10), "Marks without words")
+            shot("66-use-first")
         }
     }
 

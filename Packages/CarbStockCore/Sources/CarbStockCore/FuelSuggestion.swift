@@ -64,8 +64,11 @@ public enum FuelSuggestion {
             }
         }
 
-        let span = plan.durationMinutes - 2 * marginMinutes
-        let slots = plan.minGapMinutes > 0 ? max(0, span / plan.minGapMinutes) : span
+        let span = max(0, plan.durationMinutes - 2 * marginMinutes)
+        // Pinned items inside the ride take their places.
+        let window = marginMinutes...max(marginMinutes, plan.durationMinutes - marginMinutes)
+        let occupied = pinned.filter { window.contains($0.anchor.minute) }.count
+        let slots = max(0, (plan.minGapMinutes > 0 ? span / plan.minGapMinutes : span) - occupied)
         var chosen: [PlanProduct] = []
         var open = wanted
         for entry in ordered {
@@ -79,15 +82,24 @@ public enum FuelSuggestion {
         }
 
         let part = chosen.isEmpty ? 0 : Double(span) / Double(chosen.count)
-        let items = chosen.enumerated().map { index, product in
-            var minute = marginMinutes + Int((part * (Double(index) + 0.5)).rounded())
-            if let pause = pauses.min(by: { abs($0 - minute) < abs($1 - minute) }), abs(pause - minute) <= pauseReachMinutes {
-                minute = pause
-            } else if let range = avoid.first(where: { $0.contains(minute) }) {
-                // Before or after it, whichever is nearer.
-                minute = minute - range.lowerBound <= range.upperBound - minute ? range.lowerBound - 1 : range.upperBound + 1
+        var taken = pinned.map(\.anchor.minute)
+        var items: [PlanItem] = []
+        for (index, product) in chosen.enumerated() {
+            let even = marginMinutes + Int((part * (Double(index) + 0.5)).rounded())
+            let pause = pauses.filter { abs($0 - even) <= pauseReachMinutes }.min { abs($0 - even) < abs($1 - even) }
+            let target = pause ?? even
+            // The nearest minute that is inside the ride, not on rough ground (a pause is always fine) and far enough
+            // from every other item; before wins over after.
+            let free = window.filter { minute in
+                (minute == pause || !avoid.contains { $0.contains(minute) })
+                    && taken.allSatisfy { abs($0 - minute) >= plan.minGapMinutes }
             }
-            return PlanItem(anchor: PlanAnchor(minute: minute), product: product)
+            guard let minute = free.min(by: { (abs($0 - target), $0) < (abs($1 - target), $1) }) else {
+                open += product.carbsG
+                continue
+            }
+            taken.append(minute)
+            items.append(PlanItem(anchor: PlanAnchor(minute: minute), product: product))
         }
         return Result(items: (pinned + items).sorted { $0.anchor.minute < $1.anchor.minute },
                       missingCarbsG: max(0, open))
