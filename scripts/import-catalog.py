@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Imports a checked product list (CSV) into the CatalogEntry records of the shared catalog, via cktool.
 
+The pack and flavour colours come from a second CSV (brand, product, flavor, packColor, flavorColor), matched by
+brand, product and flavour. It is required because an import never changes an entry afterwards.
+
 Without --apply it only prints what it would create. Entries that already exist (same barcode, or same brand, name
 and flavour) are skipped, so a second run is safe. Needs a CloudKit user token of an account with the role Admin
 (`xcrun cktool save-token --type user`). The CSV holds manufacturer data and does not belong into this repository.
@@ -9,11 +12,16 @@ import argparse
 import csv
 import datetime
 import json
+import re
 import subprocess
 import sys
 
 TEAM = "J2DU2P47XW"
 CONTAINER = "iCloud.de.linolaske.carbstock"
+# The names `PackColor.storage` knows (PackHue in PackColor.swift); any other colour is "#rrggbb".
+HUES = ("yellow", "lime", "mango", "orange", "caramel", "peach", "bloodOrange", "strawberry", "pink", "red",
+        "cranberry", "cherry", "violet", "currant", "blue", "navy", "green", "apple", "vanilla", "nougat", "cola",
+        "chocolate", "black", "white")
 
 
 def fields(row, reviewed_at):
@@ -44,6 +52,8 @@ def fields(row, reviewed_at):
         put("hasBicarbonate", 1, "int64Type")
     # Only the code of the single piece: scanning a sales box must never look like one gel.
     put("barcode", row["unit_barcode"], "stringType")
+    put("packColor", row.get("packColor"), "stringType")
+    put("flavorColor", row.get("flavorColor"), "stringType")
     put("confirmations", 1, "int64Type")
     put("reviewedAt", reviewed_at, "timestampType")
     return out
@@ -51,6 +61,37 @@ def fields(row, reviewed_at):
 
 def key(entry):
     return tuple((entry.get(name) or "").casefold() for name in ("brand", "name", "flavor"))
+
+
+def add_colours(rows, colours):
+    """Writes packColor and flavorColor into the rows of the list. Returns the rows without a colour and the colour
+    lines without a row."""
+    def name(line):
+        return key({"brand": line["brand"], "name": line["product"], "flavor": line["flavor"]})
+
+    by_name = {}
+    for colour in colours:
+        for column in ("packColor", "flavorColor"):
+            value = colour[column]
+            if value and value not in HUES and not re.fullmatch("#[0-9a-fA-F]{6}", value):
+                sys.exit(f"Unknown {column} {value!r} for {colour['brand']} {colour['product']}, nothing was written.")
+        if name(colour) in by_name:
+            sys.exit(f"Two colour lines for {colour['brand']} {colour['product']} {colour['flavor']}, nothing was written.")
+        by_name[name(colour)] = colour
+    unmatched, used = [], set()
+    for row in rows:
+        colour = by_name.get(name(row))
+        if colour:
+            used.add(name(row))
+            row.update(packColor=colour["packColor"], flavorColor=colour["flavorColor"])
+        else:
+            unmatched.append(row)
+    return unmatched, [colour for found, colour in by_name.items() if found not in used]
+
+
+def read(path):
+    with open(path, newline="", encoding="utf-8-sig") as handle:
+        return list(csv.DictReader(handle))
 
 
 def missing(rows, existing):
@@ -87,11 +128,18 @@ def published(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("csv", help="checked product list")
+    parser.add_argument("--colors", required=True, help="colour list, matched by brand, product and flavour")
     parser.add_argument("--environment", choices=["development", "production"], default="development")
     parser.add_argument("--apply", action="store_true", help="create the records (default: only show them)")
     args = parser.parse_args()
-    with open(args.csv, newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
+    rows = read(args.csv)
+    unmatched, unused = add_colours(rows, read(args.colors))
+    print(f"colours: {len(rows) - len(unmatched)} of {len(rows)} rows matched, {len(unmatched)} without, "
+          f"{len(unused)} colour lines unused")
+    for r in unmatched:
+        print(f"no colour: {r['brand']} | {r['product']} | {r['flavor']}")
+    for r in unused:
+        print(f"unused colour line: {r['brand']} | {r['product']} | {r['flavor']}")
     if args.apply:
         rows_to_create = missing(rows, published(args))
     else:

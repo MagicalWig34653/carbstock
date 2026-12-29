@@ -2,6 +2,8 @@
 
 **Stand:** 29.12.2026
 
+**Katalog-Farben (29.12.):** Der Import setzt Packungs- und Geschmacksfarbe aus einer Farbliste (`--colors`); „Vorschlag übernehmen“ trägt sie ins Formular ein (nächste App-Version, Build 12 noch nicht). Der Import selbst steht noch aus (Maintainer: Token, Admin-Rolle, Probelauf in Development).
+
 **Testlauf (29.12.):** Stufen Doku, klein und voll, der volle Lauf auf fünf Macs verteilt, `scripts/test.sh changed` prüft nur das Betroffene. Stufen, Rezept und Zeiten: `docs/TESTLAUF.md`.
 
 **Zweitprüfung Natrium und Essensplan (29.12.):** Fehler im Rechenkern (Salz und Natrium im Ist, Trinkmomente, Fälligkeit, Vorschlag, Katalog-Abgleich) und in der Anzeige (unbekanntes Natrium, Kopfzeile, Kauf-Text, VoiceOver) behoben, je mit Test. Entscheidungen in `docs/entscheidungen.md`.

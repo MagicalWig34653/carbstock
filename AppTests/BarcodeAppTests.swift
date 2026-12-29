@@ -214,6 +214,14 @@ import Testing
         #expect(SuggestionFill(dose, baseUnit: .piece).carbs == nil)
     }
 
+    @Test func catalogColoursGoIntoTheFill() {
+        var s = ProductSuggestion(name: "Gel")
+        s.packColor = .hue(.navy)
+        s.flavorColor = .custom(0x18a999)
+        let fill = SuggestionFill(s, baseUnit: .piece)
+        #expect(fill.packColor == .hue(.navy) && fill.flavorColor == .custom(0x18a999))
+    }
+
     @Test func aHitWithoutCarbsLeavesCarbsToTheUser() {
         let fill = SuggestionFill(ProductSuggestion(name: "Gel", brand: "4Endurance"), baseUnit: .gram)
         #expect(fill == SuggestionFill(name: "Gel", brand: "4Endurance", portion: nil, carbs: nil))

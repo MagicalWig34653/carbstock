@@ -1,7 +1,9 @@
 # Katalog befüllen (Import)
 
 Das Werkzeug `scripts/import-catalog.py` legt aus einer geprüften CSV-Liste Einträge (`CatalogEntry`) im gemeinsamen
-Katalog an. Die Liste selbst liegt **nicht** in diesem Repo.
+Katalog an. Packungs- und Geschmacksfarbe kommen aus einer zweiten CSV (`brand,product,flavor,packColor,flavorColor`),
+zugeordnet nach Marke, Produkt und Geschmack; Zeilen ohne Treffer nennt das Werkzeug. Beide Listen liegen **nicht** in
+diesem Repo.
 
 Ohne `--apply` wird nichts gelesen und nichts geschrieben. Ohne `--environment production` geht alles nach Development.
 
@@ -14,14 +16,15 @@ Ohne `--apply` wird nichts gelesen und nichts geschrieben. Ohne `--environment p
 
 ## Importieren
 ```sh
-python3 -I scripts/import-catalog.py <liste.csv>                                   # nur anzeigen
-python3 -I scripts/import-catalog.py <liste.csv> --apply                           # Development
-python3 -I scripts/import-catalog.py <liste.csv> --environment production --apply  # erst nach Linos Ja
+python3 -I scripts/import-catalog.py <liste.csv> --colors <farben.csv>                                   # nur anzeigen
+python3 -I scripts/import-catalog.py <liste.csv> --colors <farben.csv> --apply                           # Development
+python3 -I scripts/import-catalog.py <liste.csv> --colors <farben.csv> --environment production --apply  # erst nach dem Probelauf
 ```
 Danach in der App: Produkt anlegen → „Im Katalog stöbern“.
 
 - Ein zweiter Lauf ist gefahrlos: Was es schon gibt (gleicher Barcode oder gleiche Marke, Name, Geschmack), wird
-  übersprungen. Bestehende Einträge werden nie geändert oder gelöscht.
+  übersprungen. Bestehende Einträge werden nie geändert oder gelöscht –
+  auch ihre Farben nicht.
 - Der Lauf gegen CloudKit ist **noch nie ausgeführt** (es gab kein User-Token). Deshalb zuerst Development. Versteht das
   Werkzeug die Antwort von `cktool` nicht, bricht es ab, ohne zu schreiben.
 
