@@ -1,10 +1,10 @@
 import CarbStockCore
 import SwiftUI
 
-// Gemeinsame Bausteine des Tabs „Einkauf“: Produktfelder, MHD-Feld, Urteil und Begründungszeilen.
+// Shared parts of the shopping tab: product fields, best-before field, verdict and its reasons.
 
 extension VerdictTone {
-    /// Farbe unterstützt nur; Titel und Symbol tragen das Urteil.
+    /// Colour only supports; title and symbol carry the verdict.
     /// Stamp foil behind dark print, the same in both appearances.
     var stampFill: Color {
         switch self {
@@ -35,7 +35,7 @@ extension UserDecision {
     }
 }
 
-/// Eingabefelder „Neues Produkt“ (Name, Kategorie, Einheit, Carbs je Portion …) für Entscheider und Gekauft-Dialog.
+/// Fields of a new product (name, category, unit, carbs per serving …) for the decider and the bought sheet.
 struct NewProductFields: View {
     @Binding var draft: ProductDraft
 
@@ -71,13 +71,13 @@ struct NewProductFields: View {
         }
     }
 
-    /// Das Formular arbeitet mit „leer = 0“, die Felder zeigen dann den Platzhalter.
+    /// The form treats empty as 0; the fields then show their placeholder.
     private func positive(_ b: Binding<Double>) -> Binding<Double?> {
         Binding(get: { b.wrappedValue > 0 ? b.wrappedValue : nil }, set: { b.wrappedValue = $0 ?? 0 })
     }
 }
 
-/// „Mit MHD“ + Datum, gebunden an einen optionalen Kalendertag.
+/// Best-before switch and date, bound to an optional calendar day.
 struct ExpiryFields: View {
     @Binding var expiry: CalendarDay?
     var title = "Mit MHD"
@@ -94,7 +94,7 @@ struct ExpiryFields: View {
     }
 }
 
-/// Urteil mit Titel, Symbol und Begründungszeilen (je Zeile Regelnummer und Zahlen, AC-K7).
+/// Verdict with title, symbol and reasons (each with rule number and figures, AC-K7).
 struct OutcomeSections: View {
     let outcome: PurchaseOutcome
     var pricePer100g: Double?
