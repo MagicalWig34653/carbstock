@@ -115,7 +115,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Das Produktformular rollt nach dem Übernehmen an den Barcode-Abschnitt. Grund: Mit der Geschmackszeile stand die Rückmeldung außerhalb des Bildschirms (`CatalogUITests.testCatalogHit*`, Lauf 52280944810 dunkel).
 
 ## 2026-12-28: Testlauf in Stufen, auf fünf Macs verteilt
-- Entscheidung: `scripts/test_level.py` wählt aus den geänderten Dateien Doku, klein oder voll. Klein prüft nur den Bereich in einem Aussehen; voll prüft alles, verteilt auf fünf Macs, mit Bildern in Hell und Dunkel in **einem** Durchgang. Was nicht ausdrücklich als klein eingetragen ist, läuft voll.
+- Entscheidung: `scripts/test_level.py` wählt aus den geänderten Dateien Doku, klein oder voll. Klein prüft nur den Bereich in einem Aussehen; voll prüft alles, verteilt auf fünf Macs, mit Bildern in Hell und Dunkel in **einem** Durchgang. Was nicht ausdrücklich als klein eingetragen ist, läuft voll. Im Dunkeln werden im vollen Lauf die Bilder aufgenommen und alle `…Dark`-Tests ausgeführt; die Schritte der Bildertests laufen einmal, im Hellen.
 - Grund: Der volle Lauf dauerte 125 Minuten für jede noch so kleine Änderung (Lino: „Das ist zu lang“). Die Bildertests liefen doppelt, einmal je Aussehen.
 - Verworfen: Tests streichen oder nur nachts laufen lassen. `test_level.py ran` macht den Lauf rot, wenn ein ausgewählter Test nicht gelaufen ist.
 

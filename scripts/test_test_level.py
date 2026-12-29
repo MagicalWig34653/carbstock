@@ -38,10 +38,22 @@ class SelectTest(unittest.TestCase):
             "-only-testing:CarbStockUITests/EmptyStateGoesAwayUITests/testDemandEmptyStateGoesAway",
             "-only-testing:CarbStockUITests/EmptyStateUITests/testEveryTabShowsANeutralEmptyState"])
 
-    def test_small_change_of_a_test_file_takes_its_class_without_the_dark_twins(self):
+    def test_dark_twins_only_when_the_test_itself_changed(self):
+        self.assertFalse([t for t in tl.select(["App/Features/Inventory/InventoryListView.swift"])["tests"] if t.endswith("Dark")])
         got = tl.select(["AppUITests/CareRoundUITests.swift"])["tests"]
-        self.assertIn("-only-testing:CarbStockUITests/CareRoundUITests/testOverbookingLight", got)
-        self.assertFalse([t for t in got if t.endswith("Dark")])
+        self.assertIn("-only-testing:CarbStockUITests/CareRoundUITests/testOverbookingDark", got)
+
+    def test_no_part_is_empty(self):
+        """No argument means everything."""
+        for path in [*tl.SMALL, *(f"AppUITests/{f.name}" for f in Path(tl.ROOT, "AppUITests").glob("*UITests.swift"))]:
+            self.assertTrue(all(p["tests"] for p in tl.select([path])["parts"]), path)
+
+    def test_views_take_the_tests_that_open_them(self):
+        for path, test in (("Inventory/InventoryHelperView", "KeyboardDoneUITests/testDoneClosesNumberPadAndFreesTheBookButton"),
+                           ("Inventory/ProductBarcodeSection", "BarcodeUITests/testLookupNotFoundLight"),
+                           ("Inventory/ProductFormView", "SodiumUITests/testSaltCapsuleLight"),
+                           ("Inventory/InventoryListView", "SodiumUITests/testBicarbonateAndGelLight")):
+            self.assertIn(f"-only-testing:CarbStockUITests/{test}", tl.select([f"App/Features/{path}.swift"])["tests"])
         self.assertEqual(tl.select(["AppTests/StoresTests.swift"])["tests"], ["-only-testing:CarbStockTests"])
 
     def test_full_runs_every_test_once_on_at_most_five_macs(self):
@@ -60,7 +72,7 @@ class SelectTest(unittest.TestCase):
         for path in tl.SMALL:
             got = tl.select([path])
             self.assertEqual(got["level"], "small", path)
-            self.assertLessEqual(max(p["seconds"] for p in got["parts"]), 200, path)
+            self.assertLessEqual(max(p["seconds"] for p in got["parts"]), 240, path)
 
     def test_the_list_names_existing_files_and_tests(self):
         every = tl.ui_tests()
@@ -98,6 +110,7 @@ class RanTest(unittest.TestCase):
         name = self.TEST.replace(" ", "/")
         self.assertEqual(self.ran(""), [f"{name}: did not run", "unit tests: no passed run"])
         self.assertEqual(self.ran(self.log("failed")), [f"{name}: failed"])
+        self.assertEqual(self.ran(self.log("skipped")), [f"{name}: skipped"])
         self.assertIn("CareRoundUITests/testOverbookingLight: did not run", self.ran(self.log("passed"), ["-only-testing:CarbStockUITests"]))
 
 

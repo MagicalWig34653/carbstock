@@ -10,6 +10,7 @@ what="${1:-all}"
 if [ "$what" = changed ]; then
   tests="$(python3 -I scripts/test_level.py changed)"
   [ -n "$tests" ] || { echo "Only texts have changed: nothing to run."; exit 0; }
+  git diff --quiet "$(git merge-base origin/main HEAD)" -- Packages || $SPARSAM swift test --package-path Packages/CarbStockCore
   # shellcheck disable=SC2086 # one argument per test
   exec $SPARSAM scripts/app-tests.sh $tests
 fi

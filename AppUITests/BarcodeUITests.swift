@@ -333,7 +333,7 @@ final class BarcodeUITests: XCTestCase {
         // Jetzt kommt die alte Antwort an: weder Vorschlag noch Meldung, sie ist verfallen.
         hold.release()
         XCTAssertTrue(hold.answered(1), "Die alte Antwort kommt nie an, die Prüfung danach sagt nichts")
-        Thread.sleep(forTimeInterval: 1) // Nothing may appear, so there is nothing to wait for.
+        Thread.sleep(forTimeInterval: 3) // Nothing may appear, so there is nothing to wait for. The app marks the answer before it shows it.
         XCTAssertFalse(loading(app).exists)
         XCTAssertFalse(suggestionHeader(app).exists, "Verspätete Antwort erscheint als Vorschlag")
         XCTAssertFalse(app.buttons["Vorschlag übernehmen"].exists)

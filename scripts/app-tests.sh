@@ -29,12 +29,13 @@ since "build and boot"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 
 started=$SECONDS
-status=0
+set +e # the exit status of xcodebuild counts, not the one of the filter behind it
 TEST_RUNNER_CARBSTOCK_SHOTS="$SHOTS" TEST_RUNNER_CARBSTOCK_LOOK="$LOOK" \
   xcodebuild test-without-building "${settings[@]}" -destination "id=$device" -parallel-testing-enabled NO \
   -collect-test-diagnostics never "$@" 2>&1 | tee "$LOG" |
-  grep --line-buffered -E "^Test Case .*(passed|failed|skipped)|error:|✘|Test run with|Executed [0-9]+ test|\*\* TEST" || true
+  grep --line-buffered -E "^Test Case .*(passed|failed|skipped)|error:|✘|Test run with|Executed [0-9]+ test|\*\* TEST"
 status=${PIPESTATUS[0]}
+set -e
 since tests "$started"
 # A test that silently did not run is as bad as a failed one.
 python3 -I scripts/test_level.py ran "$LOG" "$@" || status=1

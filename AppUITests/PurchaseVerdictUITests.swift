@@ -55,6 +55,16 @@ final class PurchaseVerdictUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'je 100 g Carbs'")).firstMatch.exists, "Preis je 100 g Carbs fehlt")
         XCTAssertFalse(app.staticTexts["Noch nötig"].exists, "Eingabe gilt als unvollständig")
         shot(app, "10-kaufurteil-\(look)")
+
+        // Die Bewertung des Produkts aus dem Bestand steht danach im Verlauf.
+        let save = app.buttons["Im Verlauf sichern"]
+        for _ in 0..<8 where !(save.exists && save.isHittable && save.frame.maxY < app.frame.maxY - 100) { app.swipeUp(velocity: .slow) }
+        save.tap()
+        let history = app.buttons["Verlauf"]
+        for _ in 0..<5 where !(history.exists && history.isHittable) { app.swipeDown(velocity: .fast) }
+        history.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Kurbel Gel'")).firstMatch.waitForExistence(timeout: 5),
+                      "Bewertung fehlt im Verlauf")
     }
 
     func testVerdictAppearsAfterNumbersLight() throws { try checkVerdict(dark: false) }

@@ -5,10 +5,10 @@
 | Stufe | Wann | Was läuft | Ziel |
 |---|---|---|---|
 | Doku | nur Texte (`docs/`, `*.md`) | Linux-Check, kein Mac | 1 min |
-| Klein | einzelne Ansichten oder Tests, eingetragen in `SMALL` | App-Tests und die UI-Tests des Bereichs, nur Hell | höchstens 10 min |
+| Klein | einzelne Ansichten oder Tests, eingetragen in `SMALL` | App-Tests und die UI-Tests des Bereichs, nur Hell (geänderte Testdateien ganz) | höchstens 10 min |
 | Voll | alles andere: Speicher, Löschen, Sync, Rechte, gemeinsames Design, Rechenkern, CI, Test-Werkzeuge, unbekannte Dateien; nachts; vor einem Release; Label `full-tests` | alles, Prüfbilder in Hell und Dunkel, auf fünf Macs verteilt | höchstens 30 min |
 
-Eine neue Ansicht läuft voll, bis sie in `SMALL` steht. Ein neuer UI-Test ist sofort im vollen Lauf dabei, denn die Liste kommt aus den Quelltexten. Läuft ein ausgewählter Test nicht, wird der Lauf rot (`test_level.py ran`).
+Eine neue Ansicht läuft voll, bis sie in `SMALL` steht. Ein neuer UI-Test ist sofort im vollen Lauf dabei, denn die Liste kommt aus den Quelltexten. Läuft ein ausgewählter Test nicht oder überspringt er sich, wird der Lauf rot (`test_level.py ran`).
 
 ## Von Hand
 

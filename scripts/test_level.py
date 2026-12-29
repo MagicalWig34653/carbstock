@@ -22,17 +22,19 @@ ROOT = Path(__file__).resolve().parent.parent
 SECONDS = ROOT / "scripts/test_seconds.json"     # per UI test on a GitHub Mac; "core" and "unit" for the other two
 MACS = 5                                         # GitHub gives the account five Macs for all repositories
 SMALL_PART = 150                                 # seconds of tests on one Mac of a small run
+MAY_SKIP = {"CloudKitSchemaRunUITests/testCreatesTheDevelopmentSchema"}    # a tool for the maintainer, runs only on demand
 UNIT = "CarbStockTests"
 UI = "CarbStockUITests"
 
 INVENTORY = ["CareRoundUITests", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
-             "EmptyStateGoesAwayUITests/testHiddenInventoryNamesTheReason", "HigFixesUITests/testProductAndBatchSheetsAsk"]
-BARCODE = ["BarcodeUITests/testBarcodeFlowLight", "BarcodeUITests/testLookupCancelledLight", "DisabledLookupButtonUITests",
-           "CatalogUITests/testCatalogHitLight"]
+             "EmptyStateGoesAwayUITests/testHiddenInventoryNamesTheReason", "HigFixesUITests/testProductAndBatchSheetsAsk", "SodiumUITests",
+             "ReviewPicturesUITests/testPackShapes"]
+BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/testCatalogHitLight", "CatalogUITests/testLookupStatesLight"]
 SHOPPING = ["PurchaseVerdictUITests", "HigFixesUITests/testShoppingSheetsAsk", "HigFixesUITests/testShoppingAndHistoryActions",
-            "HigFixesUITests/testHistoryDetailDelete", "HigFixesUITests/testOfferSurvivesSwitching"]
+            "HigFixesUITests/testHistoryDetailDelete", "HigFixesUITests/testOfferSurvivesSwitching",
+            "HigFixesUITests/testFieldsKeepTheirLabels"]
 TRAINING = ["HigFixesUITests/testTrainingSheetsAsk", "HigFixesUITests/testSessionActionsAndDelete",
-            "EmptyStateGoesAwayUITests/testTrainingEmptyStateGoesAway"]
+            "EmptyStateGoesAwayUITests/testTrainingEmptyStateGoesAway", "HigFixesUITests/testFieldsKeepTheirLabels"]
 # Changed file -> UI tests of its area. The unit tests always run too.
 SMALL = {
     "App/Features/Demand/DemandView.swift": ["EmptyStateGoesAwayUITests/testDemandEmptyStateGoesAway",
@@ -43,10 +45,13 @@ SMALL = {
     "App/Features/Inventory/BarcodeScanView.swift": BARCODE,
     "App/Features/Inventory/ProductBarcodeSection.swift": BARCODE,
     "App/Features/Inventory/InventoryListView.swift": INVENTORY,
-    "App/Features/Inventory/InventoryHelperView.swift": ["HigFixesUITests/testInventoryKeepsCounts"],
+    "App/Features/Inventory/InventoryHelperView.swift": ["HigFixesUITests/testInventoryKeepsCounts", "KeyboardDoneUITests"],
     "App/Features/Inventory/PackColorSection.swift": ["ReviewPicturesUITests/testPackColours"],
-    "App/Features/Inventory/ProductFormView.swift": [*INVENTORY, "HigFixesUITests/testEditProductAndBatch",
-                                                     "HigFixesUITests/testFieldsKeepTheirLabels", "KeyboardDoneUITests"],
+    "App/Features/Inventory/ProductFormView.swift": ["CareRoundUITests/testFormAndDeleteLight", "SodiumUITests",
+                                                     "HigFixesUITests/testProductAndBatchSheetsAsk", "HigFixesUITests/testEditProductAndBatch",
+                                                     "HigFixesUITests/testFieldsKeepTheirLabels", "KeyboardDoneUITests",
+                                                     "CatalogUITests/testFallbackAndContributeLight", "ReviewPicturesUITests/testPackColours",
+                                                     "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway"],
     "App/Features/Packing/PackListViews.swift": ["PackListUITests", "HigFixesUITests/testPackListPutBackAndDelete",
                                                  "DisabledMinusUITests/testPutBackMinusAtOneIsVisibleButDisabledLight"],
     "App/Features/Shopping/BoughtSheet.swift": ["HigFixesUITests/testShoppingSheetsAsk"],
@@ -121,11 +126,14 @@ def select(paths, force=False, root=ROOT):
         extra = [("core", known["core"]), ("unit", known["unit"])]
     else:
         level, look = "small", "light"
-        # One look: the twin of a light test only repeats it in the dark.
-        tests = [t for t in every if any(t in c for c in chosen) and not t.endswith("Dark")]
+        # One look: the twin of a light test only repeats it in the dark. A changed test file runs as a whole.
+        edited = {Path(p).stem for p in paths if p.startswith("AppUITests/")}
+        tests = [t for t in every if any(t in c for c in chosen) and (not t.endswith("Dark") or t.split("/")[0] in edited)]
         extra = [("unit", known["unit"])]
         count = min(MACS, max(1, -(-(sum(known.get(t, 60) for t in tests) + known["unit"]) // SMALL_PART)))
-    parts = split(tests, count, known, extra)
+    # A part without tests would hand app-tests.sh no argument, and that means everything.
+    parts = [p for i, p in enumerate(split(tests, count, known, extra)) if i == 0 or p["tests"]]
+    count = len(parts)
     out = [{"name": f"{i + 1} of {count}", "core": level == "full" and i == 0, "seconds": round(p["seconds"]),
             "tests": ([f"-only-testing:{UNIT}"] if i == 0 else []) + [f"-only-testing:{UI}/{t}" for t in p["tests"]]}
            for i, p in enumerate(parts)]
@@ -146,6 +154,7 @@ def ran(log, arguments, root=ROOT):
     if (not names or UNIT in names) and not unit:
         out.append("unit tests: no passed run")
     skipped = [t for t, r in results.items() if r == "skipped"]
+    out += [f"{t}: skipped" for t in skipped if t not in MAY_SKIP]
     print(f"UI tests: {len(results)} of {len(wanted)} ran, skipped: {', '.join(skipped) or 'none'}; "
           f"unit tests: {unit[1] if unit else 0}")
     stalls = {}
