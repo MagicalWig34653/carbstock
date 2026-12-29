@@ -71,8 +71,15 @@ public struct CatalogSubmission: Hashable, Sendable {
                   portionAmount: product.baseUnit == .piece ? 1 : product.portionAmount,
                   carbsPerPortionG: product.carbsPerPortionG, sodiumPerPortionMg: product.sodiumPerPortionMg,
                   hasBicarbonate: product.hasBicarbonate,
-                  caffeinePerPortionMg: product.caffeinePerPortionMg.flatMap { $0.isFinite && $0 > 0 ? $0 : nil },
+                  caffeinePerPortionMg: Self.caffeine(of: product),
                   submittedAt: submittedAt)
+    }
+
+    /// 0 = without caffeine, `nil` = not known. A gel with the switch off is without; with the switch on and no amount
+    /// the amount is not known and never sent as 0.
+    private static func caffeine(of product: ProductInfo) -> Double? {
+        if product.category == .gel && !product.hasCaffeine { return 0 }
+        return product.caffeinePerPortionMg.flatMap { $0.isFinite && ($0 > 0 || ($0 == 0 && !product.hasCaffeine)) ? $0 : nil }
     }
 }
 
