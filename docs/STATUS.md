@@ -4,7 +4,9 @@
 
 **Testlauf (29.12.):** Stufen Doku, klein und voll, der volle Lauf auf fünf Macs verteilt, `scripts/test.sh changed` prüft nur das Betroffene. Stufen, Rezept und Zeiten: `docs/TESTLAUF.md`.
 
-**Natrium, Bicarb, 0 g Kohlenhydrate (28.12.):** Produkte ohne Kohlenhydrate (nur mit Natrium), Bicarb-Schalter, Zeichen an der Packung, beides im Katalog, in der Sicherung und im Schema **Development**. Die Veröffentlichung nach Production macht Lino **einmal** mit allen Feldern vom 27. und 28.12. (`docs/KATALOG-SCHEMA.md`). Offen (Sortiments-Karte): Kategorie im Katalog, Recovery-Produkte, Natrium aus Open Food Facts.
+**Essensplan auf dem Karoo (29.12.):** Abgenommenes Konzept mit Entscheidungen, Testfällen und Reihenfolge zum Bauen in `docs/konzept-karoo.md`; die Route ist freiwillig, Strecke und Zeit reichen (Abschnitt 5.1). Der Rechenkern ist auf `main`, die Test-App liegt im Repo `carbstock-karoo`; die Datenfelder auf dem Karoo (Stufe 4) folgen.
+
+**Natrium, Bicarb, 0 g Kohlenhydrate (28.12.):** Produkte ohne Kohlenhydrate (nur mit Natrium), Bicarb-Schalter, Zeichen an der Packung, beides im Katalog, in der Sicherung und im Schema. Alle Felder vom 27. und 28.12. sind in Production veröffentlicht (Lino 28.12., am 29.12. lesend geprüft). Offen (Sortiments-Karte): Kategorie im Katalog, Recovery-Produkte, Natrium aus Open Food Facts.
 
 **Packungen und Farben (28.12., PR 14):** eigene Packung je Kategorie, Packungs- und Geschmacksfarbe je Produkt, Geschmack im gemeinsamen Katalog; dazu HIG-Behebungen (VoiceOver nennt die Farbe auch bei „Automatisch“) und erfundene Namen in den Beispieldaten. Das Schema ist in Production veröffentlicht (Lino 27.12., am 28.12. lesend geprüft). Nächster TestFlight-Build: 0.1.0 (11).
 
