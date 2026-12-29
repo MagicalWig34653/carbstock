@@ -43,7 +43,7 @@ Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer all
 
 | | vorher | nachher |
 |---|---|---|
-| Voll bei GitHub, je Mac von Anfang bis Ende | 125 min (hell) und 55 min (dunkel), Lauf 52348881967 | 25,8 / 23,6 / 26,7 / 25,8 / 24,3 min, Lauf 52560764631 |
+| Voll bei GitHub, je Mac von Anfang bis Ende | 125 min (hell) und 55 min (dunkel), Lauf 52348881967 | 26,2 / 23,6 / 23,4 / 20,1 / 24,8 min, Lauf 52602250934 |
 | Voll lokal, je Teil, ein Simulator | nicht gemessen | 7 bis 8 min, alle fünf nacheinander etwa 40 min |
 | Klein lokal, größter Fall (Produktformular: 12 UI-Tests, 276 App-Tests) | gab es nicht, immer 125 min | 7,1 min |
 | Klein lokal, echte Änderung im Einkauf (7 UI-Tests, 276 App-Tests) | 125 min | 5,3 min |
