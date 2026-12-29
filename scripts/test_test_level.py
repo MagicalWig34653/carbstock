@@ -88,8 +88,8 @@ class RanTest(unittest.TestCase):
         said = io.StringIO()
         log = self.log("started") + "App animations complete notification not received, will attempt to continue.\n" * 2 + self.log("passed")
         with contextlib.redirect_stdout(said):
-            tl.ran(log, [f"-only-testing:CarbStockUITests/{self.TEST}"])
-        self.assertIn(f"{self.TEST}: 2 min lost", said.getvalue())
+            tl.ran(log, self.ARGS)
+        self.assertIn(f"{self.TEST.replace(' ', '/')}: 2 min lost", said.getvalue())
 
     def test_complete(self):
         self.assertEqual(self.ran(self.log("passed")), [])
