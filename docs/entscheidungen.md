@@ -127,4 +127,4 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 ## 2026-12-29: Hell und Dunkel schaltet die App im Test selbst um
 - Entscheidung: `-CarbStockLook light|dark` beim Start und eine Darwin-Mitteilung im laufenden Test setzen das Aussehen des Fensters. `LookUITests` misst die Helligkeit des Bildschirms.
-- Grund: `XCUIDevice.shared.appearance` hat mit Xcode 27.3 keine Wirkung. Alle 136 „dunklen“ Prüfbilder waren in Wahrheit hell, auch bei GitHub, und die Dunkel-Tests prüften Hell. Niemand hatte es gemerkt, weil nichts danach sah.
+- Grund: `XCUIDevice.shared.appearance` hat mit Xcode 27.3 keine Wirkung. Die Dunkel-Tests im Hauptlauf prüften deshalb in Wahrheit Hell, auch bei GitHub, und ihre „dunklen“ Bilder waren hell. Wirklich dunkel war nur der zweite Lauf, der den ganzen Simulator umstellte. Niemand hatte es gemerkt, weil nichts danach sah.
