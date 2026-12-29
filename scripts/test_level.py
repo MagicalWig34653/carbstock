@@ -148,6 +148,13 @@ def ran(log, arguments, root=ROOT):
     skipped = [t for t, r in results.items() if r == "skipped"]
     print(f"UI tests: {len(results)} of {len(wanted)} ran, skipped: {', '.join(skipped) or 'none'}; "
           f"unit tests: {unit[1] if unit else 0}")
+    stalls = {}
+    for block in log.split("Test Case '-[")[1:]:
+        if n := block.count("animations complete notification not received"):
+            test = block.split("]")[0].split(".")[-1].replace(" ", "/")
+            stalls[test] = stalls.get(test, 0) + n
+    for test, n in stalls.items():
+        print(f"{test}: {n} min lost, XCTest waited for an animation that did not end")
     return out
 
 

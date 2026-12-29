@@ -230,9 +230,15 @@ private struct Stamp: ViewModifier {
 /// Working: a welding seam runs while something takes time. Stands still with reduced motion.
 struct SeamProgress: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var paused: Bool {
+        #if DEBUG
+        if TestWindows.endlessMotionStops { return true }
+        #endif
+        return reduceMotion
+    }
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { time in
+        TimelineView(.animation(paused: paused)) { time in
             Canvas { context, size in
                 var x = CGFloat(time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.4)) / 0.4 * 10 - 10
                 while x < size.width {

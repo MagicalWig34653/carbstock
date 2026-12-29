@@ -28,15 +28,17 @@ struct TestHold: Sendable {
 
 /// How the windows behave under UI tests.
 /// `-CarbStockFastTransitions`: animations run at several times the speed, so a test waits less for the app to come to
-/// rest. Every transition still takes place.
+/// rest. Every transition still takes place. The endless seam of `SeamProgress` stands still as with reduced motion: when a
+/// field was tapped while it ran, XCTest now and then waited 60 s before every further step for animations to end.
 /// `-CarbStockLook light|dark`: the look at the start; the Darwin notification `de.linolaske.carbstock.look.<look>` changes it
 /// while the app runs. `XCUIDevice.appearance` has no effect with Xcode 27.3, the tests named "Dark" ran in the light.
 @MainActor enum TestWindows {
     private static var style = UIUserInterfaceStyle.unspecified
     private static var speed: Float = 1
+    nonisolated static let endlessMotionStops = ProcessInfo.processInfo.arguments.contains("-CarbStockFastTransitions")
 
     static func applyIfRequested(_ arguments: [String]) {
-        if arguments.contains("-CarbStockFastTransitions") { speed = 5 }
+        if endlessMotionStops { speed = 5 }
         if let i = arguments.firstIndex(of: "-CarbStockLook"), arguments.indices.contains(i + 1) {
             style = arguments[i + 1] == "dark" ? .dark : .light
             observe("light") { _, _, _, _, _ in DispatchQueue.main.async { TestWindows.change(to: .light) } }
