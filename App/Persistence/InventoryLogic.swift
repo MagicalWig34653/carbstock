@@ -157,6 +157,8 @@ struct ProductDraft: Equatable, Sendable {
     var flavor = ""
     var hasCaffeine = false
     var hasLactate = false
+    /// `nil` = unknown.
+    var caffeinePerPortionMg: Double?
     var category: ProductCategory = .gel
     var baseUnit: BaseUnit = .piece
     var portionAmount: Double = 1

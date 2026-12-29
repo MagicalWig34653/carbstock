@@ -131,6 +131,7 @@ struct SuggestionFill: Equatable, Sendable {
     /// Catalog only, and only if the unit may still change.
     var baseUnit: BaseUnit?
     var hasCaffeine: Bool?
+    var caffeine: Double?
     var barcode: String?
 }
 
