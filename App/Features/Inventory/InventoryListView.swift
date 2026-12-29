@@ -8,7 +8,10 @@ struct InventoryListView: View {
     @Query(sort: \Product.name) private var products: [Product]
 
     @State private var filter = InventoryFilter()
-    @State private var showingForm = false
+    @State private var newProduct: NewProduct?
+    @State private var browsing = false
+    /// What the catalog was left with; the form opens once its sheet is gone.
+    @State private var afterBrowsing: NewProduct?
     @State private var showingHelper = false
     @State private var showingSettings = false
     @State private var errorText: String?
@@ -50,7 +53,8 @@ struct InventoryListView: View {
                     } description: {
                         Text("Lege dein erstes Gel, Pulver oder deinen ersten Riegel an.").font(.foil(.subheadline))
                     } actions: {
-                        Button("Produkt anlegen") { showingForm = true }.buttonStyle(.foilPrimary)
+                        Button("Produkt anlegen") { newProduct = NewProduct() }.buttonStyle(.foilPrimary)
+                        catalogButton
                     }
                 case .noSearchResults:
                     ScrollingState {
@@ -89,6 +93,10 @@ struct InventoryListView: View {
                         }
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
+                        catalogButton
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                         ForEach(visible) { row in
                             if let product = byID[row.id] {
                                 NavigationLink {
@@ -134,13 +142,22 @@ struct InventoryListView: View {
                     filterMenu
                     Button("Barcode scannen", systemImage: "barcode.viewfinder") { scanning = true }
                     Button("Inventur", systemImage: "checklist") { showingHelper = true }
-                    Button("Produkt anlegen", systemImage: "plus") { showingForm = true }
+                    Button("Produkt anlegen", systemImage: "plus") { newProduct = NewProduct() }
                 }
             }
             .safeAreaInset(edge: .bottom) {
                 if let errorText { Text(errorText).font(.foil(.footnote)).foregroundStyle(Color.danger).padding(8).background(Color.ground, in: .capsule) }
             }
-            .sheet(isPresented: $showingForm) { ProductFormView() }
+            .sheet(item: $newProduct) { ProductFormView(proposal: $0.proposal) }
+            .sheet(isPresented: $browsing, onDismiss: { (newProduct, afterBrowsing) = (afterBrowsing, nil) }) {
+                CatalogBrowseView(pick: { item in
+                    afterBrowsing = NewProduct(proposal: item)
+                    browsing = false
+                }, byHand: {
+                    afterBrowsing = NewProduct()
+                    browsing = false
+                })
+            }
             .sheet(isPresented: $scanning, onDismiss: { (openedProduct, scannedProduct) = (scannedProduct, nil) }) {
                 BarcodeFlowView { scannedProduct = $0 }
             }
@@ -149,6 +166,18 @@ struct InventoryListView: View {
                 SettingsPlaceholderView(syncMode: syncMode, onClose: { showingSettings = false })
             }
         }
+    }
+
+    private struct NewProduct: Identifiable {
+        let id = UUID()
+        var proposal: CatalogItem?
+    }
+
+    /// The catalog is looked for on this screen, not inside the form.
+    private var catalogButton: some View {
+        Button("Im Katalog stöbern", systemImage: "books.vertical") { browsing = true }
+            .buttonStyle(.foilSecondary)
+            .accessibilityIdentifier("browseCatalog")
     }
 
     /// The category filter as chips above the list.
