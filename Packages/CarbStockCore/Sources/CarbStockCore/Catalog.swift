@@ -96,6 +96,9 @@ public struct MergedCatalogEntry: Hashable, Sendable {
     public var hasBicarbonate: Confirmed<Bool>
     /// Beitragende mit gültigem Beitrag (einer je Person).
     public var contributors: Int
+    /// Set by the reviewer on a published entry; contributions never carry colours.
+    public var packColor: PackColor? = nil
+    public var flavorColor: PackColor? = nil
 }
 
 public enum CatalogMerge {
@@ -284,6 +287,7 @@ extension MergedCatalogEntry {
                           hasBicarbonate: hasBicarbonate.value, portionUnit: baseUnit.value,
                           confirmations: carbsPerPortionG.confirmations)
         s.category = category?.value
+        (s.packColor, s.flavorColor) = (packColor, flavorColor)
         return s
     }
 }
@@ -378,6 +382,8 @@ public enum CatalogRecord {
         if let sodium = entry.sodiumPerPortionMg { f["sodiumPerPortionMg"] = sodium.value }
         // CloudKit has no boolean; no field means no.
         if entry.hasBicarbonate.value { f["hasBicarbonate"] = 1 }
+        if let color = entry.packColor { f["packColor"] = color.storage }
+        if let color = entry.flavorColor { f["flavorColor"] = color.storage }
         return f
     }
 
@@ -409,7 +415,7 @@ public enum CatalogRecord {
               let unit = (fields["baseUnit"] as? String).flatMap(BaseUnit.init(rawValue:)) else { return nil }
         let brand = (fields["brand"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         let flavor = (fields["flavor"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
-        return MergedCatalogEntry(barcode: code, name: .init(value: name, confirmations: n),
+        var entry = MergedCatalogEntry(barcode: code, name: .init(value: name, confirmations: n),
                                   brand: brand.map { .init(value: $0, confirmations: n) },
                                   flavor: flavor.map { .init(value: $0, confirmations: n) },
                                   category: category.map { .init(value: $0, confirmations: n) },
@@ -419,6 +425,9 @@ public enum CatalogRecord {
                                   sodiumPerPortionMg: number(fields["sodiumPerPortionMg"]).map { .init(value: $0, confirmations: n) },
                                   hasBicarbonate: .init(value: fields["hasBicarbonate"] as? Int == 1, confirmations: n),
                                   contributors: n)
+        entry.packColor = PackColor(storage: fields["packColor"] as? String)
+        entry.flavorColor = PackColor(storage: fields["flavorColor"] as? String)
+        return entry
     }
 
     public static func suggestion(from fields: [String: any Sendable]) -> ProductSuggestion? {

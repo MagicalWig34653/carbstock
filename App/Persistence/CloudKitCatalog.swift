@@ -166,7 +166,8 @@ enum CatalogAccess {
 /// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb]]]` mit Einheit
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
 /// `CarbStockCatalogList`: entries for browsing, separated by `;`, each
-/// `Brand|Name|Flavour|category|unit|portion|carbs|sodium|caffeine|barcode|protein` (empty = missing); `down` fails.
+/// `Brand|Name|Flavour|category|unit|portion|carbs|sodium|caffeine|barcode|protein[|packColor|flavorColor]`
+/// (empty = missing); `down` fails.
 /// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
 /// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
 /// letzte Wert weiter. `CarbStockCatalogHeld`, `CarbStockCatalogSubmitHeld`, `CarbStockCatalogAccountHeld`: Die Antwort auf
@@ -209,13 +210,14 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         if browseList == "down" { throw CatalogError.unavailable }
         return browseList.split(separator: ";").enumerated().compactMap { index, row in
             let parts = row.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-            guard parts.count == 11 else { return nil }
+            guard parts.count == 11 || parts.count == 13 else { return nil }
             var fields: [String: any Sendable] = ["brand": parts[0], "name": parts[1], "flavor": parts[2], "category": parts[3],
                                                   "baseUnit": parts[4], "barcode": parts[9]]
             for (key, i) in [("portionAmount", 5), ("carbsPerPortionG", 6), ("sodiumPerPortionMg", 7),
                              ("caffeinePerPortionMg", 8), ("proteinPerPortionG", 10)] {
                 if let value = Double(parts[i]) { fields[key] = value }
             }
+            if parts.count == 13 { (fields["packColor"], fields["flavorColor"]) = (parts[11], parts[12]) }
             return CatalogItem(id: "test-\(index)", fields: fields)
         }
     }
