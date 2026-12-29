@@ -33,10 +33,7 @@ final class SodiumUITests: XCTestCase {
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
         }
         func reach(_ element: XCUIElement) {
-            for _ in 0..<8 {
-                if element.isInReach { break }
-                app.swipeUp()
-            }
+            app.scroll(to: element)
             XCTAssertTrue(element.waitForExistence(timeout: 10), "Missing: \(element)")
         }
         func type(_ identifier: String, _ value: String) {

@@ -10,10 +10,6 @@ extension XCUIElement {
 
     /// Shadows XCTest's method of the same name, see `waitForExistence`.
     func waitForNonExistence(timeout: TimeInterval) -> Bool { poll(timeout) { !exists } }
-
-    /// Can be tapped in its middle. `isHittable` alone also says yes to a row of which only the upper edge is on the screen,
-    /// and the tap then goes past the lower end.
-    var isInReach: Bool { exists && isHittable && frame.maxY < XCUIApplication().frame.maxY - 40 }
 }
 
 /// Asks at once and then every tenth of a second until `condition` holds; false after `timeout`.
@@ -31,6 +27,22 @@ extension XCUIApplication {
     /// place, and the look. `XCUIDevice.appearance` has no effect with Xcode 27.3; `LookUITests` checks that this one has.
     nonisolated static func testArguments(dark: Bool = false) -> [String] {
         ["-CarbStockInMemory", "-CarbStockFastTransitions", "-CarbStockLook", dark ? "dark" : "light"]
+    }
+
+    /// Scrolls down until `element` lies free between the bars and can be tapped in its middle. `isHittable` alone also says yes
+    /// to a row of which only the upper edge is on the screen, and to one behind the navigation bar; the tap then goes past it.
+    func scroll(to element: XCUIElement, swipes: Int = 8) {
+        for turn in 0...swipes {
+            if element.exists && element.isHittable && element.frame.maxY < frame.maxY - 40 {
+                // Too far after a swipe. Without one the row is where it belongs, and pulling would close the sheet.
+                guard turn > 0, element.frame.minY < 160 else { return }
+                let middle = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+                middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 160)), withVelocity: .default,
+                             thenHoldForDuration: 0.1)
+                return
+            }
+            if turn < swipes { swipeUp() }
+        }
     }
 
     /// Waits until two pictures in a row are the same, at most `limit` seconds, and returns the last one.

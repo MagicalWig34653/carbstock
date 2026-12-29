@@ -25,8 +25,7 @@ final class DisabledLookupButtonUITests: XCTestCase {
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
         let lookup = app.buttons[title]
-        var swipes = 0
-        while !lookup.isInReach && swipes < 8 { app.swipeUp(); swipes += 1 }
+        app.scroll(to: lookup)
         return (app, lookup)
     }
 

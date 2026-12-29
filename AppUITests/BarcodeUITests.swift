@@ -33,8 +33,7 @@ final class BarcodeUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
-        var swipes = 0
-        while !element.isInReach && swipes < 8 { app.swipeUp(); swipes += 1 }
+        app.scroll(to: element)
     }
 
     private func scrollToTop(_ element: XCUIElement, _ app: XCUIApplication) {

@@ -47,10 +47,7 @@ final class CatalogBrowseUITests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, _ app: XCUIApplication, swipes: Int) {
-        for _ in 0..<swipes {
-            if element.isInReach { return }
-            app.swipeUp()
-        }
+        app.scroll(to: element, swipes: swipes)
     }
 
     private func row(_ app: XCUIApplication, _ part: String) -> XCUIElement {

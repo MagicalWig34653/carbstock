@@ -72,10 +72,7 @@ final class ReviewPicturesUITests: XCTestCase {
     }
 
     private func reach(_ element: XCUIElement, _ app: XCUIApplication) {
-        for _ in 0..<8 {
-            if element.isInReach { break }
-            app.swipeUp()
-        }
+        app.scroll(to: element)
         appears(element)
     }
 
