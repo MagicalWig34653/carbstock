@@ -131,8 +131,17 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 ## 2026-12-29: Endlose Bewegung steht im Test still, die Sicherung meldet sich
 - Entscheidung: Die laufende Lade-Naht (`SeamProgress`) steht im Testlauf still wie bei „Bewegung reduzieren“. Nach dem Exportieren schickt die App im Debug-Build eine Mitteilung, auf die der Sicherungstest wartet.
-- Grund: Wurde ein Feld angetippt, während die Naht lief, wartete XCTest manchmal vor jedem weiteren Schritt 60 Sekunden (`testLookupCancelled…`, bis zu 5 Minuten, auch schon vor dem Umbau). Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
-- Die Ursache des 60-Sekunden-Wartens ist nicht bewiesen, nur eingegrenzt: Es trat nur bei laufender Naht auf und ließ sich lokal nicht gezielt auslösen.
+- Grund: Eine Naht, die nie steht, gibt XCTest keinen Ruhepunkt. Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
+
+## 2026-12-29: Verlorene Animationsenden zählt die App im Test nach
+- Entscheidung: `AnimationCount` in `App/Persistence/TestSupport.swift` (nur Debug) stellt den Animationszähler von XCTest richtig, wenn er drei Sekunden über null steht, obwohl sich keine Ebene mehr bewegt. `LostAnimationUITests` löst den Fehler künstlich aus.
+- Grund: XCTest zählt in der App Beginn und Ende jeder UIView-Animation. Mit Xcode 27.3 ging manchmal ein Ende verloren, wenn der Test kurz nach einem Zeilenwechsel in ein gefülltes Feld tippte (`testLookupNotFound…`, `testLookupCancelled…`, bis zu jeder vierte Lauf). Ab dann wartete XCTest vor jedem Schritt 60 Sekunden, einmal 17 Minuten in einem Test. Im Debugger stand der Zähler auf 1, ohne dass eine Animation lief.
+- Warum das Ende verloren geht, ist offen; es liegt in UIKit oder XCTest, nicht in der App. Verworfen: Symbolwechsel ohne Bewegung (half nicht).
+
+## 2026-12-29: Erst bauen, dann ein schlanker Simulator
+- Entscheidung: `scripts/app-tests.sh` startet den Simulator nach dem Bauen und nimmt beim Start 110 Dienste heraus, die weder App noch Tests brauchen (Siri, Widgets, Push, News, Home, Musik …). XCTest nimmt keine Bildschirmvideos mehr auf.
+- Grund: Ein GitHub-Mac hat 7 GB Speicher und drei Kerne. Bauen und Simulator nebeneinander dauerten dort bis zu 10 Minuten, nacheinander unter 6. Mit allen Diensten war im Test kein Speicher frei, und `apsd` belegte mit seinem Protokoll zwei der drei Kerne; dieselben vier Tests brauchten 506 statt 292 Sekunden und fielen sporadisch um („Timed out while evaluating UI query“).
+- Nicht herausnehmen: `sleepd` (der Weckerdienst fragt sonst endlos), `gamed` und `gamesaved` (jede App braucht sonst 10 Sekunden länger zum Beenden), `nano…` (der Start endet sonst nie).
 
 ## 2026-12-29: Sortiment im gemeinsamen Katalog
 - Stöbern lädt alle Einträge und sucht auf dem Gerät. Grund: Auftrag (kein neues Schema-Feld, kein neuer Index).

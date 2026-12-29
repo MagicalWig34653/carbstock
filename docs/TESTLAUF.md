@@ -40,13 +40,13 @@ Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer all
 
 ## Gemessene Zeiten
 
-Alte Zahlen vom 28.12.2026 (Lauf 52348881967), neue lokal vom 29.12.2026 auf dem Mac des Maintainers, ein Simulator.
-
 | | vorher | nachher |
 |---|---|---|
-| Klein, größter Fall (Produktformular: 10 UI-Tests, 265 App-Tests, frischer Ordner) | gab es nicht, immer 125 min | 7,1 min lokal |
-| Voll, je Teil mit Bauen und Simulatorstart | 125 min (hell) und 55 min (dunkel) bei GitHub | 7,2 / 8,5 / 8,7 / 8,3 / 8,1 min lokal |
-| Alle UI-Tests nacheinander | 111 min bei GitHub, nur ein Aussehen | 38,5 min lokal, Bilder in beiden Aussehen |
+| Voll bei GitHub, je Mac von Anfang bis Ende | 125 min (hell) und 55 min (dunkel), Lauf 52348881967 | 22,2 / 24,8 / 22,7 / 24,1 / 26,1 min, Lauf 52529467496 |
+| Voll lokal, je Teil, ein Simulator | nicht gemessen | 7 bis 8 min, alle fünf nacheinander etwa 40 min |
+| Klein lokal, großer Fall (Produktformular: 10 UI-Tests, 265 App-Tests, frischer Ordner) | gab es nicht, immer 125 min | 7,1 min |
 | Rechenkern | 1,3 min | 0,3 min lokal |
 
-Ein GitHub-Mac braucht für dieselben Tests etwa das 2,3-Fache.
+Ein GitHub-Mac braucht für dieselben Tests etwa das 2,3-Fache, und die Macs dort sind verschieden schnell. Wartezeit auf einen freien Mac ist nicht mitgezählt.
+
+Wird ein Lauf wieder langsam: Die Protokolle `test-log-N` hängen am Lauf. `== build`, `== boot` und `== tests` zeigen, welcher Abschnitt es ist. Bei einer neuen iOS-Fassung zuerst die Liste der herausgenommenen Dienste in `scripts/app-tests.sh` prüfen.
