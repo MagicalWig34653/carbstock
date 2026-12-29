@@ -38,11 +38,46 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
     static let live = CloudKitCatalog()
 
     func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? {
+        try await published(code).flatMap(CatalogRecord.entry(from:))
+    }
+
+    func suggestion(for code: Barcode) async throws -> ProductSuggestion? {
+        try await published(code).flatMap(CatalogRecord.suggestion(from:))
+    }
+
+    private func published(_ code: Barcode) async throws -> [String: any Sendable]? {
         do {
-            let record = try await database.record(for: CKRecord.ID(recordName: CatalogRecord.entryRecordName(code)))
-            return CatalogRecord.entry(from: Self.fields(record))
+            do {
+                let record = try await database.record(for: CKRecord.ID(recordName: CatalogRecord.entryRecordName(code)))
+                return Self.fields(record)
+            } catch let error as CKError where error.code == .unknownItem {
+                // Imported entries have generated record names (cktool cannot set one); `barcode` is queryable.
+                let query = CKQuery(recordType: "CatalogEntry", predicate: NSPredicate(format: "barcode == %@", code.digits))
+                let found = try await database.records(matching: query, resultsLimit: 1).matchResults.first
+                return try found.map { Self.fields(try $0.1.get()) }
+            }
         } catch let error as CKError where error.code == .unknownItem {
             return nil
+        } catch {
+            throw CatalogError.unavailable
+        }
+    }
+
+    /// Every published entry. Nothing about the user leaves the device; search and grouping happen locally.
+    func all() async throws -> [CatalogItem] {
+        do {
+            var items: [CatalogItem] = []
+            var page = try await database.records(matching: CKQuery(recordType: "CatalogEntry", predicate: NSPredicate(value: true)),
+                                                  resultsLimit: CKQueryOperation.maximumResults)
+            while true {
+                for (id, result) in page.matchResults {
+                    if case .success(let record) = result, let item = CatalogItem(id: id.recordName, fields: Self.fields(record)) {
+                        items.append(item)
+                    }
+                }
+                guard let cursor = page.queryCursor else { return items }
+                page = try await database.records(continuingMatchFrom: cursor, resultsLimit: CKQueryOperation.maximumResults)
+            }
         } catch {
             throw CatalogError.unavailable
         }
@@ -77,6 +112,7 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
             for (key, value) in CatalogRecord.fields(for: submission) { record[key] = value as? CKRecordValue }
             if submission.brand == nil { record["brand"] = nil }
             if submission.flavor == nil { record["flavor"] = nil }
+            if submission.category == nil { record["category"] = nil }
             if submission.sodiumPerPortionMg == nil { record["sodiumPerPortionMg"] = nil }
             if !submission.hasBicarbonate { record["hasBicarbonate"] = nil }
             _ = try await database.save(record)
@@ -129,12 +165,15 @@ enum CatalogAccess {
 /// Nachgestellte Katalog-Datenbank für UI-Tests, nie CloudKit.
 /// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb]]]` mit Einheit
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
+/// `CarbStockCatalogList`: entries for browsing, separated by `;`, each
+/// `Brand|Name|Flavour|category|unit|portion|carbs|sodium|caffeine|barcode|protein` (empty = missing); `down` fails.
 /// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
 /// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
 /// letzte Wert weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage, `CarbStockCatalogSubmitDelayMs` je Beitrag,
 /// `CarbStockCatalogAccountDelayMs` je Kontoprüfung. `CarbStockCatalogRemember=fail`: Vermerken am Produkt schlägt fehl.
 final class TestCatalog: ProductCatalog, CatalogSubmitting {
     private let entry: String
+    private let browseList: String
     private let delayMs: Int
     private let submitDelayMs: Int
     private let accountDelayMs: Int
@@ -145,9 +184,10 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
     struct RememberFailed: Error {}
 
     init?(_ environment: [String: String]) {
-        let keys = ["CarbStockCatalog", "CarbStockCatalogSubmit", "CarbStockCatalogAccount"]
+        let keys = ["CarbStockCatalog", "CarbStockCatalogSubmit", "CarbStockCatalogAccount", "CarbStockCatalogList"]
         guard keys.contains(where: { environment[$0] != nil }) else { return nil }
         entry = environment["CarbStockCatalog"] ?? ""
+        browseList = environment["CarbStockCatalogList"] ?? ""
         delayMs = environment["CarbStockCatalogDelayMs"].flatMap(Int.init) ?? 0
         submitDelayMs = environment["CarbStockCatalogSubmitDelayMs"].flatMap(Int.init) ?? 0
         accountDelayMs = environment["CarbStockCatalogAccountDelayMs"].flatMap(Int.init) ?? 0
@@ -161,6 +201,22 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
 
     private static func next(_ list: borrowing Mutex<[String]>, _ fallback: String) -> String {
         list.withLock { $0.count > 1 ? $0.removeFirst() : ($0.first ?? fallback) }
+    }
+
+    func all() async throws -> [CatalogItem] {
+        try await Task.sleep(for: .milliseconds(delayMs))
+        if browseList == "down" { throw CatalogError.unavailable }
+        return browseList.split(separator: ";").enumerated().compactMap { index, row in
+            let parts = row.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 11 else { return nil }
+            var fields: [String: any Sendable] = ["brand": parts[0], "name": parts[1], "flavor": parts[2], "category": parts[3],
+                                                  "baseUnit": parts[4], "barcode": parts[9]]
+            for (key, i) in [("portionAmount", 5), ("carbsPerPortionG", 6), ("sodiumPerPortionMg", 7),
+                             ("caffeinePerPortionMg", 8), ("proteinPerPortionG", 10)] {
+                if let value = Double(parts[i]) { fields[key] = value }
+            }
+            return CatalogItem(id: "test-\(index)", fields: fields)
+        }
     }
 
     func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? {
@@ -219,6 +275,8 @@ struct CatalogContribution: Equatable, Sendable {
     static func values(of product: ProductInfo) -> String? {
         guard let s = CatalogSubmission(product: product, contributor: "", submittedAt: .distantPast) else { return nil }
         var optional = s.flavor.map { [$0] } ?? []
+        // Only the categories that change what the product counts for, so earlier contributions still match.
+        if let category = s.category, !category.countsAsFuel { optional.append("category=\(category.rawValue)") }
         if let sodium = s.sodiumPerPortionMg { optional.append("sodium=\(sodium)") }
         if s.hasBicarbonate { optional.append("bicarbonate") }
         return ([s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"] + optional)
@@ -397,6 +455,7 @@ final class CatalogContributionModel {
         var lines = ["Barcode \(s.barcode.digits)", "„\(s.name)“"]
         if let brand = s.brand { lines.append("Marke „\(brand)“") }
         if let flavor = s.flavor { lines.append("Geschmack „\(flavor)“") }
+        if let category = s.category { lines.append("Kategorie „\(category.title)“") }
         lines.append(s.baseUnit == .piece ? "\(g(s.carbsPerPortionG)) Kohlenhydrate je Stück"
                                           : "\(g(s.carbsPerPortionG)) Kohlenhydrate je Portion von \(g(s.portionAmount))")
         if let sodium = s.sodiumPerPortionMg {

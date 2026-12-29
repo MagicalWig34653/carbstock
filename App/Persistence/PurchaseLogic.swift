@@ -78,7 +78,7 @@ struct OfferDraft: Equatable, Sendable {
         if existingProductID == nil {
             let p = newProduct
             if p.name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.nameMissing) }
-            if !Nutrition.isUsable(carbs: p.carbsPerPortionG, sodium: p.sodiumPerPortionMg.map { max(0, $0) }) { list.append(.carbsUnusable) }
+            if !Nutrition.isUsable(carbs: p.carbsPerPortionG, sodium: p.sodiumPerPortionMg.map { max(0, $0) }, category: p.category) { list.append(.carbsUnusable) }
             if let sodium = p.sodiumPerPortionMg, sodium < 0 { list.append(.sodiumNegative) }
             if !(p.effectivePortion > 0) { list.append(.portionNotPositive) }
         }
@@ -375,7 +375,7 @@ struct BoughtDraft: Equatable, Sendable {
         if productID == nil {
             let p = newProduct
             if p.name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.newProduct(.nameMissing)) }
-            if !Nutrition.isUsable(carbs: p.carbsPerPortionG, sodium: p.sodiumPerPortionMg.map { max(0, $0) }) { list.append(.newProduct(.carbsUnusable)) }
+            if !Nutrition.isUsable(carbs: p.carbsPerPortionG, sodium: p.sodiumPerPortionMg.map { max(0, $0) }, category: p.category) { list.append(.newProduct(.carbsUnusable)) }
             if let sodium = p.sodiumPerPortionMg, sodium < 0 { list.append(.newProduct(.sodiumNegative)) }
             if !(p.effectivePortion > 0) { list.append(.newProduct(.portionNotPositive)) }
         }

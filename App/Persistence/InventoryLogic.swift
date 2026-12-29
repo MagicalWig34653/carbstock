@@ -195,7 +195,7 @@ struct ProductDraft: Equatable, Sendable {
     var problems: [Problem] {
         var list: [Problem] = []
         if name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.nameMissing) }
-        if !Nutrition.isUsable(carbs: carbsPerPortionG, sodium: sodiumPerPortionMg.map { max(0, $0) }) { list.append(.carbsUnusable) }
+        if !Nutrition.isUsable(carbs: carbsPerPortionG, sodium: sodiumPerPortionMg.map { max(0, $0) }, category: category) { list.append(.carbsUnusable) }
         if let sodiumPerPortionMg, sodiumPerPortionMg < 0 { list.append(.sodiumNegative) }
         if !(effectivePortion > 0) { list.append(.portionNotPositive) }
         if quantity < 0 { list.append(.quantityNegative) }

@@ -113,3 +113,12 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 ## 2026-12-28: Nach „Vorschlag übernehmen“ rollt das Formular zur Rückmeldung
 - Das Produktformular rollt nach dem Übernehmen an den Barcode-Abschnitt. Grund: Mit der Geschmackszeile stand die Rückmeldung außerhalb des Bildschirms (`CatalogUITests.testCatalogHit*`, Lauf 52280944810 dunkel).
+
+## 2026-12-29: Sortiment im gemeinsamen Katalog
+- Stöbern lädt alle Einträge und sucht auf dem Gerät. Grund: Auftrag (kein neues Schema-Feld, kein neuer Index).
+- Barcodes von Verkaufspackungen werden nicht veröffentlicht. Grund: Es gibt kein Feld für die Stückzahl, ein Karton-Scan sähe wie ein Gel aus.
+- Werte je Stück = Wert je Portion / Stück je Portion; ist die Stückzahl unbekannt, bleibt der Wert leer. Fehlendes wird nicht geschätzt.
+- „Recovery“ und „Nahrungsergänzung“ zählen nicht zum Bedarf, zur Reichweite und zur Packliste; dort sind 0 g Kohlenhydrate auch ohne Natrium erlaubt.
+- Die Kategorie steht nur dann im Merker „schon beigetragen“, wenn sie nicht zum Bedarf zählt, sonst würden alle alten Beiträge neu angeboten.
+- Importierte Einträge haben erzeugte Record-Namen (`cktool` kann keine setzen); die App sucht deshalb zusätzlich über `barcode`. Einträge ohne Kohlenhydrate findet der Scan trotzdem.
+- Die Blätter „Kamera“ und „Katalog“ hängen am Knopf: am Abschnitt schlossen sie das ganze Formular (Kamera-Knopf war so schon auf `main` betroffen).
