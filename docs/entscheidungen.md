@@ -88,3 +88,28 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 - Entscheidung: `App/Resources/AppIcon.icon` ist das gefüllte Gel (schwarze Packung, gelbe Enden, weißer Tropfen) auf Orange, flach, mit dunkler und getönter Variante; löst die Schublade ab.
 - Grund: Linos Wahl („A“, 27.12.).
+
+## 2026-12-28: Natrium, Bicarb und Produkte ohne Kohlenhydrate
+- Aufgesetzt auf `brain/gel-colour-flavour-ce63d0b6` (PR 14 war noch offen), wie im Auftrag vorgesehen.
+- 0 g Kohlenhydrate gehen nur mit Natrium über 0 mg; sonst bliebe ein Produkt ohne jeden Inhalt möglich (Tippfehler). Leer heißt „unbekannt“, 0 mg heißt „ohne Elektrolyte“.
+- Zeichen an der Packung: Blitz (Koffein), durchgestrichener Salzstreuer (ohne Elektrolyte), Salzstreuer (Elektrolyte ohne Kohlenhydrate), Blasen (Bicarb). Die letzten zwei gehen über Linos zwei Zeichen hinaus, weil er Kapsel und Bicarb „mit Zeichen“ sehen soll. Jederzeit änderbar.
+- Die Kategorie geht noch nicht in den Katalog (Sortiments-Karte). Bei einem Treffer mit 0 g setzt die App „Nahrungsergänzung“.
+- Der Kauf-Entscheider urteilt bei 0 g nicht („nicht bewertbar“), weil sich der Bedarf nur an Kohlenhydraten misst.
+- `hasBicarbonate` wird nur gesendet, wenn es wahr ist; so bleiben frühere Beiträge unverändert.
+
+## 2026-12-28: Rechenkern für den Essensplan (Teil A)
+- Nur `CarbStockCore` (`FuelPlan.swift`, `FuelSuggestion.swift`), noch keine Oberfläche und nichts gespeichert. Testfälle aus `docs/konzept-karoo.md` als JSON in `Tests/CarbStockCoreTests/Fixtures`; K-15/K-16 (ohne Route) laufen mit.
+- Gelände und Pausen nimmt der Vorschlag als fertige Zeitfenster entgegen; wie sie aus der Route entstehen (Steigung, Dauer je Abschnitt), kommt mit dem Routen-Import.
+- Ein Posten wird nur vorgeschlagen, solange mindestens die Hälfte seiner Carbs noch fehlt.
+- Trinkmomente verteilen die Schlucke aller Flaschen mit Inhalt gleichmäßig, eine Flasche nach der anderen.
+
+## 2026-12-27 Macs gebündelt
+- Entscheidung: Macs only in started runs: push and pull request run the Linux check (`linux-check (…)`), Mac jobs run on `bundle/**` (started by the shared start queue, five Macs for all repos), at night, before a release or by hand.
+- Grund: Waits of up to 16 h at GitHub; nothing is merged without a green bundle run.
+
+## 2026-12-28: Gesprochene Farbe und Beispieldaten
+- VoiceOver bekommt bei „Automatisch“ die angezeigte Farbe dazu („Automatisch, Orange“). Grund: Das Farbfeld ist für VoiceOver unsichtbar, die Karte verlangt beide Farben.
+- Beispieldaten und UI-Tests nutzen erfundene Namen. Grund: öffentliches Repo, keine Herstellernamen in Beispieldaten.
+
+## 2026-12-28: Nach „Vorschlag übernehmen“ rollt das Formular zur Rückmeldung
+- Das Produktformular rollt nach dem Übernehmen an den Barcode-Abschnitt. Grund: Mit der Geschmackszeile stand die Rückmeldung außerhalb des Bildschirms (`CatalogUITests.testCatalogHit*`, Lauf 52280944810 dunkel).

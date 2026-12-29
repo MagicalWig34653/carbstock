@@ -141,7 +141,7 @@ import Testing
 
     @Test func validation() throws {
         var d = ProductDraft()
-        #expect(d.problems == [.nameMissing, .carbsNotPositive])
+        #expect(d.problems == [.nameMissing, .carbsUnusable])
         d.name = "X"; d.carbsPerPortionG = 20; d.baseUnit = .gram; d.portionAmount = 0
         #expect(d.problems == [.portionNotPositive])
         #expect(throws: InventoryService.Failure.invalid([.portionNotPositive])) { try service.createProduct(d) }

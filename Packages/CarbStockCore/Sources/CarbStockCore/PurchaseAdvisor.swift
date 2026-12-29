@@ -182,6 +182,11 @@ public enum PurchaseAdvisor {
         }
 
         let h = p.horizonDays
+        // The verdict weighs carbohydrates against demand: without any there is nothing to judge.
+        if c == 0 {
+            return finish(.notAssessable, [VerdictReason(rule: .r1, text: "Dieses Produkt hat keine Kohlenhydrate. Ob sich der Kauf lohnt, lässt sich am Bedarf nicht messen.",
+                                                         values: ["carbsPerUnitG": 0])], shortfall: nil)
+        }
         // R1 Datenlage
         if !context.series.isKnown(forDays: h) {
             let text: String

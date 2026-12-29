@@ -284,5 +284,7 @@ public enum DuplicateProducts {
     public static func canMerge(_ source: ProductInfo, into target: ProductInfo) -> Bool {
         source.id != target.id && source.baseUnit == target.baseUnit
             && abs(source.carbsPerBaseUnit - target.carbsPerBaseUnit) < 1e-9
+            && source.sodiumPerPortionMg.map { $0 / source.portionAmount } == target.sodiumPerPortionMg.map { $0 / target.portionAmount }
+            && source.hasBicarbonate == target.hasBicarbonate
     }
 }

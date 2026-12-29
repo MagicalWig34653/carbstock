@@ -244,7 +244,8 @@ struct ProductRowView: View {
             Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(Color.danger).font(.foil(.subheadline))
         } else {
-            Text("\(Fmt.grams(summary.carbsTotalG)) Carbs").font(.foil(.subheadline))
+            Text(Fmt.content(carbsG: summary.carbsTotalG, sodiumMg: summary.sodiumTotalMg, carbFree: summary.isCarbFree))
+                .font(.foil(.subheadline))
         }
         if summary.hasStock {
             HStack(spacing: 4) {

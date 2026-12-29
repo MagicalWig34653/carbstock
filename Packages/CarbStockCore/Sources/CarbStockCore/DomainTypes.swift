@@ -7,6 +7,8 @@ import Foundation
 
 public enum ProductCategory: String, CaseIterable, Codable, Sendable {
     case gel, drink, bar, jelly, homemade
+    /// Capsules and tablets.
+    case supplement
 }
 
 public enum BaseUnit: String, CaseIterable, Codable, Sendable {
@@ -45,13 +47,18 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
     public var flavorColor: String?
     public var proteinPerPortionG: Double?
     public var caffeinePerPortionMg: Double?
+    /// `nil` = unknown, 0 = without electrolytes. Unknown is never counted as 0.
+    public var sodiumPerPortionMg: Double?
+    /// Sodium bicarbonate product: its sodium is reported separately.
+    public var hasBicarbonate: Bool
 
     public init(id: UUID = UUID(), name: String, brand: String? = nil, flavor: String? = nil, category: ProductCategory,
                 baseUnit: BaseUnit, portionAmount: Double = 1, carbsPerPortionG: Double,
                 glucoseFructoseRatio: Double? = nil, isArchived: Bool = false,
                 hasCaffeine: Bool = false, hasLactate: Bool = false, barcode: String? = nil,
                 packColor: String? = nil, flavorColor: String? = nil,
-                proteinPerPortionG: Double? = nil, caffeinePerPortionMg: Double? = nil) {
+                proteinPerPortionG: Double? = nil, caffeinePerPortionMg: Double? = nil,
+                sodiumPerPortionMg: Double? = nil, hasBicarbonate: Bool = false) {
         self.id = id
         self.name = name
         self.brand = brand
@@ -69,6 +76,8 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         self.flavorColor = flavorColor
         self.proteinPerPortionG = proteinPerPortionG
         self.caffeinePerPortionMg = caffeinePerPortionMg
+        self.sodiumPerPortionMg = sodiumPerPortionMg
+        self.hasBicarbonate = hasBicarbonate
     }
 
     /// Sicherungen und Verlauf aus der Zeit vor den Zusätzen haben die Felder nicht: dann „nein“ bzw. kein Barcode.
@@ -91,6 +100,8 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         flavorColor = try c.decodeIfPresent(String.self, forKey: .flavorColor)
         proteinPerPortionG = try c.decodeIfPresent(Double.self, forKey: .proteinPerPortionG)
         caffeinePerPortionMg = try c.decodeIfPresent(Double.self, forKey: .caffeinePerPortionMg)
+        sodiumPerPortionMg = try c.decodeIfPresent(Double.self, forKey: .sodiumPerPortionMg)
+        hasBicarbonate = try c.decodeIfPresent(Bool.self, forKey: .hasBicarbonate) ?? false
     }
 
     /// Name für Listen und Auswahl: mit Geschmack und Zusätzen, soweit gesetzt.

@@ -29,7 +29,7 @@ struct PackColorSection: View {
         } header: {
             SectionTitle("Farbe")
         } footer: {
-            Text("Ein neues Produkt bekommt die Farbe passend zum Geschmack. Automatisch: CarbStock wählt die Farbe, für den Geschmack die der Packung.")
+            Text("Ein neues Produkt bekommt die Farbe passend zum Geschmack. Bei „Automatisch“ wählt CarbStock die Packungsfarbe, und die Geschmacksfarbe ist dieselbe.")
         }
     }
 
@@ -50,7 +50,17 @@ struct PackColorSection: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
-            .accessibilityValue(value)
+            .accessibilityValue(Self.spokenValue(of: choice.wrappedValue, flavor: flavor, shownHex: hex))
+        }
+    }
+
+    /// What VoiceOver reads: the swatch is hidden from it, so where the choice names no colour, the one shown is added.
+    static func spokenValue(of choice: PackColorChoice, flavor: String?, shownHex: UInt32) -> String {
+        let value = name(of: choice, flavor: flavor)
+        switch choice {
+        case .picked: return value
+        case .suggested where PackHue.suggested(forFlavor: flavor) != nil: return value
+        default: return "\(value), \(PackHue.named(hex: shownHex)?.title ?? "Eigene Farbe")"
         }
     }
 

@@ -73,7 +73,7 @@ import Testing
         let p = try gel()
         var d = ProductDraft(p)
         d.name = "  "; d.carbsPerPortionG = 0
-        #expect(throws: InventoryService.Failure.invalid([.nameMissing, .carbsNotPositive])) { try service.update(p, with: d) }
+        #expect(throws: InventoryService.Failure.invalid([.nameMissing, .carbsUnusable])) { try service.update(p, with: d) }
         #expect(p.name == "Gel")
     }
 

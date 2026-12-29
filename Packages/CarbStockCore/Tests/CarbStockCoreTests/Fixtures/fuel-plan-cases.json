@@ -1,0 +1,31 @@
+{
+  "comment": "Shared test cases of docs/konzept-karoo.md sections 4 and 5, read by the Swift and the Kotlin tests. Source of truth: this file.",
+  "targetActual": [
+    {"id": "K-1", "atMinute": 77, "planned": [40], "drinkMomentsG": [10, 10, 10, 10, 10], "confirmed": [40], "drinksConfirmed": 4, "extra": [], "target": 90, "actual": 80},
+    {"id": "K-2", "atMinute": 77, "planned": [40], "drinkMomentsG": [], "confirmed": [], "drinksConfirmed": 0, "extra": [22], "target": 40, "actual": 22},
+    {"id": "K-3", "atMinute": 77, "planned": [], "drinkMomentsG": [], "confirmed": [], "drinksConfirmed": 0, "extra": [22], "target": 0, "actual": 22}
+  ],
+  "bottles": [
+    {"id": "K-4", "volumeMl": 750, "portions": 4, "carbsPerPortionG": 90, "sipMl": 30, "steps": [], "contentG": 360, "perSipG": 14.4},
+    {"id": "K-5", "volumeMl": 750, "portions": 4, "carbsPerPortionG": 90, "sipMl": 30, "steps": [{"sips": 10, "drunkG": 144}, {"level": 0.5, "drunkG": 180}], "contentG": 360, "perSipG": 14.4},
+    {"id": "K-6", "volumeMl": 750, "portions": 4, "carbsPerPortionG": 90, "sipMl": 30, "steps": [{"level": 0.25, "drunkG": 270}, {"refillPortions": 2, "refillCarbsPerPortionG": 45, "drunkG": 270, "contentG": 180, "perSipG": 7.2}], "contentG": 360, "perSipG": 14.4},
+    {"id": "K-7", "volumeMl": 500, "portions": 2, "carbsPerPortionG": 40, "sipMl": 30, "steps": [], "contentG": 80, "perSipG": 4.8}
+  ],
+  "delay": {
+    "planned": [{"name": "gel", "minute": 85}, {"name": "gel2", "minute": 130}, {"name": "bar", "minute": 175}],
+    "firstEatenAt": 115,
+    "minGapMinutes": 20,
+    "cases": [
+      {"id": "K-8", "mode": "protectGap", "due": [135, 175]},
+      {"id": "K-9", "mode": "fixed", "due": [130, 175]},
+      {"id": "K-10", "mode": "shiftAll", "due": [160, 205]}
+    ]
+  },
+  "salt": {"id": "K-11", "targetPerHourMg": 800, "plannedPerHourMg": 500, "durationMinutes": 240, "missingMg": 1200, "saltG": 3.1},
+  "bicarbonate": {"id": "K-12", "grams": 20, "sodiumMg": 5470},
+  "suggestion": [
+    {"id": "K-14", "distanceMeters": 118000, "elevationGainMeters": null, "durationMinutes": 240, "carbsPerHourG": 80, "bottleCarbsG": [80, 80], "minutes": [45, 95, 145, 195], "category": null, "totalG": 160, "missingG": 0},
+    {"id": "K-15", "distanceMeters": 100000, "elevationGainMeters": null, "durationMinutes": 240, "carbsPerHourG": 80, "bottleCarbsG": [80, 80], "minutes": [45, 95, 145, 195], "category": "bar", "totalG": 160, "missingG": 0},
+    {"id": "K-16", "distanceMeters": 100000, "elevationGainMeters": 1200, "durationMinutes": 240, "carbsPerHourG": 80, "bottleCarbsG": [80, 80], "minutes": [45, 95, 145, 195], "category": "gel", "totalG": 160, "missingG": 0}
+  ]
+}

@@ -118,6 +118,9 @@ struct SuggestionFill: Equatable, Sendable {
     /// Portionsgröße in g (nur Basiseinheit Gramm).
     var portion: Double?
     var carbs: Double?
+    var sodium: Double?
+    var bicarbonate: Bool?
+    var category: ProductCategory?
 }
 
 extension SuggestionFill {
@@ -126,15 +129,20 @@ extension SuggestionFill {
         switch baseUnit {
         case .piece:
             carbs = suggestion.carbsPerPortionG
+            sodium = suggestion.sodiumPerPortionMg
         case .gram:
             // Portionsgröße und Kohlenhydrate gehören zusammen. „Je Stück“ aus dem Katalog sagt nichts über Gramm.
             if suggestion.portionUnit == .piece { break }
             if let size = suggestion.portionAmount, let value = suggestion.carbsPerPortionG {
                 (portion, carbs) = (size, value)
+                sodium = suggestion.sodiumPerPortionMg
             } else if let value = suggestion.carbsPer100 {
                 (portion, carbs) = (100, value)
             }
         }
+        if suggestion.hasBicarbonate == true { bicarbonate = true }
+        // The catalog carries no category yet: nothing but a supplement has no carbohydrates.
+        if carbs == 0 { category = .supplement }
     }
 }
 

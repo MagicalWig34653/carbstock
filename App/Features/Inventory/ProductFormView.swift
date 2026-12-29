@@ -20,6 +20,8 @@ struct ProductFormView: View {
     @State private var baseUnit: BaseUnit = .piece
     @State private var portion: Double?
     @State private var carbs: Double?
+    @State private var sodium: Double?
+    @State private var hasBicarbonate = false
     @State private var ratio: Double?
     @State private var batch = BatchInput()
     @State private var saveError: String?
@@ -53,6 +55,8 @@ struct ProductFormView: View {
         _baseUnit = State(initialValue: d.baseUnit)
         _portion = State(initialValue: d.baseUnit == .gram ? d.portionAmount : nil)
         _carbs = State(initialValue: d.carbsPerPortionG)
+        _sodium = State(initialValue: d.sodiumPerPortionMg)
+        _hasBicarbonate = State(initialValue: d.hasBicarbonate)
         _ratio = State(initialValue: d.glucoseFructoseRatio)
         _barcode = State(initialValue: d.barcode)
         unknownBarcode = false
@@ -65,7 +69,9 @@ struct ProductFormView: View {
         var d = ProductDraft()
         d.name = name; d.brand = brand; d.flavor = flavor; d.hasCaffeine = hasCaffeine; d.hasLactate = hasLactate; d.category = category; d.baseUnit = baseUnit
         d.portionAmount = portion ?? 0
-        d.carbsPerPortionG = carbs ?? 0
+        d.carbsPerPortionG = carbs
+        d.sodiumPerPortionMg = sodium
+        d.hasBicarbonate = hasBicarbonate
         d.glucoseFructoseRatio = ratio
         d.quantity = batch.quantity ?? 0
         d.totalPriceCents = batch.priceCents
@@ -107,11 +113,17 @@ struct ProductFormView: View {
 
     private var form: some View {
         let unitLocked = editing.map { InventoryService(context: context).hasBookings($0) } ?? false
-        return Form {
+        return ScrollViewReader { proxy in Form {
             ProductBarcodeSection(
                 barcode: $barcode, unknownBarcode: unknownBarcode,
                 owners: InventoryService(context: context).barcodeOwners(barcode, except: editing).map(\.displayName),
-                baseUnit: baseUnit, apply: apply)
+                baseUnit: baseUnit,
+                apply: { fill in
+                    apply(fill)
+                    // The confirmation stands in the barcode section, above the suggestion that was just tapped: bring it
+                    // into view. After this update, when the suggestion has left the list.
+                    Task { @MainActor in withAnimation { proxy.scrollTo(ProductBarcodeSection.topID, anchor: .top) } }
+                })
             FoilSection("Produkt") {
                 LabeledTextField("Name", prompt: "Pflicht", text: $name, missing: name.isEmpty)
                 LabeledTextField("Marke", prompt: "optional", text: $brand)
@@ -142,6 +154,7 @@ struct ProductFormView: View {
                     NumberField(carbsLabel, prompt: "z. B. 25", value: $carbs)
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 }
+                SodiumFields(sodium: $sodium, hasBicarbonate: $hasBicarbonate, unit: baseUnit)
                 LabeledContent("Fruktose je 1 Glukose") {
                     NumberField("Fruktose je 1 Glukose", prompt: "optional, z. B. 0,8", value: $ratio)
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
@@ -159,7 +172,7 @@ struct ProductFormView: View {
                 }
             }
             if let saveError { FoilSection { Text(saveError).foregroundStyle(Color.danger) } }
-        }
+        } }
         .keyboardDoneToolbar()
         .foilScreen()
         .navigationTitle(editing == nil ? "Produkt anlegen" : "Produkt bearbeiten")
@@ -186,6 +199,9 @@ struct ProductFormView: View {
         if let value = fill.flavor { flavor = value }
         if let value = fill.portion { portion = value }
         if let value = fill.carbs { carbs = value }
+        if let value = fill.sodium { sodium = value }
+        if let value = fill.bicarbonate { hasBicarbonate = value }
+        if let value = fill.category { category = value }
     }
 
     private func save() {
@@ -204,5 +220,24 @@ struct ProductFormView: View {
         } catch {
             saveError = "Das Produkt konnte nicht gesichert werden."
         }
+    }
+}
+
+/// Sodium and bicarbonate, in the product form and for a new product at the purchase.
+struct SodiumFields: View {
+    @Binding var sodium: Double?
+    @Binding var hasBicarbonate: Bool
+    let unit: BaseUnit
+
+    var body: some View {
+        // Short: a longer label is cut off next to the value.
+        let label = "Natrium (mg)"
+        LabeledContent(label) {
+            NumberField(label, prompt: "optional", value: $sodium)
+                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+        }
+        Toggle("Natriumbikarbonat (Bicarb)", isOn: $hasBicarbonate)
+        Text("Natrium je \(unit == .gram ? "Portion" : "Stück"): leer heißt unbekannt, 0 mg heißt ohne Elektrolyte. Kapseln ohne Kohlenhydrate bekommen bei Carbs eine 0.")
+            .font(.foil(.footnote)).foregroundStyle(Color.muted)
     }
 }

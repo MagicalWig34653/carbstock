@@ -32,7 +32,7 @@ final class PurchaseVerdictUITests: XCTestCase {
         let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Produkt'")).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), "Produktauswahl fehlt")
         picker.tap()
-        let gel = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Energy Gel'")).firstMatch
+        let gel = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Kurbel Gel'")).firstMatch
         XCTAssertTrue(gel.waitForExistence(timeout: 5), "Produkt aus dem Bestand fehlt in der Auswahl")
         gel.tap()
 

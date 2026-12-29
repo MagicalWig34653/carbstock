@@ -16,7 +16,7 @@ final class PackListUITests: XCTestCase {
     /// Alle Bestandszeilen („25 Stk. · 300 g Carbs“) des Bestand-Tabs, sortiert.
     private func stock(_ app: XCUIApplication) -> [String] {
         app.tabBars.buttons["Bestand"].tap()
-        XCTAssertTrue(app.staticTexts["Energy Gel 100"].waitForExistence(timeout: 5), "Bestand zeigt die Beispielprodukte nicht")
+        XCTAssertTrue(app.staticTexts["Kurbel Gel 25"].waitForExistence(timeout: 5), "Bestand zeigt die Beispielprodukte nicht")
         return app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' Carbs'")).allElementsBoundByIndex.map { $0.label }.sorted()
     }
 

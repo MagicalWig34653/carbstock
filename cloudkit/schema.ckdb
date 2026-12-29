@@ -55,6 +55,7 @@ DEFINE SCHEMA
         CD_flavorColor_ckAsset              ASSET,
         CD_flavor_ckAsset                   ASSET,
         CD_glucoseFructoseRatio             DOUBLE QUERYABLE SORTABLE,
+        CD_hasBicarbonate                   INT64 QUERYABLE SORTABLE,
         CD_hasCaffeine                      INT64 QUERYABLE SORTABLE,
         CD_hasLactate                       INT64 QUERYABLE SORTABLE,
         CD_id                               STRING QUERYABLE SEARCHABLE SORTABLE,
@@ -66,6 +67,7 @@ DEFINE SCHEMA
         CD_portionAmount                    DOUBLE QUERYABLE SORTABLE,
         CD_proteinPerPortionG               DOUBLE QUERYABLE SORTABLE,
         CD_schemaVersion                    INT64 QUERYABLE SORTABLE,
+        CD_sodiumPerPortionMg               DOUBLE QUERYABLE SORTABLE,
         CD_updatedAt                        TIMESTAMP QUERYABLE SORTABLE,
         GRANT WRITE TO "_creator"
     );

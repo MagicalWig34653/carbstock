@@ -6,6 +6,7 @@ struct PackLook: Hashable, Sendable {
     var category: ProductCategory = .gel
     var pack: UInt32 = PackHue.orange.hex
     var flavor: UInt32 = PackHue.orange.hex
+    var marks: [ProductMark] = []
 
     var style: PackStyle { PackStyle(hex: pack) }
     /// Ink of the print. A homemade bottle carries its print on a cream label, whatever colour it is.
@@ -24,6 +25,7 @@ struct PackLook: Hashable, Sendable {
         case .bar: CGRect(x: 46, y: 84, width: 58, height: 92)
         case .jelly: CGRect(x: 50, y: 40, width: 51, height: 90)
         case .homemade: CGRect(x: 33, y: 90, width: 72, height: 82)
+        case .supplement: CGRect(x: 34, y: 24, width: 70, height: 106)
         }
     }
 }
@@ -57,6 +59,7 @@ struct PackArt: View {
             case .bar: painter.bar(c)
             case .jelly: painter.jelly(c)
             case .homemade: painter.homemade(c)
+            case .supplement: painter.supplement(c)
             }
             // A dark pack on the dark panel, a white one on the white panel: a fine edge keeps the outline.
             let dark = colorScheme == .dark
@@ -82,6 +85,9 @@ struct PackArt: View {
     private static let bottleOutline = "M32 44H106Q110 54 118 60Q126 66 126 78V180Q126 197 108 197H30Q12 197 12 180"
         + "V78Q12 66 20 60Q28 54 32 44Z"
 
+    /// A blister card with its capsules.
+    private static let blisterOutline = "M30 8H108Q118 8 118 18V186Q118 196 108 196H30Q20 196 20 186V18Q20 8 30 8Z"
+
     /// Teeth of a torn or sealed edge from `from` to `to`.
     private static func teeth(from: Double, to: Double, y: Double, count: Int, depth: Double) -> String {
         let step = (to - from) / Double(count * 2)
@@ -106,6 +112,7 @@ struct PackArt: View {
         case .bar: [chocolateOutline, wrapperOutline(big: big)]
         case .jelly: [jellyOutline(big: big)]
         case .homemade: [capOutline, bottleOutline]
+        case .supplement: [blisterOutline]
         }
         return data.map(Path.init(packData:))
     }
@@ -333,8 +340,8 @@ struct PackArt: View {
             seam(c, from: 30, to: 108, y: 19)
             seam(c, from: 30, to: 108, y: 181)
             let pieces: [(x: Double, y: Double, angle: Double, scale: Double)] = big
-                ? [(84, 132, 8, 1), (77, 164, -6, 1.1), (107, 166, 11, 1)]
-                : [(74, 84, 9, 1.7), (18, 138, -7, 1.8), (80, 142, 6, 1.8)]
+                ? [(84, 132, 8, 1), (77, 164, -6, 1.1), (107, 163, 11, 1)]
+                : [(74, 84, 9, 1.7), (18, 138, -7, 1.8), (80, 139, 6, 1.8)]
             for piece in pieces {
                 var p = context
                 p.translateBy(x: piece.x, y: piece.y)
@@ -359,6 +366,39 @@ struct PackArt: View {
             for (x, y) in [(12.0, 14.0), (20, 12), (24, 19), (9, 21), (16, 22), (22, 25)] {
                 c.fill(Path(ellipseIn: CGRect(x: x - 1.1, y: y - 1.1, width: 2.2, height: 2.2)), with: .color(.white.opacity(0.7)))
             }
+        }
+
+        // MARK: Supplement
+
+        func supplement(_ context: GraphicsContext) {
+            let c = clipped(context, PackArt.blisterOutline)
+            c.fill(rect(20, 8, 98, 188), with: .color(base))
+            pillow(c, 20, 8, 98, 188)
+            glare(c, "M27 20C31 50 32 80 32 100C32 130 30 160 28 182C36 160 39 130 38 100C37 70 35 40 27 20Z")
+            // The big pack keeps its upper part for the print, the small mark is all capsules.
+            let places: [(x: Double, y: Double)] = big
+                ? [(40, 160), (69, 160), (98, 160)]
+                : [(48, 48), (90, 48), (48, 102), (90, 102), (48, 156), (90, 156)]
+            for place in places {
+                var p = context
+                p.translateBy(x: place.x, y: place.y)
+                p.rotate(by: .degrees(20))
+                let scale = big ? 1.0 : 1.45
+                p.scaleBy(x: scale, y: scale)
+                capsule(p)
+            }
+        }
+
+        /// One capsule in its blister dome: flavour colour above, white below.
+        private func capsule(_ c: GraphicsContext) {
+            c.fill(rect(-13, -24, 26, 48, radius: 13), with: .color(.black.opacity(0.22)))
+            let shell = rect(-9, -20, 18, 40, radius: 9)
+            var half = c
+            half.clip(to: shell)
+            half.fill(rect(-9, -20, 18, 20), with: .color(accent))
+            half.fill(rect(-9, 0, 18, 20), with: .color(Color(hex: 0xf4f6f9)))
+            c.stroke(shell, with: .color(.black.opacity(0.45)), lineWidth: 1.4)
+            stroke(c, "M-4 -13V11", .white.opacity(0.7), 3)
         }
 
         // MARK: Homemade

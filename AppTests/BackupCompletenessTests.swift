@@ -32,6 +32,10 @@ import Testing
         gel.name = "Testgel"; gel.brand = "Erfunden"; gel.category = .gel; gel.carbsPerPortionG = 25; gel.quantity = 20
         gel.flavor = "Kirsche"; gel.packColor = .picked(.custom(0x123456))
         let product = try inventory.createProduct(gel)
+        var capsule = ProductDraft()
+        capsule.name = "Testkapsel"; capsule.category = .supplement; capsule.carbsPerPortionG = 0; capsule.sodiumPerPortionMg = 215
+        capsule.hasBicarbonate = true; capsule.quantity = 30
+        _ = try inventory.createProduct(capsule)
         var sessionDraft = SessionDraft(day: day.adding(days: 2)); sessionDraft.type = .long; sessionDraft.durationMinutes = 180
         _ = try training.addSession(sessionDraft)
         try training.setRate(85, for: .long)
@@ -96,7 +100,8 @@ import Testing
         }
         return [
             "Product": try rows(Product.self) { [$0.id, $0.name, $0.brand, $0.flavor, $0.packColor, $0.flavorColor, $0.proteinPerPortionG,
-                 $0.caffeinePerPortionMg, $0.createdAt, $0.updatedAt] },
+                 $0.caffeinePerPortionMg, $0.categoryRaw, $0.carbsPerPortionG, $0.sodiumPerPortionMg,
+                 $0.hasBicarbonate, $0.createdAt, $0.updatedAt] },
             "Batch": try rows(Batch.self) { [$0.id, $0.product?.id, $0.quantityPurchased, $0.source, $0.createdAt, $0.updatedAt] },
             "StockMovement": try rows(StockMovement.self) { [$0.id, $0.batch?.id, $0.typeRaw, $0.delta, $0.referenceID, $0.createdAt] },
             "TrainingSession": try rows(TrainingSession.self) { [$0.id, $0.day, $0.durationMinutes, $0.createdAt] },
@@ -179,9 +184,9 @@ import Testing
         let (target, backup2) = make()
         let start = Date.now
         let result = try backup2.importBackup(old)
-        #expect(result.products == 1 && result.sessions == 1 && result.rates == 1)
+        #expect(result.products == 2 && result.sessions == 1 && result.rates == 1)
         let restored = try dump(target)
-        #expect(restored["Product"]?.count == 1 && restored["StockMovement"]?.isEmpty == false)
+        #expect(restored["Product"]?.count == 2 && restored["StockMovement"]?.isEmpty == false)
         #expect(restored["ShoppingListItem"] == [] && restored["PurchaseEvaluation"] == [] && restored["PackList"] == [])
         // Ohne Zeitpunkte gilt wie bisher der Zeitpunkt des Imports.
         #expect(try target.fetch(FetchDescriptor<Product>()).allSatisfy { $0.createdAt >= start })

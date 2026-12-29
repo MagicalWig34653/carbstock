@@ -8,6 +8,11 @@ enum Fmt {
     }
 
     static func grams(_ g: Double) -> String { "\(g.formatted(.number.precision(.fractionLength(0)))) g" }
+    static func milligrams(_ mg: Double) -> String { "\(mg.formatted(.number.precision(.fractionLength(0)))) mg" }
+    /// What is in an amount of a product: carbohydrates, or the sodium of a product without any.
+    static func content(carbsG: Double, sodiumMg: Double, carbFree: Bool) -> String {
+        carbFree ? "\(milligrams(sodiumMg)) Natrium" : "\(grams(carbsG)) Carbs"
+    }
 
     static func euro(_ value: Double) -> String { value.formatted(.currency(code: "EUR")) }
 
@@ -30,6 +35,7 @@ extension ProductCategory {
         case .bar: "Riegel"
         case .jelly: "Jelly"
         case .homemade: "Selbstgemacht"
+        case .supplement: "Nahrungsergänzung"
         }
     }
 
@@ -40,6 +46,7 @@ extension ProductCategory {
         case .bar: "rectangle.fill"
         case .jelly: "circle.hexagongrid.fill"
         case .homemade: "house.fill"
+        case .supplement: "pills.fill"
         }
     }
 }
