@@ -2,8 +2,8 @@ import CarbStockCore
 import SwiftData
 import SwiftUI
 
-/// Kauf-Entscheider (Spec 4.4): Angebot eingeben, Urteil mit Begründung lesen. Das Urteil ist ein Gedankenspiel:
-/// Es ändert nie den Bestand. Erst „Gekauft“ (nach Bestätigung) legt Charge und Kaufbuchung an.
+/// Purchase decider (spec 4.4): enter an offer, read the verdict with its reasons. The verdict is only a thought experiment
+/// and never changes the stock. Only "Gekauft" (after confirming) creates the batch and the purchase booking.
 struct OfferDeciderView: View {
     enum Done: Equatable { case saved, listed, bought, skipped }
 
@@ -55,7 +55,7 @@ struct OfferDeciderView: View {
             }
         }
         .onChange(of: input.draft) { _, _ in
-            // Neue Eingabe = neue Bewertung: alte Rückmeldung weg, neuer Verlaufseintrag beim nächsten Sichern.
+            // New input, new verdict: the old feedback goes, the next save makes a new history entry.
             input.evaluationID = UUID()
             input.done = nil
         }
@@ -89,7 +89,7 @@ struct OfferDeciderView: View {
         return facts
     }
 
-    // MARK: Eingabe
+    // MARK: Input
 
     private var productSection: some View {
         FoilSection {
@@ -154,7 +154,7 @@ struct OfferDeciderView: View {
         }
     }
 
-    // MARK: Ergebnis
+    // MARK: Result
 
     private func priceSection(_ a: PurchaseService.Assessed) -> some View {
         Group {
