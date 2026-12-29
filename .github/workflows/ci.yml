@@ -68,7 +68,7 @@ jobs:
           restore-keys: compile-xcode-27.3-
       # A simulator that has booted before: the first boot of a new one takes up to five minutes here.
       - id: runtime
-        run: echo "build=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable) | .buildversion] | join("-")')" >> "$GITHUB_OUTPUT"
+        run: echo "build=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and .platform == "iOS") | .buildversion] | sort | join("-")')" >> "$GITHUB_OUTPUT"
       - id: simulator
         uses: actions/cache/restore@v4
         with:
