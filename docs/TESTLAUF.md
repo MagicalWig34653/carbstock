@@ -31,6 +31,9 @@ Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer all
 - Antworten von Diensten anhalten und freigeben (`Hold`), keine Verzögerung in Millisekunden.
 - Was der Test nicht selbst prüft, beim Start laden (`SampleData`, Umgebungswerte `CarbStockSample…`) statt es einzutippen.
 
+- Was der Bildschirm nicht zeigt, meldet die App im Test über `TestWindows.tell`, zum Beispiel dass die Sicherung geschrieben ist. Ein verschwundener Dialog ist kein Beweis dafür.
+- Bricht ein Test in Minutenschritten ein, wartet XCTest auf eine Bewegung, die nicht endet. Der Lauf nennt solche Tests am Ende („min lost“).
+
 ## Verteilung
 
 `scripts/test_seconds.json` enthält je Test die Sekunden auf einem GitHub-Mac. Der längste Test kommt zuerst, jeweils auf den Mac mit der wenigsten Arbeit. Ein unbekannter Test zählt 60 Sekunden. Werden die Teile ungleich lang, die Zeiten aus den Protokollen übernehmen.
@@ -42,6 +45,7 @@ Alte Zahlen vom 28.12.2026 (Lauf 52348881967), neue lokal vom 29.12.2026 auf dem
 | | vorher | nachher |
 |---|---|---|
 | Klein (Produktformular: 8 UI-Tests, 265 App-Tests, frischer Ordner) | gab es nicht, immer 125 min | 4,4 min lokal |
+| Voll, je Teil mit Bauen und Simulatorstart | 125 min (hell) und 55 min (dunkel) bei GitHub | 7,2 / 8,5 / 8,7 / 8,3 / 8,1 min lokal |
 | Alle UI-Tests nacheinander | 111 min bei GitHub, nur ein Aussehen | 38,5 min lokal, Bilder in beiden Aussehen |
 | Rechenkern | 1,3 min | 0,3 min lokal |
 

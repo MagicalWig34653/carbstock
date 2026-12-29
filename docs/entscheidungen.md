@@ -128,3 +128,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-29: Hell und Dunkel schaltet die App im Test selbst um
 - Entscheidung: `-CarbStockLook light|dark` beim Start und eine Darwin-Mitteilung im laufenden Test setzen das Aussehen des Fensters. `LookUITests` misst die Helligkeit des Bildschirms.
 - Grund: `XCUIDevice.shared.appearance` hat mit Xcode 27.3 keine Wirkung. Die Dunkel-Tests im Hauptlauf prüften deshalb in Wahrheit Hell, auch bei GitHub, und ihre „dunklen“ Bilder waren hell. Wirklich dunkel war nur der zweite Lauf, der den ganzen Simulator umstellte. Niemand hatte es gemerkt, weil nichts danach sah.
+
+## 2026-12-29: Endlose Bewegung steht im Test still, die Sicherung meldet sich
+- Entscheidung: Die laufende Lade-Naht (`SeamProgress`) steht im Testlauf still wie bei „Bewegung reduzieren“. Nach dem Exportieren schickt die App im Debug-Build eine Mitteilung, auf die der Sicherungstest wartet.
+- Grund: Wurde ein Feld angetippt, während die Naht lief, wartete XCTest manchmal vor jedem weiteren Schritt 60 Sekunden (`testLookupCancelled…`, bis zu 5 Minuten, auch schon vor dem Umbau). Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
+- Die Ursache des 60-Sekunden-Wartens ist nicht bewiesen, nur eingegrenzt: Es trat nur bei laufender Naht auf und ließ sich lokal nicht gezielt auslösen.
