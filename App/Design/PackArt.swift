@@ -26,6 +26,7 @@ struct PackLook: Hashable, Sendable {
         case .jelly: CGRect(x: 50, y: 40, width: 51, height: 90)
         case .homemade: CGRect(x: 33, y: 90, width: 72, height: 82)
         case .supplement: CGRect(x: 34, y: 24, width: 70, height: 106)
+        case .recovery: CGRect(x: 32, y: 52, width: 74, height: 110)
         }
     }
 }
@@ -60,6 +61,7 @@ struct PackArt: View {
             case .jelly: painter.jelly(c)
             case .homemade: painter.homemade(c)
             case .supplement: painter.supplement(c)
+            case .recovery: painter.recovery(c)
             }
             // A dark pack on the dark panel, a white one on the white panel: a fine edge keeps the outline.
             let dark = colorScheme == .dark
@@ -88,6 +90,9 @@ struct PackArt: View {
     /// A blister card with its capsules.
     private static let blisterOutline = "M30 8H108Q118 8 118 18V186Q118 196 108 196H30Q20 196 20 186V18Q20 8 30 8Z"
 
+    /// A flat stand-up pouch.
+    private static let pouchOutline = "M10 6Q10 2 14 2H124Q128 2 128 6V170Q134 184 134 192Q134 198 126 198H12Q4 198 4 192Q4 184 10 170Z"
+
     /// Teeth of a torn or sealed edge from `from` to `to`.
     private static func teeth(from: Double, to: Double, y: Double, count: Int, depth: Double) -> String {
         let step = (to - from) / Double(count * 2)
@@ -113,6 +118,7 @@ struct PackArt: View {
         case .jelly: [jellyOutline(big: big)]
         case .homemade: [capOutline, bottleOutline]
         case .supplement: [blisterOutline]
+        case .recovery: [pouchOutline]
         }
         return data.map(Path.init(packData:))
     }
@@ -399,6 +405,23 @@ struct PackArt: View {
             half.fill(rect(-9, 0, 18, 20), with: .color(Color(hex: 0xf4f6f9)))
             c.stroke(shell, with: .color(.black.opacity(0.45)), lineWidth: 1.4)
             stroke(c, "M-4 -13V11", .white.opacity(0.7), 3)
+        }
+
+        // MARK: Recovery
+
+        func recovery(_ context: GraphicsContext) {
+            let c = clipped(context, PackArt.pouchOutline)
+            c.fill(rect(0, 0, 138, 200), with: .color(base))
+            c.fill(rect(0, 0, 138, 34), with: .color(accent))
+            pillow(c, 4, 0, 130, 200)
+            if big {
+                ribs(c, x: 0...138, y: 5...18, upright: false)
+            } else {
+                c.fill(rect(0, 0, 138, 22), with: .color(.black.opacity(0.12)))
+            }
+            seam(c, from: 8, to: 130, y: 34)
+            fill(c, "M4 180C40 164 98 164 134 180V200H4Z", .black.opacity(0.13))
+            glare(c, "M20 46C16 80 16 130 20 160C25 130 25 80 20 46Z")
         }
 
         // MARK: Homemade

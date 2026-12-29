@@ -3,10 +3,11 @@ import Foundation
 /// Which nutrition values make a product (docs/konzept-karoo.md 3.1).
 public enum Nutrition {
     /// Carbohydrates must be entered. 0 g is only a product if it brings sodium. Unknown sodium stays `nil`.
-    public static func isUsable(carbs: Double?, sodium: Double?) -> Bool {
+    /// Recovery and supplements are products with 0 g carbohydrates even without sodium.
+    public static func isUsable(carbs: Double?, sodium: Double?, category: ProductCategory? = nil) -> Bool {
         if let sodium, !(sodium.isFinite && sodium >= 0) { return false }
         guard let carbs, carbs.isFinite else { return false }
-        return carbs > 0 || (carbs == 0 && (sodium ?? 0) > 0)
+        return carbs > 0 || (carbs == 0 && ((sodium ?? 0) > 0 || category?.countsAsFuel == false))
     }
 }
 

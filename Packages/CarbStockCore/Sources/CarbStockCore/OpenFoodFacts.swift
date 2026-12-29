@@ -18,6 +18,12 @@ public struct ProductSuggestion: Equatable, Sendable {
     /// Catalog only.
     public var sodiumPerPortionMg: Double?
     public var hasBicarbonate: Bool?
+    /// Catalog only.
+    public var category: ProductCategory?
+    public var proteinPerPortionG: Double?
+    public var caffeinePerPortionMg: Double?
+    /// Catalog only: the barcode of the single piece, to be filled into an empty field.
+    public var barcode: String?
     /// `carbsPerPortionG` stammt nicht aus dem Eintrag, sondern aus „je 100 g × Portionsgröße“.
     public var carbsAreComputed = false
     /// Nur Katalog: Stück (Kohlenhydrate je Stück) oder Gramm (Portion in g). Open Food Facts: `nil`, Portion in g bzw. ml.

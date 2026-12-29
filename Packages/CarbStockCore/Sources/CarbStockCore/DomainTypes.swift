@@ -9,6 +9,10 @@ public enum ProductCategory: String, CaseIterable, Codable, Sendable {
     case gel, drink, bar, jelly, homemade
     /// Capsules and tablets.
     case supplement
+    case recovery
+
+    /// Recovery and supplements are stock like any other, but they are no fuel: not part of demand, reach or pack list.
+    public var countsAsFuel: Bool { self != .recovery && self != .supplement }
 }
 
 public enum BaseUnit: String, CaseIterable, Codable, Sendable {
@@ -115,6 +119,8 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
 
     /// Derived, never stored (5.2).
     public var carbsPerBaseUnit: Double { carbsPerPortionG / portionAmount }
+    /// Carbohydrates that fuel a ride; 0 for recovery and supplements.
+    public var fuelCarbsPerBaseUnit: Double { category.countsAsFuel ? carbsPerBaseUnit : 0 }
 }
 
 public struct BatchInfo: Hashable, Sendable, Codable, Identifiable {

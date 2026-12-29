@@ -85,6 +85,13 @@ final class ProductLookupModel {
 
     init(lookup: ProductLookup = .app) { self.lookup = lookup }
 
+    /// An entry picked while browsing: shown like a lookup hit, taken over only when confirmed.
+    func propose(_ item: CatalogItem) {
+        generation += 1
+        state = .found(item.suggestion)
+        origin = .catalog
+    }
+
     func lookUp(_ code: Barcode) async {
         generation += 1
         let mine = generation
@@ -121,12 +128,20 @@ struct SuggestionFill: Equatable, Sendable {
     var sodium: Double?
     var bicarbonate: Bool?
     var category: ProductCategory?
+    /// Catalog only, and only if the unit may still change.
+    var baseUnit: BaseUnit?
+    var hasCaffeine: Bool?
+    var barcode: String?
 }
 
 extension SuggestionFill {
-    init(_ suggestion: ProductSuggestion, baseUnit: BaseUnit) {
+    init(_ suggestion: ProductSuggestion, baseUnit current: BaseUnit, canChangeUnit: Bool = false) {
         self.init(name: suggestion.name, brand: suggestion.brand, flavor: suggestion.flavor)
-        switch baseUnit {
+        let unit = canChangeUnit ? suggestion.portionUnit ?? current : current
+        if unit != current { baseUnit = unit }
+        if (suggestion.caffeinePerPortionMg ?? 0) > 0 { hasCaffeine = true }
+        barcode = suggestion.barcode
+        switch unit {
         case .piece:
             carbs = suggestion.carbsPerPortionG
             sodium = suggestion.sodiumPerPortionMg
@@ -141,8 +156,8 @@ extension SuggestionFill {
             }
         }
         if suggestion.hasBicarbonate == true { bicarbonate = true }
-        // The catalog carries no category yet: nothing but a supplement has no carbohydrates.
-        if carbs == 0 { category = .supplement }
+        // Without a category (Open Food Facts, older entries) nothing but a supplement has no carbohydrates.
+        category = suggestion.category ?? (carbs == 0 ? .supplement : nil)
     }
 }
 

@@ -118,6 +118,7 @@ struct ProductFormView: View {
                 barcode: $barcode, unknownBarcode: unknownBarcode,
                 owners: InventoryService(context: context).barcodeOwners(barcode, except: editing).map(\.displayName),
                 baseUnit: baseUnit,
+                canChangeUnit: !unitLocked,
                 apply: { fill in
                     apply(fill)
                     // The confirmation stands in the barcode section, above the suggestion that was just tapped: bring it
@@ -202,6 +203,9 @@ struct ProductFormView: View {
         if let value = fill.sodium { sodium = value }
         if let value = fill.bicarbonate { hasBicarbonate = value }
         if let value = fill.category { category = value }
+        if let value = fill.baseUnit { baseUnit = value }
+        if let value = fill.hasCaffeine, category == .gel { hasCaffeine = value }
+        if let value = fill.barcode, barcode.isEmpty { barcode = value }
     }
 
     private func save() {
