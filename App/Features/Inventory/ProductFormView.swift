@@ -7,6 +7,7 @@ import SwiftUI
 struct ProductFormView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var name = ""
     @State private var brand = ""
@@ -32,15 +33,18 @@ struct ProductFormView: View {
     /// Nach dem Sichern: Angebot, das neue Produkt zum gemeinsamen Katalog beizutragen.
     @State private var offered: Product?
     private let unknownBarcode: Bool
+    /// Picked in the catalog before the form opened.
+    private let proposal: CatalogItem?
     private let editing: Product?
     /// What the form showed when it opened; anything else is input that must not get lost.
     @State private var initial: ProductDraft?
     @State private var askDiscard = false
 
     /// `barcode` kommt vorbelegt, wenn das Formular aus einem Scan geöffnet wird.
-    init(barcode: String = "", unknownBarcode: Bool = false) {
+    init(barcode: String = "", unknownBarcode: Bool = false, proposal: CatalogItem? = nil) {
         _barcode = State(initialValue: barcode)
         self.unknownBarcode = unknownBarcode
+        self.proposal = proposal
         editing = nil
     }
 
@@ -62,6 +66,7 @@ struct ProductFormView: View {
         _ratio = State(initialValue: d.glucoseFructoseRatio)
         _barcode = State(initialValue: d.barcode)
         unknownBarcode = false
+        proposal = nil
         editing = product
     }
 
@@ -126,6 +131,17 @@ struct ProductFormView: View {
                     // The confirmation stands in the barcode section, above the suggestion that was just tapped: bring it
                     // into view. After this update, when the suggestion has left the list.
                     Task { @MainActor in withAnimation { proxy.scrollTo(ProductBarcodeSection.topID, anchor: .top) } }
+                },
+                proposal: proposal,
+                suggestionArrived: {
+                    // The suggestion stands below the fold, with its button: bring it into view once the catalog sheet
+                    // has left and the new rows are there.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(400))
+                        withAnimation(reduceMotion ? nil : .default) {
+                            proxy.scrollTo(ProductBarcodeSection.suggestionEndID, anchor: .bottom)
+                        }
+                    }
                 })
             FoilSection("Produkt") {
                 LabeledTextField("Name", prompt: "Pflicht", text: $name, missing: name.isEmpty)
