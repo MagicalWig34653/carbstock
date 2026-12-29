@@ -321,7 +321,7 @@ Jede Stufe ist für sich prüfbar. Stufe 0 bis 5 zusammen ergeben die **erste Ve
 
 | Stufe | Inhalt | Fertig, wenn |
 |---|---|---|
-| **0 Proben am Karoo** | Repo `carbstock-karoo` anlegen, Test-App für die Punkte aus Abschnitt 11, Release mit APK, Update-Suche | Ein zweites Release kommt als Update auf dem Karoo an. Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version. Die Fragen aus 7.1 sind beantwortet, die Strom-Zähler halten ihre Obergrenzen. |
+| **0 Proben am Karoo** | Repo `carbstock-karoo` anlegen, Test-App für die Punkte aus Abschnitt 11, Release mit APK, Update-Suche | Ein zweites Release kommt als Update auf dem Karoo an. Jeder Punkt hat „geht“ oder „geht nicht“ mit Karoo-Version. Die Fragen aus 7.1 sind beantwortet, die Strom-Zähler halten ihre Obergrenzen. Stand 28.12.2026: teilweise belegt, siehe Abschnitt 11; Stufe 4 beginnt trotzdem. |
 | **1 Produkte** | Natrium, Bicarb, 0 g Carbs, Nahrungsergänzung, Zeichen, Katalog, Sicherung | Kapsel und elektrolytfreies Gel lassen sich anlegen, Schema steht in Development |
 | **2 Rechenkern** | Plan, Flaschen, Vorschlag, Soll und Ist, Verspätung, Planformat | K-1 bis K-12 und K-14 bis K-16 grün in `CarbStockCore` |
 | **3 Planen am iPhone** | Einrichtung, Routen-Import, Planen ohne Route, Flaschen-Rechner, Reserve, Packliste, Hitzestufe von Hand | je eine Beispielfahrt mit und ohne Route planen und packen, UI-Tests hell und dunkel |
@@ -358,7 +358,24 @@ Pläne über iCloud abgleichen, Strava-Beschreibung über einen eigenen Zugang (
 ## 11. Belegt und ungeprüft
 
 Belegt heißt: im Quelltext oder in den Issues von [karoo-ext](https://github.com/hammerheadnav/karoo-ext) 1.1.10 (Vorabversion
-vom 30.11.2026) gelesen. **Am Gerät geprüft ist noch nichts.** Die Proben laufen mit der Test-App aus Stufe 0.
+vom 30.11.2026) gelesen. Am Gerät ist bisher nur belegt,
+was in der folgenden Liste steht. Die Proben laufen mit der Test-App aus Stufe 0.
+
+**Am Karoo belegt** (Testfahrt von gut 3 Minuten am 28.12.2026):
+
+- Die Frage ging in der Fahrt zweimal von selbst auf (mit der Erlaubnis „Über anderen Apps“) und einmal per Tippen aufs Feld.
+  Dabei gab es nie eine Pause oder Runde; per Tippen geantwortet, die Antwort per Taste ist offen.
+- Der Hinweis nach 20 Sekunden kam pünktlich.
+- Der Text lag in der Zwischenablage, auch beim Zustand „beendet“; das Einfügen selbst ist offen.
+- Datenfelder melden sich im Lauf der Fahrt ab und wieder an; was das beim einzelnen Seitenwechsel auslöst, ist nicht erfasst.
+- In 197 Sekunden kamen 187 Meldungen Fahrzeit, 136 Tempo und 134 Steigung, also bis zu etwa eine je Sekunde.
+
+**Folgen für den Bau:** Die Erlaubnis ist ein fester Schritt der Einrichtung, mit einem Satz wofür; ohne sie Hinweis und Tippen
+aufs Feld. Nur nötige Datenströme abonnieren und nur bei geändertem Wert (minutengenau) neu zeichnen, nicht je Meldung.
+
+**Offen:** Antwort per Taste während der Fahrt, Hinweis nach 2 Minuten bei dunklem Bildschirm (Zeitgeber dafür erst danach
+festlegen), Fahrzeit in einer Pause von mindestens 10 Sekunden, Entfernen der Kartenpunkte, Kalorien, Leistung und Route,
+Hotspot des iPhones, Updates, Version der Karoo-Software.
 
 | Thema | Belegt | In Stufe 0 klären |
 |---|---|---|
