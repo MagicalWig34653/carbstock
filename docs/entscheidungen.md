@@ -159,3 +159,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Bicarb bleibt im Katalog ein „ja/nein“; sagt ein Beitrag „ja“ und die Mehrheit nicht, gilt der Eintrag als umstritten. Grund: Ein „nein“ lässt sich von einem alten Beitrag ohne Feld nicht unterscheiden, und ein neues Feld braucht es so nicht.
 - Unbekanntes Natrium wird als „unbekannt“ gezeigt, nie als 0 mg.
 - Eine Kategorie, die diese App-Version nicht kennt, bleibt beim Speichern erhalten (vorher wurde daraus „Gel“). Bereits ausgelieferte Builds kann das nicht ändern.
+
+## 2026-12-29: Läufe bei GitHub beginnen mit einem Simulator, der schon einmal gestartet ist
+- Entscheidung: Ein voller Lauf packt den Datenordner eines einmal gestarteten Simulators ein (rund 100 bis 180 MB) und legt ihn im GitHub-Cache ab, Schlüssel ist die Fassung der installierten Simulatoren. `scripts/app-tests.sh` packt ihn in den neu angelegten Simulator aus. Kleine Läufe bekommen je Mac höchstens 2 statt 2,5 Minuten Tests.
+- Grund: Der erste kleine Lauf bei GitHub (52572397275) brauchte 6,0 bis 13,4 Minuten statt höchstens 10. Davon war der erste Start des Simulators 98 bis 297 s. Mit dem eingepackten Simulator: 80 statt 140 s auf demselben GitHub-Mac, lokal 3 statt 24 s.
+- Verworfen: Dienste schon vor dem Start abschalten (`disabled.plist` des Simulators). `simctl` löscht die Datei beim Start eines neuen Simulators.

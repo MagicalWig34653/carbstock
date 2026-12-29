@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SECONDS = ROOT / "scripts/test_seconds.json"     # per UI test on a GitHub Mac; "core" and "unit" for the other two
 MACS = 5                                         # GitHub gives the account five Macs for all repositories
-SMALL_PART = 150                                 # seconds of tests on one Mac of a small run
+SMALL_PART = 120                                 # seconds of tests on one Mac of a small run
 MAY_SKIP = {"CloudKitSchemaRunUITests/testCreatesTheDevelopmentSchema"}    # a tool for the maintainer, runs only on demand
 UNIT = "CarbStockTests"
 UI = "CarbStockUITests"
