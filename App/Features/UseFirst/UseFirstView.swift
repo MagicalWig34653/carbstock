@@ -84,6 +84,11 @@ struct UseFirstView: View {
         }
     }
 
+    /// Quantity and content of a batch row.
+    static func rowText(product: ProductInfo, quantity: Int, carbsG: Double) -> String {
+        "\(Fmt.quantity(quantity, unit: product.baseUnit)) · \(Fmt.content(carbsG: carbsG, sodiumMg: Double(quantity) * (product.sodiumPerPortionMg ?? 0) / product.portionAmount, carbFree: product.carbsPerPortionG == 0))"
+    }
+
     private func row(_ e: UseFirstEntry) -> some View {
         let badge = ExpiryBadge(status: e.status, days: e.remainingDays)
         let batch = products.lazy.flatMap { $0.batches ?? [] }.first { $0.id == e.batch.id }
@@ -92,7 +97,7 @@ struct UseFirstView: View {
                 FoilMark(look: shelf.look(e.product.id), fade: badge.fade)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(e.product.displayName).font(.foil(.headline))
-                    Text("\(Fmt.quantity(e.remainingQuantity, unit: e.product.baseUnit)) · \(Fmt.content(carbsG: e.carbsG, sodiumMg: Double(e.remainingQuantity) * (e.product.sodiumPerPortionMg ?? 0) / e.product.portionAmount, carbFree: e.product.carbsPerPortionG == 0))")
+                    Text(Self.rowText(product: e.product, quantity: e.remainingQuantity, carbsG: e.carbsG))
                         .font(.foil(.subheadline))
                     StatusLabel(status: badge)
                     if let d = e.batch.expiryDate { Text("MHD \(Fmt.date(d))").font(.foil(.footnote)).foregroundStyle(Color.muted) }

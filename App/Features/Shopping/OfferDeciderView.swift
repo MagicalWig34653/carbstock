@@ -77,6 +77,13 @@ struct OfferDeciderView: View {
         init(_ draft: BoughtDraft) { self.draft = draft }
     }
 
+    /// What is shown about a product already in stock.
+    static func facts(of product: ProductInfo) -> [(label: String, value: String)] {
+        var facts = [(label: "Carbs", value: "\(product.carbsPerPortionG.formatted()) g je \(product.baseUnit == .gram ? "Portion" : "Stück")")]
+        if let sodium = product.sodiumPerPortionMg { facts.append((label: "Natrium", value: Fmt.milligrams(sodium))) }
+        return facts
+    }
+
     // MARK: Eingabe
 
     private var productSection: some View {
@@ -86,8 +93,7 @@ struct OfferDeciderView: View {
                 ForEach(selectable) { Text($0.displayName).tag(UUID?.some($0.id)) }
             }
             if let selected {
-                LabeledContent("Carbs", value: "\(selected.carbsPerPortionG.formatted()) g je \(selected.baseUnit == .gram ? "Portion" : "Stück")")
-                if let sodium = selected.sodiumPerPortionMg { LabeledContent("Natrium", value: Fmt.milligrams(sodium)) }
+                ForEach(Self.facts(of: selected.info), id: \.label) { LabeledContent($0.label, value: $0.value) }
             } else {
                 NewProductFields(draft: $input.draft.newProduct)
             }

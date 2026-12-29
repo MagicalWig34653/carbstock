@@ -64,6 +64,11 @@ struct PackColorSection: View {
         }
     }
 
+    /// What VoiceOver adds to "Automatisch": the colour it stands for.
+    static func automaticValue(isAutomatic: Bool, shownHex: UInt32) -> String {
+        ""
+    }
+
     static func name(of choice: PackColorChoice, flavor: String?) -> String {
         switch choice {
         case .suggested: PackHue.suggested(forFlavor: flavor).map { "\($0.title), passend zum Geschmack" } ?? "Automatisch"

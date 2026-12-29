@@ -20,6 +20,11 @@ struct InventoryListView: View {
     @Namespace private var chipSpace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The line above the list: how much is in the products shown.
+    static func headline(for rows: [ProductSummary]) -> String {
+        "\(CountText.products(rows.count)) mit \(Fmt.grams(rows.reduce(0) { $0 + $1.carbsTotalG }).replacingOccurrences(of: " ", with: "\u{00a0}")) Carbs"
+    }
+
     var body: some View {
         let service = InventoryService(context: context)
         let ledger = service.ledger()
@@ -71,7 +76,7 @@ struct InventoryListView: View {
                     List {
                         VStack(alignment: .leading) {
                             // Non-breaking space: number and unit stay together at large text sizes.
-                            Text("\(CountText.products(visible.count)) mit \(Fmt.grams(visible.reduce(0) { $0 + $1.carbsTotalG }).replacingOccurrences(of: " ", with: "\u{00a0}")) Carbs")
+                            Text(Self.headline(for: visible))
                                 .foregroundStyle(Color.muted)
                         }
                         .listRowSeparator(.hidden)
