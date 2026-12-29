@@ -8,28 +8,37 @@ DERIVED="${CARBSTOCK_DERIVED:-build/DerivedData}"
 LOOK="${CARBSTOCK_LOOK:-light}"
 SHOTS="${CARBSTOCK_SHOTS:-$PWD/build/shots}"
 LOG="$DERIVED/app-tests.log"
+BUILD_LOG="$DERIVED/build.log"
 mkdir -p "$SHOTS" "$DERIVED"
 since() { echo "== $1: $((SECONDS - ${2:-0})) s"; }
 
 xcodegen generate --quiet
 runtime="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
 device="$(xcrun simctl create "CarbStock tests $$" 'iPhone 18 Pro' "$runtime")"
-trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true' EXIT
+trap 'kill "${build:-}" 2>/dev/null || true; xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true' EXIT
 
-# The first boot takes minutes on a CI Mac, so it runs beside the build. The tests wait for it: the test runner stalls
-# and crashes on a simulator that is still booting.
+settings=(-project CarbStock.xcodeproj -scheme CarbStock -derivedDataPath "$DERIVED"
+  CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO COMPILATION_CACHE_ENABLE_CACHING=YES COMPILER_INDEX_STORE_ENABLE=NO)
+xcodebuild build-for-testing "${settings[@]}" -destination 'generic/platform=iOS Simulator' "ARCHS=$(uname -m)" \
+  -showBuildTimingSummary >"$BUILD_LOG" 2>&1 &
+build=$!
+# The simulator boots beside the build, but only once the build is at work: xcodebuild asks CoreSimulator before it starts,
+# and on a CI Mac it got no answer for three to six minutes while a new simulator was booting.
+for _ in $(seq 120); do
+  if grep -q "Building targets" "$BUILD_LOG" || ! kill -0 "$build" 2>/dev/null; then break; fi
+  sleep 1
+done
+since "build started"
 {
   xcrun simctl bootstatus "$device" -b >/dev/null
   since boot
-  # The first app on a new simulator takes minutes on a CI Mac: get that over with while the build still runs.
+  # The first app on a new simulator takes long as well.
   xcrun simctl launch "$device" com.apple.Preferences >/dev/null 2>&1 || true
   xcrun simctl terminate "$device" com.apple.Preferences >/dev/null 2>&1 || true
   since "first app"
 } &
 boot=$!
-settings=(-project CarbStock.xcodeproj -scheme CarbStock -derivedDataPath "$DERIVED"
-  CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO COMPILATION_CACHE_ENABLE_CACHING=YES COMPILER_INDEX_STORE_ENABLE=NO)
-xcodebuild build-for-testing "${settings[@]}" -destination 'generic/platform=iOS Simulator' "ARCHS=$(uname -m)" -quiet
+wait "$build" || { grep -E "error:|\*\* " "$BUILD_LOG" | sort -u; exit 1; }
 since build
 wait "$boot"
 since "build and boot"

@@ -64,10 +64,15 @@ enum Pictures {
 
     /// Changes the look of the running app and returns the settled picture; fails when the screen stays as it was.
     static func change(_ app: XCUIApplication, to look: String, from before: XCUIScreenshot) -> XCUIScreenshot {
-        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
-                                             .init("de.linolaske.carbstock.look.\(look)" as CFString), nil, nil, true)
         let old = before.pngRepresentation
-        XCTAssertTrue(poll(5) { XCUIScreen.main.screenshot().pngRepresentation != old }, "The app does not change to \(look)")
+        var changed = false
+        // On a busy Mac the app can take long to hear the message, or miss it while it starts: say it again.
+        for _ in 0..<4 where !changed {
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                                 .init("de.linolaske.carbstock.look.\(look)" as CFString), nil, nil, true)
+            changed = poll(8) { XCUIScreen.main.screenshot().pngRepresentation != old }
+        }
+        XCTAssertTrue(changed, "The app does not change to \(look)")
         return app.settled()
     }
 

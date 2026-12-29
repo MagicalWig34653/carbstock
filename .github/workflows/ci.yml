@@ -93,7 +93,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: test-log-${{ strategy.job-index }}
-          path: ${{ runner.temp }}/dd/app-tests.log
+          path: ${{ runner.temp }}/dd/*.log
           if-no-files-found: ignore
 
   linux:
