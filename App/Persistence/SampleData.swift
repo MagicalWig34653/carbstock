@@ -37,10 +37,7 @@ enum SampleData {
             mix.name = "Eigene Mischung"; mix.category = .homemade; mix.carbsPerPortionG = 60; mix.quantity = 3
             mix.packColor = .picked(.hue(.lime))
             _ = try? service.createProduct(mix)
-            var capsule = ProductDraft()
-            capsule.name = "Salzkapsel"; capsule.category = .supplement; capsule.carbsPerPortionG = 0
-            capsule.sodiumPerPortionMg = 215; capsule.quantity = 30
-            _ = try? service.createProduct(capsule)
+            insertCapsule(into: context)
             for product in (try? context.fetch(FetchDescriptor<Product>())) ?? [] {
                 switch product.name {
                 case "Kurbel Gel 25": (product.packColor, product.flavorColor) = ("black", "orange")
@@ -68,6 +65,39 @@ enum SampleData {
                 ExternalActivity(source: .health, externalID: "sample-ride", start: Date.now.addingTimeInterval(-86_400),
                                  movingSeconds: 5400, elapsedSeconds: 5400, sport: .cycling, title: "Feierabendrunde")
             ])
+        }
+        insertShopping(into: context, environment: ProcessInfo.processInfo.environment)
+    }
+
+    /// The salt capsule, also alone in an otherwise empty inventory (`-CarbStockSampleCapsule`, UI tests).
+    static func insertCapsule(into context: ModelContext) {
+        var capsule = ProductDraft()
+        capsule.name = "Salzkapsel"; capsule.category = .supplement; capsule.carbsPerPortionG = 0
+        capsule.sodiumPerPortionMg = 215; capsule.quantity = 30
+        _ = try? InventoryService(context: context).createProduct(capsule)
+    }
+
+    /// Starting points for UI tests, so they do not type their data first. Names are separated by ";".
+    /// `CarbStockSampleEntries`: shopping list, 3 pieces each. `CarbStockSampleOffers`: offers saved in the history, of the
+    /// product with that name or of a new one. `CarbStockSamplePackList`: title of a packing list with the first item ticked.
+    private static func insertShopping(into context: ModelContext, environment: [String: String]) {
+        func names(_ key: String) -> [String] { (environment[key] ?? "").split(separator: ";").map(String.init) }
+        let purchases = PurchaseService(context: context)
+        for name in names("CarbStockSampleEntries") {
+            _ = try? purchases.addManually(ShoppingEntryDraft(freeText: name, quantity: 3))
+        }
+        for name in names("CarbStockSampleOffers") {
+            var offer = OfferDraft()
+            offer.existingProductID = purchases.products().first { $0.name == name }?.id
+            offer.newProduct.name = name; offer.newProduct.carbsPerPortionG = 25
+            offer.quantity = 20; offer.priceEuro = 30
+            _ = try? purchases.saveEvaluation(purchases.assess(offer))
+        }
+        if let title = environment["CarbStockSamplePackList"] {
+            let packing = PackService(context: context)
+            if let list = try? packing.create(PackListDraft(title: title, demandG: 90)), let item = packing.items(of: list).first {
+                _ = try? packing.setPacked(true, item: item)
+            }
         }
     }
 }

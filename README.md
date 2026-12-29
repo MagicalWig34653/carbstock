@@ -23,7 +23,8 @@ Voraussetzungen: Xcode mit Swift 6, [XcodeGen](https://github.com/yonaskolb/Xcod
 
 ```sh
 scripts/test.sh core    # Rechenkern, läuft auf dem Mac
-scripts/test.sh app     # App-Tests im Simulator „CarbStock iPhone“ (oder CARBSTOCK_DEST setzen)
+scripts/test.sh app     # alle App- und Oberflächentests, eigener Simulator (wird danach gelöscht)
+scripts/test.sh changed # nur die Tests zu dem, was sich gegenüber origin/main geändert hat
 ```
 
 Unsignierte Builds laufen ohne iCloud (`CARBSTOCK_CLOUDKIT=NO`). Für eine eigene signierte Version musst du Bundle-ID, Team und iCloud-Container in `project.yml` und `App/CarbStock.entitlements` durch eigene ersetzen.

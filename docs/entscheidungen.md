@@ -114,6 +114,35 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-28: Nach „Vorschlag übernehmen“ rollt das Formular zur Rückmeldung
 - Das Produktformular rollt nach dem Übernehmen an den Barcode-Abschnitt. Grund: Mit der Geschmackszeile stand die Rückmeldung außerhalb des Bildschirms (`CatalogUITests.testCatalogHit*`, Lauf 52280944810 dunkel).
 
+## 2026-12-28: Testlauf in Stufen, auf fünf Macs verteilt
+- Entscheidung: `scripts/test_level.py` wählt aus den geänderten Dateien Doku, klein oder voll. Klein prüft nur den Bereich in einem Aussehen; voll prüft alles, verteilt auf fünf Macs, mit Bildern in Hell und Dunkel in **einem** Durchgang. Was nicht ausdrücklich als klein eingetragen ist, läuft voll. Im Dunkeln werden im vollen Lauf die Bilder aufgenommen und alle `…Dark`-Tests ausgeführt; die Schritte der Bildertests laufen einmal, im Hellen.
+- Grund: Der volle Lauf dauerte 125 Minuten für jede noch so kleine Änderung (Lino: „Das ist zu lang“). Die Bildertests liefen doppelt, einmal je Aussehen.
+- Verworfen: Tests streichen oder nur nachts laufen lassen. `test_level.py ran` macht den Lauf rot, wenn ein ausgewählter Test nicht gelaufen ist.
+
+## 2026-12-28: UI-Tests warten auf Elemente und halten Antworten an
+- Entscheidung: Die Tests nutzen ein eigenes `waitForExistence`, das sofort nachsieht (Apples Fassung wartet erst eine Sekunde). Antworten der Nachschlage-Dienste werden im Test angehalten und ausdrücklich freigegeben (`TestHold`) statt mit fester Verzögerung. Daten, um die es im Test nicht geht, stehen beim Start schon da.
+- Grund: Zeitabhängige Tests waren langsam und fielen auf langsamen Macs um (Nachschlagen abbrechen, Barcode, Sicherung).
+- Übergänge laufen im Test fünfmal so schnell, sie sind nicht abgeschaltet: Die Tests prüfen weiter den echten Weg.
+- Der Code dafür (`App/Persistence/TestSupport.swift`) ist nur in Debug-Builds enthalten.
+
+## 2026-12-29: Hell und Dunkel schaltet die App im Test selbst um
+- Entscheidung: `-CarbStockLook light|dark` beim Start und eine Darwin-Mitteilung im laufenden Test setzen das Aussehen des Fensters. `LookUITests` misst die Helligkeit des Bildschirms.
+- Grund: `XCUIDevice.shared.appearance` hat mit Xcode 27.3 keine Wirkung. Die Dunkel-Tests im Hauptlauf prüften deshalb in Wahrheit Hell, auch bei GitHub, und ihre „dunklen“ Bilder waren hell. Wirklich dunkel war nur der zweite Lauf, der den ganzen Simulator umstellte. Niemand hatte es gemerkt, weil nichts danach sah.
+
+## 2026-12-29: Endlose Bewegung steht im Test still, die Sicherung meldet sich
+- Entscheidung: Die laufende Lade-Naht (`SeamProgress`) steht im Testlauf still wie bei „Bewegung reduzieren“. Nach dem Exportieren schickt die App im Debug-Build eine Mitteilung, auf die der Sicherungstest wartet.
+- Grund: Eine Naht, die nie steht, gibt XCTest keinen Ruhepunkt. Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
+
+## 2026-12-29: Verlorene Animationsenden zählt die App im Test nach
+- Entscheidung: `AnimationCount` in `App/Persistence/TestSupport.swift` (nur Debug) stellt den Animationszähler von XCTest richtig, wenn er drei Sekunden über null steht, obwohl sich keine Ebene mehr bewegt. `LostAnimationUITests` löst den Fehler künstlich aus.
+- Grund: XCTest zählt in der App Beginn und Ende jeder UIView-Animation. Mit Xcode 27.3 ging manchmal ein Ende verloren, wenn der Test kurz nach einem Zeilenwechsel in ein gefülltes Feld tippte (`testLookupNotFound…`, `testLookupCancelled…`, bis zu jeder vierte Lauf). Ab dann wartete XCTest vor jedem Schritt 60 Sekunden, einmal 17 Minuten in einem Test. Im Debugger stand der Zähler auf 1, ohne dass eine Animation lief.
+- Warum das Ende verloren geht, ist offen; es liegt in UIKit oder XCTest, nicht in der App. Verworfen: Symbolwechsel ohne Bewegung (half nicht).
+
+## 2026-12-29: Erst bauen, dann ein schlanker Simulator
+- Entscheidung: `scripts/app-tests.sh` startet den Simulator nach dem Bauen und nimmt beim Start 110 Dienste heraus, die weder App noch Tests brauchen (Siri, Widgets, Push, News, Home, Musik …). XCTest nimmt keine Bildschirmvideos mehr auf.
+- Grund: Ein GitHub-Mac hat 7 GB Speicher und drei Kerne. Bauen und Simulator nebeneinander dauerten dort bis zu 10 Minuten, nacheinander unter 6. Mit allen Diensten war im Test kein Speicher frei, und `apsd` belegte mit seinem Protokoll zwei der drei Kerne; dieselben vier Tests brauchten 506 statt 292 Sekunden und fielen sporadisch um („Timed out while evaluating UI query“).
+- Nicht herausnehmen: `sleepd` (der Weckerdienst fragt sonst endlos), `gamed` und `gamesaved` (jede App braucht sonst 10 Sekunden länger zum Beenden), `nano…` (der Start endet sonst nie).
+
 ## 2026-12-29: Sortiment im gemeinsamen Katalog
 - Stöbern lädt alle Einträge und sucht auf dem Gerät. Grund: Auftrag (kein neues Schema-Feld, kein neuer Index).
 - Barcodes von Verkaufspackungen werden nicht veröffentlicht. Grund: Es gibt kein Feld für die Stückzahl, ein Karton-Scan sähe wie ein Gel aus.

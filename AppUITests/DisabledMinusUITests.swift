@@ -4,19 +4,17 @@ import XCTest
 /// Checked on the real pixels of both keys. Screenshots at 1 and 2 are the upload evidence.
 final class DisabledMinusUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func attach(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
     }
 
     private func launch(dark: Bool, arguments: [String] = []) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData"] + arguments
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + ["-CarbStockSampleData"] + arguments
         app.launch()
         return app
     }
@@ -24,7 +22,10 @@ final class DisabledMinusUITests: XCTestCase {
     private func openBooking(_ app: XCUIApplication) {
         app.staticTexts["Kurbel Gel 25"].firstMatch.tap()
         let batch = app.buttons.matching(NSPredicate(format: "label CONTAINS 'von '")).firstMatch
-        for _ in 0..<4 where !batch.isHittable { app.swipeUp() }
+        for _ in 0..<4 {
+            if batch.isHittable { break }
+            app.swipeUp()
+        }
         batch.tap()
         XCTAssertTrue(app.navigationBars["Buchen"].waitForExistence(timeout: 5))
     }

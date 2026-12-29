@@ -4,10 +4,9 @@ import XCTest
 /// der Bestand wird im Tab „Bestand“ gegengelesen. Bilder hell und dunkel als Belege.
 final class PackListUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
@@ -21,9 +20,8 @@ final class PackListUITests: XCTestCase {
     }
 
     private func check(dark: Bool) {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark) + ["-CarbStockSampleData"]
         app.launch()
 
         let before = stock(app)

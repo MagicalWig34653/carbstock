@@ -91,6 +91,10 @@ schemes:
       targets:
         - CarbStockTests
         - CarbStockUITests
+      # No screen recording of every UI test: nobody keeps the videos, and encoding them costs a CI Mac a lot of its time.
+      # The review pictures are taken by the tests themselves and stay.
+      captureScreenshotsAutomatically: false
+      preferredScreenCaptureFormat: screenshots
       commandLineArguments:
         "-CarbStockInMemory": true
   # DEBUG-Werkzeug (Gate G1): Development-Schema in CloudKit anlegen, siehe docs/G1-SCHEMA-REVIEW.md.

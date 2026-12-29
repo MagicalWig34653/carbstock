@@ -24,7 +24,7 @@ final class CloudKitSchemaRunUITests: XCTestCase {
         while !done.exists && !refused.exists && !failed.exists && Date.now < deadline {
             _ = done.waitForExistence(timeout: 2)
         }
-        let shot = XCTAttachment(screenshot: app.screenshot())
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "schema-lauf"
         shot.lifetime = .keepAlways
         add(shot)

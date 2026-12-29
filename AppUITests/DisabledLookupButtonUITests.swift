@@ -5,27 +5,27 @@ import XCTest
 /// Checked on the real pixels of the button, not only on `isEnabled`.
 final class DisabledLookupButtonUITests: XCTestCase {
     private let code = "3830081921591"
+    /// Never released: the loading state stays for as long as the pixels are measured.
+    private let hold = Hold()
     private let title = "Im Katalog und bei Open Food Facts nachschlagen"
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
-    private func openForm(dark: Bool, delayMs: Int = 0) throws -> (XCUIApplication, XCUIElement) {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
+    private func openForm(dark: Bool) throws -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "200"
         app.launchEnvironment["CarbStockLookupBody"] = try String(contentsOf: fixture, encoding: .utf8)
-        app.launchEnvironment["CarbStockLookupDelayMs"] = "\(delayMs)"
+        app.launchEnvironment["CarbStockLookupHeld"] = "1"
+        app.launchEnvironment["CarbStockHold"] = hold.path
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 25))
         app.buttons["Produkt anlegen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5))
         let lookup = app.buttons[title]
-        var swipes = 0
-        while !(lookup.exists && lookup.isHittable) && swipes < 8 { app.swipeUp(); swipes += 1 }
+        app.scroll(to: lookup)
         return (app, lookup)
     }
 
@@ -46,14 +46,14 @@ final class DisabledLookupButtonUITests: XCTestCase {
     }
 
     private func attachScreen(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
     }
 
     private func check(dark: Bool) throws {
-        let (app, lookup) = try openForm(dark: dark, delayMs: 20000)
+        let (app, lookup) = try openForm(dark: dark)
 
         // 1. No valid barcode: disabled and greyed out.
         XCTAssertFalse(lookup.isEnabled)
