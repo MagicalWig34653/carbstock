@@ -111,12 +111,16 @@ final class HigFixesUITests: XCTestCase {
         openGel()
         tap(app.buttons["Bearbeiten"])
         appears(app.navigationBars["Produkt bearbeiten"])
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Basiseinheit'")).firstMatch.isEnabled,
-                       "The unit of a booked product can be changed")
         shot("b1-edit-product")
         type("Kurbel Gel 40", into: app.textFields["Name"], replacing: true)
         type("Zitrone", into: app.textFields["Geschmack"])
         closeKeyboard()
+        // The unit picker can sit below the first screen, and a form only builds the rows it shows.
+        // Scrolled to here and not before, because `reveal` for the name field only scrolls further down.
+        let unit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Basiseinheit'")).firstMatch
+        for _ in 0..<3 where !unit.exists { app.swipeUp(velocity: .slow) }
+        appears(unit)
+        XCTAssertFalse(unit.isEnabled, "The unit of a booked product can be changed")
         type("40", into: app.textFields["Carbs je Stück (g)"], replacing: true)
         closeKeyboard()
         app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()
