@@ -48,7 +48,7 @@ final class CatalogBrowseUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, _ app: XCUIApplication, swipes: Int) {
         for _ in 0..<swipes {
-            if element.exists && element.isHittable { return }
+            if element.isInReach { return }
             app.swipeUp()
         }
     }

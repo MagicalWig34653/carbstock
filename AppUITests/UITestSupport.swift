@@ -10,6 +10,10 @@ extension XCUIElement {
 
     /// Shadows XCTest's method of the same name, see `waitForExistence`.
     func waitForNonExistence(timeout: TimeInterval) -> Bool { poll(timeout) { !exists } }
+
+    /// Can be tapped in its middle. `isHittable` alone also says yes to a row of which only the upper edge is on the screen,
+    /// and the tap then goes past the lower end.
+    var isInReach: Bool { exists && isHittable && frame.maxY < XCUIApplication().frame.maxY - 40 }
 }
 
 /// Asks at once and then every tenth of a second until `condition` holds; false after `timeout`.

@@ -73,7 +73,7 @@ final class ReviewPicturesUITests: XCTestCase {
 
     private func reach(_ element: XCUIElement, _ app: XCUIApplication) {
         for _ in 0..<8 {
-            if element.exists && element.isHittable { break }
+            if element.isInReach { break }
             app.swipeUp()
         }
         appears(element)

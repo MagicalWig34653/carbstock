@@ -49,7 +49,7 @@ final class CatalogUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
         var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 8 { app.swipeUp(); swipes += 1 }
+        while !element.isInReach && swipes < 8 { app.swipeUp(); swipes += 1 }
     }
 
     /// Im Produktdetail liegt die Tab-Leiste über dem Listenende: einmal weiter schieben, damit der Abschnitt frei steht.

@@ -34,7 +34,7 @@ final class SodiumUITests: XCTestCase {
         }
         func reach(_ element: XCUIElement) {
             for _ in 0..<8 {
-                if element.exists && element.isHittable { break }
+                if element.isInReach { break }
                 app.swipeUp()
             }
             XCTAssertTrue(element.waitForExistence(timeout: 10), "Missing: \(element)")
