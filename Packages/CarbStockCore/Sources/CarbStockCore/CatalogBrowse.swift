@@ -16,6 +16,8 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
     public var sodiumPerPortionMg: Double?
     public var hasBicarbonate: Bool
     public var barcode: String?
+    public var packColor: PackColor?
+    public var flavorColor: PackColor?
 
     public init(id: String, brand: String, name: String, flavor: String? = nil, category: ProductCategory = .gel,
                 baseUnit: BaseUnit = .piece, portionAmount: Double? = nil, carbsPerPortionG: Double? = nil,
@@ -51,6 +53,8 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
                   proteinPerPortionG: number("proteinPerPortionG"), caffeinePerPortionMg: number("caffeinePerPortionMg"),
                   sodiumPerPortionMg: number("sodiumPerPortionMg"), hasBicarbonate: fields["hasBicarbonate"] as? Int == 1,
                   barcode: text("barcode").flatMap { try? Barcode($0).digits })
+        packColor = PackColor(storage: text("packColor"))
+        flavorColor = PackColor(storage: text("flavorColor"))
     }
 
     /// The suggestion the form shows for confirmation, the same as after a barcode lookup.
@@ -62,6 +66,7 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
         s.proteinPerPortionG = proteinPerPortionG
         s.caffeinePerPortionMg = caffeinePerPortionMg
         s.barcode = barcode
+        (s.packColor, s.flavorColor) = (packColor, flavorColor)
         return s
     }
 }

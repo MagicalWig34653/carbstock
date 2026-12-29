@@ -14,6 +14,8 @@ struct ProductFormView: View {
     @State private var flavor = ""
     @State private var packColor: PackColorChoice = .suggested
     @State private var flavorColor: PackColorChoice = .suggested
+    /// Colours the last suggestion put in, so that the next one may replace them.
+    @State private var suggestedColors: (pack: PackColor?, flavor: PackColor?)
     @Query(sort: [SortDescriptor(\Product.createdAt), SortDescriptor(\Product.name)]) private var products: [Product]
     @State private var hasCaffeine = false
     @State private var hasLactate = false
@@ -222,6 +224,11 @@ struct ProductFormView: View {
         if let value = fill.baseUnit { baseUnit = value }
         if let value = fill.hasCaffeine, category == .gel { hasCaffeine = value }
         if let value = fill.barcode, barcode.isEmpty { barcode = value }
+        packColor = packColor.takingOver(fill.packColor, previous: suggestedColors.pack,
+                                         unset: initial?.packColor ?? .suggested)
+        flavorColor = flavorColor.takingOver(fill.flavorColor, previous: suggestedColors.flavor,
+                                             unset: initial?.flavorColor ?? .suggested)
+        suggestedColors = (fill.packColor, fill.flavorColor)
     }
 
     private func save() {

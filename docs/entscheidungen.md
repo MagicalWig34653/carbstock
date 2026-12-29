@@ -163,3 +163,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-29: Zugang zum Katalog auf der Bestand-Seite (Abnahme f-6fec08ca)
 - „Im Katalog stöbern“ steht zusätzlich auf der Bestand-Seite (Leerzustand und über der Liste) und öffnet nach der Auswahl „Produkt anlegen“ mit dem Vorschlag. Grund: Der Maintainer hat den Katalog mit Build 12 nicht gefunden.
 - Der Knopf im Formular bleibt. Grund: Nach einem Scan mit unbekanntem Code und aus der Inventur heraus ist die Bestand-Seite nicht erreichbar, und Einträge ohne Barcode findet nur das Stöbern.
+
+## 2026-12-29: Farben aus dem Katalog
+- Der Import verlangt eine Farbliste (`--colors`), zugeordnet nach Marke, Produkt und Geschmack. Grund: Ein Import ändert Einträge nie, vergessene Farben ließen sich nur noch von Hand nachtragen.
+- „Vorschlag übernehmen“ setzt die Farben des Eintrags ins Formular. Eine selbst gewählte Farbe (und eine aus einer neueren Version) bleibt. Die Farben eines vorher übernommenen Vorschlags werden ersetzt. Grund: Die Wahl des Nutzers geht vor; die Automatik soll nicht vom ersten Treffer hängen bleiben.
+- Gesendet werden Farben weiterhin nie (Beiträge tragen keine).
