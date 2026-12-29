@@ -44,7 +44,7 @@ Alte Zahlen vom 28.12.2026 (Lauf 52348881967), neue lokal vom 29.12.2026 auf dem
 
 | | vorher | nachher |
 |---|---|---|
-| Klein (Produktformular: 8 UI-Tests, 265 App-Tests, frischer Ordner) | gab es nicht, immer 125 min | 4,4 min lokal |
+| Klein, größter Fall (Produktformular: 10 UI-Tests, 265 App-Tests, frischer Ordner) | gab es nicht, immer 125 min | 7,1 min lokal |
 | Voll, je Teil mit Bauen und Simulatorstart | 125 min (hell) und 55 min (dunkel) bei GitHub | 7,2 / 8,5 / 8,7 / 8,3 / 8,1 min lokal |
 | Alle UI-Tests nacheinander | 111 min bei GitHub, nur ein Aussehen | 38,5 min lokal, Bilder in beiden Aussehen |
 | Rechenkern | 1,3 min | 0,3 min lokal |
