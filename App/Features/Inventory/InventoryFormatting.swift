@@ -67,18 +67,6 @@ extension ExpiryBadge {
     }
 }
 
-extension ExpiryBadge {
-    /// The foil loses colour as the date comes closer.
-    var fade: Double {
-        switch status {
-        case .expired: 0.35
-        case .red: 0.55
-        case .yellow: 0.75
-        case .green, .noExpiry: 1
-        }
-    }
-}
-
 struct StatusLabel: View {
     let status: ExpiryBadge
     var body: some View {

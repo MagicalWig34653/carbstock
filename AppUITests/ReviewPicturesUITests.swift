@@ -122,6 +122,25 @@ final class ReviewPicturesUITests: XCTestCase {
             app.navigationBars.buttons.firstMatch.tap()
         }
 
+        // A chosen colour keeps its full strength next to a near best-before date.
+        app.tabBars.buttons["Zuerst"].tap()
+        appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
+        try shot("16-use-first-colours")
+        app.tabBars.buttons["Bestand"].tap()
+
+        // An own colour: the picker marks it, below the last row of the palette.
+        let own = app.staticTexts["Eigene Mischung"].firstMatch
+        reach(own)
+        own.tap()
+        appears(app.buttons["Bearbeiten"])
+        app.buttons["Bearbeiten"].tap()
+        reach(row("Packungsfarbe"))
+        row("Packungsfarbe").tap()
+        appears(app.navigationBars["Packungsfarbe"])
+        reach(app.staticTexts["Eigene Farbe"])
+        app.swipeUp()
+        try shot("17-colour-own")
+
         app.terminate()
         app.launch()
         appears(app.buttons["Produkt anlegen"].firstMatch)
@@ -158,5 +177,36 @@ final class ReviewPicturesUITests: XCTestCase {
         app.buttons["Bearbeiten"].tap()
         says("Packungsfarbe", "Schwarz")
         says("Geschmacksfarbe", "Mango")
+
+        // Without stock a product leaves the empty silhouette.
+        app.terminate()
+        app.launch()
+        appears(app.buttons["Produkt anlegen"].firstMatch)
+        app.buttons["Produkt anlegen"].firstMatch.tap()
+        appears(app.navigationBars["Produkt anlegen"])
+        type(app.textFields["Name"], "Leergel")
+        type(app.textFields["z. B. 25"], "25")
+        app.navigationBars["Produkt anlegen"].buttons["Sichern"].tap()
+        appears(app.staticTexts["Leergel"].firstMatch)
+        try shot("18-sold-out")
+
+        // Large text: shelf, colour rows and palette stay readable.
+        app.terminate()
+        app.launchArguments += ["-CarbStockSampleData", "-CarbStockSamplePacks",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        appears(app.staticTexts["Anstieg Mix"].firstMatch)
+        try shot("19-large-text-inventory")
+        let first = app.staticTexts["Anstieg Mix"].firstMatch
+        reach(first)
+        first.tap()
+        appears(app.buttons["Bearbeiten"])
+        app.buttons["Bearbeiten"].tap()
+        for _ in 0..<12 where !(row("Geschmacksfarbe").exists && row("Geschmacksfarbe").isHittable) { app.swipeUp() }
+        appears(row("Geschmacksfarbe"))
+        try shot("20-large-text-colour-rows")
+        row("Geschmacksfarbe").tap()
+        appears(app.navigationBars["Geschmacksfarbe"])
+        try shot("21-large-text-palette")
     }
 }

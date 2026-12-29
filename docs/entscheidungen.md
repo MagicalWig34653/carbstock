@@ -1,5 +1,9 @@
 # Entscheidungen (kurze ADRs)
 
+## 2026-12-29: Packungen verblassen nicht mehr bei nahem MHD
+- Entscheidung: `FoilMark` zeigt die Farbe immer voll; die Entsättigung (75/55/35 %) aus dem Foliendesign vom 23.12. entfällt. Das MHD zeigen weiter Symbol, Text und Textfarbe.
+- Grund: Mit wählbaren Farben sah Orange bei nahem MHD wie Karamell aus; Karte CE63D0B6 verlangt, dass die gewählte Farbe überall gilt.
+
 ## 2026-12-14: Deaktivierter Nachschlage-Knopf wird ausdrücklich grau
 - Entscheidung: `ProductBarcodeSection` färbt den Knopf „Im Katalog und bei Open Food Facts nachschlagen“ per `foregroundStyle` selbst: aktiv `.tint` (orange), deaktiviert `tertiaryLabel`. Text und Symbol folgen demselben Zustand (`canLookUp`).
 - Grund: Das System ließ den deaktivierten Knopf mit Schriftfarbe und orangenem Symbol stehen, er wirkte antippbar.
