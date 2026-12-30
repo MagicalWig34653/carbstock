@@ -1,5 +1,9 @@
 # Entscheidungen (kurze ADRs)
 
+## 2026-12-30: Die Farbkorrektur kommt mit Build 14
+- Entscheidung: Für PR 25 wird Build 0.1.0 (14) hochgeladen.
+- Grund: 12 und 13 sind vergeben (Katalog) und enthalten die Korrektur nicht.
+
 ## 2026-12-29: Packungen verblassen nicht mehr bei nahem MHD
 - Entscheidung: `FoilMark` zeigt die Farbe immer voll; die Entsättigung (75/55/35 %) aus dem Foliendesign vom 23.12. entfällt. Das MHD zeigen weiter Symbol, Text und Textfarbe.
 - Grund: Mit wählbaren Farben sah Orange bei nahem MHD wie Karamell aus; Karte CE63D0B6 verlangt, dass die gewählte Farbe überall gilt.
