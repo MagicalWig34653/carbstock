@@ -235,7 +235,10 @@ struct InventoryListView: View {
 
     /// The catalog is looked for on this screen, not inside the form.
     private var catalogButton: some View {
-        Button("Im Katalog stöbern", systemImage: "books.vertical") { browsing = true }
+        Button { browsing = true } label: {
+            // At accessibility sizes the list lets the symbol run into the wrapped text, so the words stand alone.
+            if typeSize.isAccessibilitySize { Text("Im Katalog stöbern") } else { Label("Im Katalog stöbern", systemImage: "books.vertical") }
+        }
             .buttonStyle(.foilSecondary)
             .accessibilityIdentifier("browseCatalog")
     }
