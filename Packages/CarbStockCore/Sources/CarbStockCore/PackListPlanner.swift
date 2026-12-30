@@ -70,7 +70,7 @@ public enum PackListPlanner {
         let target = max(0, demandG) * (1 + max(0, reserve))
         guard target > eps else { return PackPlan(items: [], targetCarbsG: 0, totalCarbsG: 0, shortfallG: 0) }
 
-        let lots = input.filter { $0.availableUnits > 0 && $0.product.carbsPerPortionG > 0 }
+        let lots = input.filter { $0.availableUnits > 0 && $0.product.category.countsAsFuel && $0.product.carbsPerPortionG > 0 }
             .sorted { BatchInfo.fefoPrecedes($0.batch, $1.batch) }
         var free = lots.map(\.availableUnits)
         var taken = Array(repeating: 0, count: lots.count)

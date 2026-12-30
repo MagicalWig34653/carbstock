@@ -54,16 +54,16 @@ struct ProductLookup: Sendable {
     }
 
     #if DEBUG
-    /// `CarbStockLookupBody`/`-Status`/`-DelayMs` setzt der UI-Test. Mit `-CarbStockInMemory` ohne Vorgabe: 503.
+    /// `CarbStockLookupBody`/`-Status` setzt der UI-Test, `CarbStockLookupHeld` hält die Antwort zurück (`TestHold`). Mit `-CarbStockInMemory` ohne Vorgabe: 503.
     /// Der Katalog ist dann die nachgestellte Datenbank (`TestCatalog`) oder keiner, nie CloudKit.
     static func testStub(_ process: ProcessInfo) -> ProductLookup? {
         let environment = process.environment
         guard environment["CarbStockLookupStatus"] != nil || process.arguments.contains("-CarbStockInMemory") else { return nil }
         let status = environment["CarbStockLookupStatus"].flatMap(Int.init) ?? 503
         let body = Data((environment["CarbStockLookupBody"] ?? "").utf8)
-        let delay = environment["CarbStockLookupDelayMs"].flatMap(Int.init) ?? 0
+        let hold = environment["CarbStockLookupHeld"] == nil ? nil : TestHold(environment)
         return ProductLookup(catalog: TestCatalog(environment) ?? NoCatalog()) { _ in
-            try await Task.sleep(for: .milliseconds(delay))
+            try await hold?.wait()
             return (body, status)
         }
     }
@@ -84,6 +84,13 @@ final class ProductLookupModel {
     @ObservationIgnored private var generation = 0
 
     init(lookup: ProductLookup = .app) { self.lookup = lookup }
+
+    /// An entry picked while browsing: shown like a lookup hit, taken over only when confirmed.
+    func propose(_ item: CatalogItem) {
+        generation += 1
+        state = .found(item.suggestion)
+        origin = .catalog
+    }
 
     func lookUp(_ code: Barcode) async {
         generation += 1
@@ -121,12 +128,23 @@ struct SuggestionFill: Equatable, Sendable {
     var sodium: Double?
     var bicarbonate: Bool?
     var category: ProductCategory?
+    /// Catalog only, and only if the unit may still change.
+    var baseUnit: BaseUnit?
+    var hasCaffeine: Bool?
+    var barcode: String?
+    var packColor: PackColor?
+    var flavorColor: PackColor?
 }
 
 extension SuggestionFill {
-    init(_ suggestion: ProductSuggestion, baseUnit: BaseUnit) {
+    init(_ suggestion: ProductSuggestion, baseUnit current: BaseUnit, canChangeUnit: Bool = false) {
         self.init(name: suggestion.name, brand: suggestion.brand, flavor: suggestion.flavor)
-        switch baseUnit {
+        let unit = canChangeUnit ? suggestion.portionUnit ?? current : current
+        if unit != current { baseUnit = unit }
+        if (suggestion.caffeinePerPortionMg ?? 0) > 0 { hasCaffeine = true }
+        barcode = suggestion.barcode
+        (packColor, flavorColor) = (suggestion.packColor, suggestion.flavorColor)
+        switch unit {
         case .piece:
             carbs = suggestion.carbsPerPortionG
             sodium = suggestion.sodiumPerPortionMg
@@ -141,8 +159,8 @@ extension SuggestionFill {
             }
         }
         if suggestion.hasBicarbonate == true { bicarbonate = true }
-        // The catalog carries no category yet: nothing but a supplement has no carbohydrates.
-        if carbs == 0 { category = .supplement }
+        // Without a category (Open Food Facts, older entries) nothing but a supplement has no carbohydrates.
+        category = suggestion.category ?? (carbs == 0 ? .supplement : nil)
     }
 }
 

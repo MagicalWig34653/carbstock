@@ -214,6 +214,14 @@ import Testing
         #expect(SuggestionFill(dose, baseUnit: .piece).carbs == nil)
     }
 
+    @Test func catalogColoursGoIntoTheFill() {
+        var s = ProductSuggestion(name: "Gel")
+        s.packColor = .hue(.navy)
+        s.flavorColor = .custom(0x18a999)
+        let fill = SuggestionFill(s, baseUnit: .piece)
+        #expect(fill.packColor == .hue(.navy) && fill.flavorColor == .custom(0x18a999))
+    }
+
     @Test func aHitWithoutCarbsLeavesCarbsToTheUser() {
         let fill = SuggestionFill(ProductSuggestion(name: "Gel", brand: "4Endurance"), baseUnit: .gram)
         #expect(fill == SuggestionFill(name: "Gel", brand: "4Endurance", portion: nil, carbs: nil))
@@ -703,6 +711,24 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(try await TestCatalog(["CarbStockCatalog": ""])!.lookup(code) == nil)
     }
 
+    @Test func browsingListStub() async throws {
+        let stub = TestCatalog(["CarbStockCatalogList": "Acme|Gel|Cola|gel|piece|1|40|30|75|4006381333931|;Acme|Shake||recovery|gram|50|0||||20"])!
+        let items = try await stub.all()
+        #expect(items.map(\.name) == ["Gel", "Shake"])
+        #expect(items[0].caffeinePerPortionMg == 75 && items[0].barcode == "4006381333931" && items[1].category == .recovery)
+        await #expect(throws: CatalogError.self) { try await TestCatalog(["CarbStockCatalogList": "down"])!.all() }
+    }
+
+    /// Categories that count as fuel stay out of the fingerprint, so earlier contributions are not offered again.
+    @Test func fingerprintCarriesOnlyNonFuelCategories() throws {
+        func values(_ category: ProductCategory) throws -> String {
+            let info = ProductInfo(name: "X", category: category, baseUnit: .piece, carbsPerPortionG: 10, barcode: "4006381333931")
+            return try #require(CatalogContribution.values(of: info))
+        }
+        #expect(try values(.gel) == values(.bar))
+        #expect(try values(.recovery).contains("category=recovery"))
+    }
+
     @Test func accountAndSubmitOutcomesFollowTheirSequences() async {
         let stub = TestCatalog(["CarbStockCatalogAccount": "noaccount,available", "CarbStockCatalogSubmit": "fail,ok"])!
         #expect(await stub.account() == .noAccount)
@@ -742,12 +768,24 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(SuggestionFill(gram, baseUnit: .gram) == SuggestionFill(name: "Mix", brand: nil, portion: 60, carbs: 40))
     }
 
+    /// A browsed entry brings unit, category, caffeine and barcode; a product with bookings keeps its unit.
+    @Test func browsedEntryFillsUnitCategoryCaffeineAndBarcode() throws {
+        let item = try #require(CatalogItem(id: "a", fields: ["name": "Powder", "brand": "Acme", "baseUnit": "gram", "category": "recovery",
+                                                             "portionAmount": 50.0, "carbsPerPortionG": 20.0,
+                                                             "caffeinePerPortionMg": 40.0, "barcode": "4006381333931"]))
+        let free = SuggestionFill(item.suggestion, baseUnit: .piece, canChangeUnit: true)
+        #expect(free.baseUnit == .gram && free.portion == 50 && free.carbs == 20 && free.category == .recovery)
+        #expect(free.hasCaffeine == true && free.barcode == "4006381333931")
+        let locked = SuggestionFill(item.suggestion, baseUnit: .piece)
+        #expect(locked.baseUnit == nil && locked.portion == nil)
+    }
+
     @Test func carbsTextNamesTheUnit() {
         #expect(ProductBarcodeSection.carbsText(piece) == "45 g je Stück")
         #expect(ProductBarcodeSection.carbsText(gram) == "40 g je Portion (60 g)")
         #expect(ProductBarcodeSection.carbsText(ProductSuggestion(carbsPerPortionG: 45, carbsPer100: 60)) == "45 g je Portion")
         #expect(ProductBarcodeSection.confirmationsText(piece) == "Von 2 Personen bestätigt, vom Entwickler geprüft")
-        #expect(ProductBarcodeSection.confirmationsText(ProductSuggestion(confirmations: 1)) == "Von 1 Person beigetragen, vom Entwickler geprüft")
+        #expect(ProductBarcodeSection.confirmationsText(ProductSuggestion(confirmations: 1)) == "Vom Entwickler geprüft")
     }
 }
 

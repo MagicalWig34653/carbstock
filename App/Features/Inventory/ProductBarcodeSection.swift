@@ -10,14 +10,27 @@ struct ProductBarcodeSection: View {
     /// Namen der Produkte, die den Code schon tragen.
     let owners: [String]
     let baseUnit: BaseUnit
+    var canChangeUnit = false
     let apply: (SuggestionFill) -> Void
+    /// An entry picked on the inventory screen: shown like one picked here.
+    var proposal: CatalogItem?
+    /// An entry picked in the catalog stands below the fold; the form brings it into view.
+    var suggestionArrived: () -> Void = {}
 
     /// The first row of the section, to scroll back to.
     static let topID = "barcodeSectionTop"
+    /// The last button of a suggestion, to scroll down to.
+    static let suggestionEndID = "suggestionEnd"
 
     @State private var lookup = ProductLookupModel()
     @State private var scanning = false
     @State private var applied: String?
+    @State private var browsing = false
+    @State private var proposalShown = false
+    /// The suggestion came from the lookup button, not from browsing: only then that button carries a check afterwards.
+    @State private var lookedUp = false
+    /// The barcode a taken-over entry filled in: that change must not clear the confirmation again.
+    @State private var filledBarcode: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -26,7 +39,7 @@ struct ProductBarcodeSection: View {
     /// Searching, then a check or a cross; the running seam sits in the status row below.
     private var lookupSymbol: String {
         switch lookup.state {
-        case .idle: applied == nil ? "magnifyingglass" : "checkmark"
+        case .idle: applied != nil && lookedUp ? "checkmark" : "magnifyingglass"
         case .loading: "ellipsis"
         case .found: "checkmark"
         case .notFound, .unavailable, .openFoodFactsUnavailable: "xmark"
@@ -40,11 +53,42 @@ struct ProductBarcodeSection: View {
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("productBarcode")
                 .id(Self.topID)
+                .onAppear {
+                    guard let proposal, !proposalShown else { return }
+                    proposalShown = true
+                    lookup.propose(proposal)
+                    suggestionArrived()
+                }
                 .onChange(of: barcode) {
+                    if barcode == filledBarcode {
+                        filledBarcode = nil
+                        return
+                    }
                     lookup.reset()
                     applied = nil
                 }
             Button("Mit der Kamera scannen", systemImage: "barcode.viewfinder") { scanning = true }
+                // On the button: on the section a sheet would hang on every row and close the form.
+                .sheet(isPresented: $scanning) {
+                    BarcodeScanView(submitLabel: "Übernehmen") { found in
+                        barcode = found.digits
+                        scanning = false
+                    }
+                }
+            Button("Im Katalog stöbern", systemImage: "books.vertical") {
+                KeyboardDismiss.now()
+                browsing = true
+            }
+            .accessibilityIdentifier("formBrowseCatalog")
+            .sheet(isPresented: $browsing) {
+                CatalogBrowseView(pick: { item in
+                    lookup.propose(item)
+                    applied = nil
+                    lookedUp = false
+                    browsing = false
+                    suggestionArrived()
+                }, byHand: { browsing = false })
+            }
             if !owners.isEmpty {
                 HintLabel("Dieser Barcode steht schon an \(Self.list(owners)). Du kannst trotzdem sichern.",
                           systemImage: "square.on.square")
@@ -55,6 +99,7 @@ struct ProductBarcodeSection: View {
                 guard let code else { return }
                 KeyboardDismiss.now()
                 applied = nil
+                lookedUp = true
                 Task { await lookup.lookUp(code) }
             } label: {
                 Label {
@@ -73,13 +118,7 @@ struct ProductBarcodeSection: View {
         } header: {
             SectionTitle("Barcode")
         } footer: {
-            Text("Nur auf Knopfdruck: Zuerst fragt die App den gemeinsamen Katalog, dann openfoodfacts.org. Es geht allein die Barcode-Nummer hinaus.")
-        }
-        .sheet(isPresented: $scanning) {
-            BarcodeScanView(submitLabel: "Übernehmen") { found in
-                barcode = found.digits
-                scanning = false
-            }
+            Text("Nur auf Knopfdruck. Beim Stöbern lädt die App den gemeinsamen Katalog und sucht auf deinem iPhone. Beim Nachschlagen fragt sie ihn und dann openfoodfacts.org, dabei geht allein die Barcode-Nummer hinaus.")
         }
         if case .found(let suggestion) = lookup.state { suggestionSection(suggestion) }
     }
@@ -107,7 +146,7 @@ struct ProductBarcodeSection: View {
     }
 
     private func suggestionSection(_ suggestion: ProductSuggestion) -> some View {
-        let fill = SuggestionFill(suggestion, baseUnit: baseUnit)
+        let fill = SuggestionFill(suggestion, baseUnit: baseUnit, canChangeUnit: canChangeUnit)
         let fromCatalog = lookup.origin == .catalog
         return FoilSection {
             if let name = suggestion.name { row("Name", name) }
@@ -115,7 +154,10 @@ struct ProductBarcodeSection: View {
             if let flavor = suggestion.flavor { row("Geschmack", flavor) }
             if let size = suggestion.sizeText { row("Packung", size) }
             row("Kohlenhydrate", Self.carbsText(suggestion))
+            if let protein = suggestion.proteinPerPortionG { row("Eiweiß", Self.grams(protein)) }
+            if let caffeine = suggestion.caffeinePerPortionMg { row("Koffein", Self.milligrams(caffeine)) }
             if let sodium = suggestion.sodiumPerPortionMg { row("Natrium", Self.milligrams(sodium)) }
+            if let category = suggestion.category { row("Kategorie", category.title) }
             if suggestion.hasBicarbonate == true { row("Bicarb", "Ja") }
             // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
             if fromCatalog, suggestion.confirmations != nil {
@@ -123,17 +165,19 @@ struct ProductBarcodeSection: View {
                     .font(.foil(.footnote)).foregroundStyle(Color.muted)
             }
             Button("Vorschlag übernehmen", systemImage: "checkmark.circle.fill") {
+                if barcode.isEmpty { filledBarcode = fill.barcode }
                 apply(fill)
                 lookup.reset()
                 applied = Self.appliedText(fill)
             }
             Button("Verwerfen", systemImage: "xmark.circle") { lookup.reset() }
+                .id(Self.suggestionEndID)
         } header: {
             SectionTitle(fromCatalog ? "Vorschlag aus dem gemeinsamen Katalog, noch nicht übernommen"
                              : "Vorschlag von Open Food Facts, noch nicht übernommen")
         } footer: {
             if lookup.origin == .catalog {
-                Text("Aus dem gemeinsamen Katalog: von anderen Nutzern beigetragen und vom Entwickler geprüft, trotzdem möglicherweise falsch. Bitte mit der Packung vergleichen.")
+                Text("Aus dem gemeinsamen Katalog: vom Entwickler geprüft, trotzdem möglicherweise falsch. Bitte mit der Packung vergleichen.")
             } else {
                 Text("Daten von Open Food Facts (openfoodfacts.org, ODbL), von Freiwilligen gepflegt und teils falsch. Bitte mit der Packung vergleichen.")
             }
@@ -172,7 +216,7 @@ struct ProductBarcodeSection: View {
     /// Katalog: wie viele Personen die Angabe teilen. Veröffentlicht ist nur, was der Entwickler geprüft hat.
     static func confirmationsText(_ s: ProductSuggestion) -> String {
         let n = s.confirmations ?? 1
-        return n == 1 ? "Von 1 Person beigetragen, vom Entwickler geprüft" : "Von \(n) Personen bestätigt, vom Entwickler geprüft"
+        return n == 1 ? "Vom Entwickler geprüft" : "Von \(n) Personen bestätigt, vom Entwickler geprüft"
     }
 
     /// Rückmeldung nach „Vorschlag übernehmen“ mit den übernommenen Werten.

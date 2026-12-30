@@ -87,23 +87,28 @@ Additiv, in Development und Production. Vollständiger Export: `cloudkit/develop
 | `CD_Product` (privat) | `CD_sodiumPerPortionMg` (leer = unbekannt, 0 = ohne Elektrolyte), `CD_hasBicarbonate` |
 | `CatalogSubmission`, `CatalogEntry` | `sodiumPerPortionMg`, `hasBicarbonate` (nur gesetzt, wenn bekannt bzw. wahr) |
 
-Ein Eintrag mit 0 g Kohlenhydraten ist nur mit Natrium über 0 mg gültig. Die Kategorie sendet die App noch nicht
+Ein Eintrag mit 0 g Kohlenhydraten ist nur mit Natrium über 0 mg gültig. Die Kategorie sendet die App seit 29.12.2026
 (Sortiments-Karte); bei 0 g schlägt sie beim Übernehmen „Nahrungsergänzung“ vor.
 
 ### In Production veröffentlicht
 Der Maintainer hat alle Felder vom 27.12. und 28.12. am 28.12. in einem Schritt veröffentlicht. Nur lesend geprüft am
 29.12. mit `scripts/pruefe-cloudkit-schema.py --environment production`: „Schema stimmt überein“ (`CD_Product` 34 Felder).
 
+## Nachtrag 29.12.2026: Stöbern, Kategorie und Import (kein neues Feld, kein neuer Index)
+- Die App sendet `category` mit jedem Beitrag und liest sie aus `CatalogEntry`. Neuer Wert: `recovery`.
+- **Stöbern** lädt alle `CatalogEntry` (Abfrage ohne Filter, in Seiten) und gruppiert und sucht auf dem Gerät.
+- **Scannen:** zuerst `entry-<gtin>`, sonst Abfrage `barcode == <gtin>`. Importierte Einträge haben einen
+  erzeugten Record-Namen, weil `cktool` keinen setzen kann. Builds bis 11 finden sie beim Scannen nicht.
+- Import: `scripts/import-catalog.py`, Anleitung in `KATALOG-IMPORT.md`.
+
 ## Stufe 2 (App, nur gegen Development) und Stufe 3
 - **Gebaut (Commit siehe Karte):** `App/Persistence/CloudKitCatalog.swift` (Abfrage `CatalogEntry` per Record-Name, Beitrag
   `CatalogSubmission`, Beitragsmodell), `ProductLookup` fragt erst den Katalog, dann Open Food Facts, nur auf Knopfdruck;
   „Zum Katalog beitragen“ in der Produktansicht mit Bestätigungsdialog. Unsignierte Builds (`CARBSTOCK_CLOUDKIT=NO`) und Tests
   greifen nie auf CloudKit zu.
-- **Wichtig:** Ein Build, der gegen Production läuft (TestFlight, App Store), findet `CatalogEntry` dort nicht (Schema nicht
-  deployt): die Abfrage meldet „nicht erreichbar“ und die App fällt auf Open Food Facts zurück; Beiträge schlagen fehl und zeigen
-  eine Meldung. Kein Eingriff in Production nötig, aber auch noch kein Nutzen, bis der Maintainer das Schema deployt.
+- **Production:** `CatalogSubmission` und `CatalogEntry` stehen seit dem 22.12. in Production, die Felder vom 27. und 28.12. seit dem 28.12.
 - **Stufe 3 (offen):** (a) Prüf-Werkzeug für Maintainer/Agent (Beiträge laden, Vorschlag zeigen, `CatalogEntry` schreiben): braucht
   einen **CloudKit-User-Token** für die öffentliche Datenbank (`cktool save-token --type user`, nur der Maintainer kann ihn
   ausstellen); der gespeicherte Management-Token reicht nur für das Schema. (b) Beiträge zurückziehen und Meldefunktion in der
   App. (c) Admin-Rolle einem Account zuweisen und mit zwei Konten prüfen. (d) Datenschutzerklärung und Label freigeben
-  (`docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`), dann Production-Deploy durch den Maintainer.
+  (`docs/DATENSCHUTZ-ENTWURF.md`, `docs/APP-STORE-LABEL-ENTWURF.md`).

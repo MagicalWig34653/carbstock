@@ -16,20 +16,16 @@ final class EmptyStateUITests: XCTestCase {
         }
     }
 
-    /// Das Erscheinungsbild des Simulators folgt dem Lauf; danach wieder dunkel, wie der Simulator vorher stand.
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
-
     private func launch(_ look: Look, extra: [String] = []) -> XCUIApplication {
-        XCUIDevice.shared.appearance = look == .dark ? .dark : .light
         let app = XCUIApplication()
         // Ohne -CarbStockSampleData: leerer Speicher.
-        app.launchArguments = ["-CarbStockInMemory"] + look.arguments + extra
+        app.launchArguments = XCUIApplication.testArguments(dark: look == .dark) + look.arguments + extra
         app.launch()
         return app
     }
 
     private func shot(_ app: XCUIApplication, _ look: Look, _ name: String) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(look.name)"
         a.lifetime = .keepAlways
         add(a)

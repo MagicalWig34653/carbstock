@@ -29,7 +29,7 @@ public struct PlanProduct: Codable, Hashable, Sendable, Identifiable {
     public init(_ product: ProductInfo) {
         self.init(id: product.id, name: product.name, flavor: product.flavor, packColor: product.packColor,
                   flavorColor: product.flavorColor, category: product.category.rawValue, hasCaffeine: product.hasCaffeine,
-                  hasBicarbonate: product.hasBicarbonate, carbsG: product.carbsPerPortionG,
+                  hasBicarbonate: product.hasBicarbonate, carbsG: product.category.countsAsFuel ? product.carbsPerPortionG : 0,
                   sodiumMg: product.sodiumPerPortionMg)
     }
 }
@@ -52,6 +52,14 @@ public struct SodiumTotal: Equatable, Sendable {
             return
         }
         if product.hasBicarbonate { bicarbonateMg += each * portions } else { mg += each * portions }
+    }
+
+    /// Adds `share` (0...1) of another total; its unknown names only count if any of it does.
+    public mutating func add(_ other: SodiumTotal, share: Double = 1) {
+        guard share > 0 else { return }
+        mg += other.mg * share
+        bicarbonateMg += other.bicarbonateMg * share
+        unknown += other.unknown.filter { !unknown.contains($0) }
     }
 }
 
@@ -111,21 +119,28 @@ public struct BottleState: Equatable, Sendable {
     public let volumeMl: Double
     public private(set) var remainingMl: Double
     public private(set) var remainingCarbsG: Double
-    public private(set) var remainingSodiumMg: Double
+    /// Sodium of what is in the bottle now, with bicarbonate and unknown values kept apart.
+    private var content: SodiumTotal
     /// Drunk up to the last fill or level.
-    private var settledCarbsG = 0.0, settledSodiumMg = 0.0
+    private var settledCarbsG = 0.0, settledSodium = SodiumTotal()
     private var sippedMl = 0.0
 
     public init(_ bottle: PlanBottle) {
         volumeMl = bottle.volumeMl
         remainingMl = bottle.volumeMl
         remainingCarbsG = bottle.carbsG
-        remainingSodiumMg = bottle.sodium.mg
+        content = bottle.sodium
     }
 
+    public var remainingSodiumMg: Double { content.mg }
     private func share(of ml: Double) -> Double { remainingMl > 0 ? min(1, max(0, ml / remainingMl)) : 0 }
     public var drunkCarbsG: Double { settledCarbsG + remainingCarbsG * share(of: sippedMl) }
-    public var drunkSodiumMg: Double { settledSodiumMg + remainingSodiumMg * share(of: sippedMl) }
+    public var drunkSodium: SodiumTotal {
+        var total = settledSodium
+        total.add(content, share: share(of: sippedMl))
+        return total
+    }
+    public var drunkSodiumMg: Double { drunkSodium.mg }
 
     public mutating func drink(sips: Int, sipMl: Double) {
         sippedMl = max(0, min(remainingMl, sippedMl + Double(sips) * sipMl))
@@ -136,9 +151,12 @@ public struct BottleState: Equatable, Sendable {
         let left = min(remainingMl, max(0, fraction) * volumeMl)
         let gone = share(of: remainingMl - left)
         settledCarbsG += remainingCarbsG * gone
-        settledSodiumMg += remainingSodiumMg * gone
+        settledSodium.add(content, share: gone)
         remainingCarbsG *= 1 - gone
-        remainingSodiumMg *= 1 - gone
+        content.mg *= 1 - gone
+        content.bicarbonateMg *= 1 - gone
+        // Nothing of it is left in the next fill.
+        if gone >= 1 { content.unknown = [] }
         remainingMl = left
         sippedMl = 0
     }
@@ -149,7 +167,7 @@ public struct BottleState: Equatable, Sendable {
         level(volumeMl > 0 ? (remainingMl - sippedMl) / volumeMl : 0)
         let added = PlanBottle(volumeMl: volumeMl, ingredients: ingredients, saltG: saltG)
         remainingCarbsG += added.carbsG
-        remainingSodiumMg += added.sodium.mg
+        content.add(added.sodium)
         remainingMl = volumeMl
     }
 }
@@ -248,12 +266,7 @@ public struct FuelPlan: Codable, Hashable, Sendable, Identifiable {
         for item in items where item.kind == .eat {
             if let product = item.product { total.add(product, portions: item.portions) }
         }
-        for bottle in bottles {
-            let content = bottle.sodium
-            total.mg += content.mg
-            total.bicarbonateMg += content.bicarbonateMg
-            total.unknown += content.unknown.filter { !total.unknown.contains($0) }
-        }
+        for bottle in bottles { total.add(bottle.sodium) }
         return total
     }
 
@@ -277,7 +290,12 @@ public struct FuelPlan: Codable, Hashable, Sendable, Identifiable {
         guard drinkIntervalMinutes > 0, sipMl > 0 else { return [] }
         let times = Array(stride(from: drinkIntervalMinutes, to: durationMinutes, by: drinkIntervalMinutes))
         guard !times.isEmpty else { return [] }
-        let sipsPerBottle = bottles.map { $0.carbsG > 0 ? Int(($0.volumeMl / sipMl).rounded(.down)) : 0 }
+        // Every bottle with something in it, salt and electrolytes included; plain water needs no reminder.
+        let sipsPerBottle = bottles.map { bottle in
+            guard bottle.saltG > 0 || bottle.ingredients.contains(where: { $0.portions > 0 }),
+                  bottle.volumeMl.isFinite, bottle.volumeMl > 0 else { return 0 }
+            return Int((bottle.volumeMl / sipMl).rounded(.down))
+        }
         let total = sipsPerBottle.reduce(0, +)
         guard total > 0 else { return [] }
         var moments: [PlanItem] = []
@@ -299,26 +317,23 @@ public struct FuelPlan: Codable, Hashable, Sendable, Identifiable {
         return moments
     }
 
-    /// When the open eat items are due, given what was actually eaten (item id to riding minute).
-    public func dueMinutes(eaten: [UUID: Int]) -> [UUID: Int] {
+    /// When the open eat items are due, given what was actually eaten (item id to riding minute) and skipped.
+    public func dueMinutes(eaten: [UUID: Int], skipped: Set<UUID> = []) -> [UUID: Int] {
         let ordered = items.filter { $0.kind == .eat && $0.anchor.minute >= 0 }.sorted { $0.anchor.minute < $1.anchor.minute }
+        // The last meal by time counts, which need not be the last one in plan order.
+        let delay = ordered.compactMap { item in eaten[item.id].map { (at: $0, late: max(0, $0 - item.anchor.minute)) } }
+            .max { $0.at < $1.at }?.late ?? 0
+        var earliest = eaten.values.max().map { $0 + minGapMinutes }
         var result: [UUID: Int] = [:]
-        var lastEaten: Int?
-        var delay = 0
-        for item in ordered {
-            if let at = eaten[item.id] {
-                lastEaten = at
-                delay = max(0, at - item.anchor.minute)
-                continue
-            }
-            var due = item.anchor.minute
-            switch delayMode {
-            case .fixed: break
-            case .shiftAll: due += delay
-            case .protectGap: if let lastEaten { due = max(due, lastEaten + minGapMinutes) }
+        for item in ordered where eaten[item.id] == nil && !skipped.contains(item.id) {
+            let planned = item.anchor.minute
+            let due: Int = switch delayMode {
+            case .fixed: planned
+            case .shiftAll: max(planned + delay, earliest ?? 0)
+            case .protectGap: max(planned, earliest ?? 0)
             }
             result[item.id] = due
-            lastEaten = due
+            if delayMode == .protectGap { earliest = due + minGapMinutes }
         }
         return result
     }
@@ -341,15 +356,17 @@ public struct RideLogEntry: Codable, Hashable, Sendable, Identifiable {
     public var sips: Int?
     public var level: Double?
     public var ingredients: [BottleIngredient]
+    /// Salt added by a `refilled` entry; absent in logs without salt.
+    public var saltG: Double?
     /// The entry that `retracted` takes back.
     public var retracts: UUID?
 
     public init(id: UUID = UUID(), kind: Kind, minute: Int, itemID: UUID? = nil, product: PlanProduct? = nil,
                 portions: Double = 1, bottleID: UUID? = nil, sips: Int? = nil, level: Double? = nil,
-                ingredients: [BottleIngredient] = [], retracts: UUID? = nil) {
+                ingredients: [BottleIngredient] = [], saltG: Double? = nil, retracts: UUID? = nil) {
         self.id = id; self.kind = kind; self.minute = minute; self.itemID = itemID; self.product = product
         self.portions = portions; self.bottleID = bottleID; self.sips = sips; self.level = level
-        self.ingredients = ingredients; self.retracts = retracts
+        self.ingredients = ingredients; self.saltG = saltG; self.retracts = retracts
     }
 }
 
@@ -373,13 +390,13 @@ extension FuelPlan {
                 sodium.add(product, portions: entry.portions)
             case .sips: entry.bottleID.map { states[$0]?.drink(sips: entry.sips ?? 0, sipMl: sipMl) }
             case .level: entry.bottleID.map { states[$0]?.level(entry.level ?? 0) }
-            case .refilled: entry.bottleID.map { states[$0]?.refill(entry.ingredients) }
+            case .refilled: entry.bottleID.map { states[$0]?.refill(entry.ingredients, saltG: entry.saltG ?? 0) }
             case .skipped, .retracted: break
             }
         }
-        for state in states.values {
+        for state in bottles.compactMap({ states[$0.id] }) {
             carbs += state.drunkCarbsG
-            sodium.mg += state.drunkSodiumMg
+            sodium.add(state.drunkSodium)
         }
         return RideTotals(carbsG: carbs, sodium: sodium)
     }

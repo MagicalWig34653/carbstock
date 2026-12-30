@@ -1,20 +1,22 @@
 #!/bin/sh
-# Runs the core package tests and the app tests in the simulator.
-# Usage: scripts/test.sh [core|app]   (default: both)
+# Runs the core package tests and the app tests (own simulator, scripts/app-tests.sh).
+# Usage: scripts/test.sh [core|app|changed]   (default: core and app)
+#        changed: only the tests of what differs from origin/main, one look
 set -eu
 cd "$(dirname "$0")/.."
 # Optional wrapper for long commands (e.g. a resource limiter); empty by default.
 SPARSAM="${CARBSTOCK_WRAPPER:-}"
-DEST="${CARBSTOCK_DEST:-platform=iOS Simulator,name=CarbStock iPhone}"
 what="${1:-all}"
+if [ "$what" = changed ]; then
+  tests="$(python3 -I scripts/test_level.py changed)"
+  [ -n "$tests" ] || { echo "Only texts have changed: nothing to run."; exit 0; }
+  git diff --quiet "$(git merge-base origin/main HEAD)" -- Packages || $SPARSAM swift test --package-path Packages/CarbStockCore
+  # shellcheck disable=SC2086 # one argument per test
+  exec $SPARSAM scripts/app-tests.sh $tests
+fi
 if [ "$what" = all ] || [ "$what" = core ]; then
-  (cd Packages/CarbStockCore && $SPARSAM swift test)
+  $SPARSAM swift test --package-path Packages/CarbStockCore
 fi
 if [ "$what" = all ] || [ "$what" = app ]; then
-  xcodegen generate --quiet
-  $SPARSAM xcodebuild test -project CarbStock.xcodeproj -scheme CarbStock \
-    -destination "$DEST" -derivedDataPath build/DerivedData \
-    CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO \
-    -collect-test-diagnostics never -quiet
-  python3 -I scripts/pruefe-app-icon.py build/DerivedData/Build/Products/Debug-iphonesimulator/CarbStock.app
+  CARBSTOCK_LOOK=both $SPARSAM scripts/app-tests.sh
 fi

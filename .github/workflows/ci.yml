@@ -1,75 +1,115 @@
 name: CI
 # Macs are shared by all repositories: push and pull request only run the Linux check. The Mac jobs run
-# in a started run: a bundle (bundle/**, started by the shared start queue), the night, a release, or by hand. Only
-# that run is named `test-scope (full)`; without it nothing is merged, pull requests from forks included.
+# in a started run: a bundle (bundle/**, started by the shared start queue), the night, a release, or by hand.
+# scripts/test_level.py picks the level from the changes since main: docs, small (tests of the changed area, one look)
+# or full (everything, spread over five Macs). The job `test-scope (<level>)` is the verdict; without it nothing is
+# merged, pull requests from forks included. Measured times: docs/TESTLAUF.md.
 on:
   push:
     branches: [main, 'bundle/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything, whatever has changed
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  pull-requests: read # label full-tests
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
-  core:
-    # The pure logic package: needs only Swift 6 on macOS.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
+  level:
+    name: Test level
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      level: ${{ steps.select.outputs.level }}
+      look: ${{ steps.select.outputs.look }}
+      parts: ${{ steps.select.outputs.parts }}
     steps:
       - uses: actions/checkout@v4
-      - name: Swift version
-        run: swift --version
-      - name: Core tests
-        working-directory: Packages/CarbStockCore
-        run: swift test
+        with:
+          fetch-depth: 0
+      - run: python3 -B scripts/test_test_level.py
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FULL: ${{ inputs.full }}
+        run: python3 -I scripts/test_level.py select
 
-  pictures:
-    name: App tests and review pictures (${{ matrix.look }})
-    if: github.event_name == 'workflow_dispatch'
+  app:
+    name: App tests (${{ matrix.part.name }})
+    needs: level
+    if: github.event_name == 'workflow_dispatch' && needs.level.outputs.level != 'docs'
     runs-on: xcode-27
-    # The whole light suite takes longer than 90 minutes on this runner.
-    timeout-minutes: 180
+    # The target is 30 minutes in a full run (docs/TESTLAUF.md); a slow Mac needs half as long again.
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app
+      TESTS: ${{ matrix.part.tests }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Light runs the whole app and UI suite, dark only the tests that take pictures.
-          - look: light
-            tests: ""
-          - look: dark
-            tests: "-only-testing:CarbStockUITests/ReviewPicturesUITests -only-testing:CarbStockUITests/HigFixesUITests -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitLight -only-testing:CarbStockUITests/CatalogUITests/testCatalogHitDark -only-testing:CarbStockUITests/CatalogUITests/testLookupStatesDark -only-testing:CarbStockUITests/SodiumUITests/testProductsWithoutCarbohydratesDark"
+        part: ${{ fromJSON(needs.level.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
-      - name: Tools
-        run: brew install xcodegen
-      - name: Tests
-        run: |
-          mkdir -p "$RUNNER_TEMP/shots"
-          xcodebuild -version
-          xcodegen generate
-          runtime="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
-          device="$(xcrun simctl create ci-device 'iPhone 18 Pro' "$runtime")"
-          # Booted up front: the test runner stalls and crashes on a simulator that is still doing its first boot.
-          xcrun simctl bootstatus "$device" -b
-          xcrun simctl ui "$device" appearance ${{ matrix.look }}
-          xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
-          TEST_RUNNER_CARBSTOCK_SHOTS="$RUNNER_TEMP/shots" TEST_RUNNER_CARBSTOCK_LOOK=${{ matrix.look }} \
-            xcodebuild test -project CarbStock.xcodeproj -scheme CarbStock -destination "id=$device" \
-            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO \
-            -collect-test-diagnostics never ${{ matrix.tests }}
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: command -v xcodegen || brew install xcodegen
+      # Compiled files by content: a small change only compiles what it touched. Saved by full runs only.
+      - uses: actions/cache/restore@v4
         with:
-          name: review-pictures-${{ matrix.look }}
+          path: ${{ runner.temp }}/dd/CompilationCache.noindex
+          key: compile-xcode-27.3-${{ github.sha }}
+          restore-keys: compile-xcode-27.3-
+      # A simulator that has booted before: the first boot of a new one takes up to five minutes here.
+      - id: runtime
+        run: echo "build=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and .platform == "iOS") | .buildversion] | sort | join("-")')" >> "$GITHUB_OUTPUT"
+      - id: simulator
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/simulator.tgz
+          key: simulator-${{ steps.runtime.outputs.build }}
+      - name: Tests
+        env:
+          CARBSTOCK_LOOK: ${{ needs.level.outputs.look }}
+          CARBSTOCK_SHOTS: ${{ runner.temp }}/shots
+          CARBSTOCK_DERIVED: ${{ runner.temp }}/dd
+          CARBSTOCK_SIMULATOR: ${{ runner.temp }}/simulator.tgz
+          CARBSTOCK_SAVE_SIMULATOR: ${{ matrix.part.core }}
+        run: |
+          # shellcheck disable=SC2086 # one argument per selected test
+          scripts/app-tests.sh $TESTS
+      # The pure logic package: needs only Swift 6 on macOS.
+      - name: Core tests
+        if: ${{ !cancelled() && matrix.part.core }}
+        run: swift test --package-path Packages/CarbStockCore
+      - uses: actions/cache/save@v4
+        if: matrix.part.core
+        with:
+          path: ${{ runner.temp }}/dd/CompilationCache.noindex
+          key: compile-xcode-27.3-${{ github.sha }}
+      - uses: actions/cache/save@v4
+        if: matrix.part.core && steps.simulator.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/simulator.tgz
+          key: simulator-${{ steps.runtime.outputs.build }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: review-pictures-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
-          if-no-files-found: error
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: test-log-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/dd/*.log
+          if-no-files-found: ignore
 
   linux:
     name: Linux check
@@ -80,13 +120,14 @@ jobs:
         with:
           fetch-depth: 0
       - run: python3 -B scripts/test_linux_check.py
+      - run: python3 -I -B scripts/test_import_catalog.py
       - run: python3 -I scripts/linux_check.py docs
       - name: CloudKit schema checker (self test, no network)
         run: python3 -I scripts/pruefe-cloudkit-schema.py --selftest
 
   verdict:
-    name: ${{ github.event_name == 'workflow_dispatch' && 'test-scope' || 'linux-check' }} (full)
-    needs: [linux, core, pictures]
+    name: ${{ (github.event_name == 'workflow_dispatch' || needs.level.outputs.level == 'docs') && 'test-scope' || 'linux-check' }} (${{ needs.level.outputs.level || 'unknown' }})
+    needs: [linux, level, app]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -109,7 +109,7 @@ public struct StockLot: Hashable, Sendable {
         return batches.sorted(by: BatchInfo.fefoPrecedes).compactMap { b in
             guard !b.isArchived, let p = byID[b.productID] else { return nil }
             let q = ledger.quantity(ofBatch: b.id)
-            guard q > 0 else { return nil }
+            guard q > 0, p.category.countsAsFuel else { return nil }
             return StockLot(batchID: b.id, productID: p.id, expiry: b.expiryDate, carbsG: Double(q) * p.carbsPerBaseUnit,
                             unitCarbsG: p.carbsPerBaseUnit, useDespiteExpiry: b.useDespiteExpiry,
                             glucoseFructoseRatio: p.glucoseFructoseRatio)

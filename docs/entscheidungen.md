@@ -117,3 +117,64 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 ## 2026-12-28: Nach „Vorschlag übernehmen“ rollt das Formular zur Rückmeldung
 - Das Produktformular rollt nach dem Übernehmen an den Barcode-Abschnitt. Grund: Mit der Geschmackszeile stand die Rückmeldung außerhalb des Bildschirms (`CatalogUITests.testCatalogHit*`, Lauf 52280944810 dunkel).
+
+## 2026-12-28: Testlauf in Stufen, auf fünf Macs verteilt
+- Entscheidung: `scripts/test_level.py` wählt aus den geänderten Dateien Doku, klein oder voll. Klein prüft nur den Bereich in einem Aussehen; voll prüft alles, verteilt auf fünf Macs, mit Bildern in Hell und Dunkel in **einem** Durchgang. Was nicht ausdrücklich als klein eingetragen ist, läuft voll. Im Dunkeln werden im vollen Lauf die Bilder aufgenommen und alle `…Dark`-Tests ausgeführt; die Schritte der Bildertests laufen einmal, im Hellen.
+- Grund: Der volle Lauf dauerte 125 Minuten für jede noch so kleine Änderung (Lino: „Das ist zu lang“). Die Bildertests liefen doppelt, einmal je Aussehen.
+- Verworfen: Tests streichen oder nur nachts laufen lassen. `test_level.py ran` macht den Lauf rot, wenn ein ausgewählter Test nicht gelaufen ist.
+
+## 2026-12-28: UI-Tests warten auf Elemente und halten Antworten an
+- Entscheidung: Die Tests nutzen ein eigenes `waitForExistence`, das sofort nachsieht (Apples Fassung wartet erst eine Sekunde). Antworten der Nachschlage-Dienste werden im Test angehalten und ausdrücklich freigegeben (`TestHold`) statt mit fester Verzögerung. Daten, um die es im Test nicht geht, stehen beim Start schon da.
+- Grund: Zeitabhängige Tests waren langsam und fielen auf langsamen Macs um (Nachschlagen abbrechen, Barcode, Sicherung).
+- Übergänge laufen im Test fünfmal so schnell, sie sind nicht abgeschaltet: Die Tests prüfen weiter den echten Weg.
+- Der Code dafür (`App/Persistence/TestSupport.swift`) ist nur in Debug-Builds enthalten.
+
+## 2026-12-29: Hell und Dunkel schaltet die App im Test selbst um
+- Entscheidung: `-CarbStockLook light|dark` beim Start und eine Darwin-Mitteilung im laufenden Test setzen das Aussehen des Fensters. `LookUITests` misst die Helligkeit des Bildschirms.
+- Grund: `XCUIDevice.shared.appearance` hat mit Xcode 27.3 keine Wirkung. Die Dunkel-Tests im Hauptlauf prüften deshalb in Wahrheit Hell, auch bei GitHub, und ihre „dunklen“ Bilder waren hell. Wirklich dunkel war nur der zweite Lauf, der den ganzen Simulator umstellte. Niemand hatte es gemerkt, weil nichts danach sah.
+
+## 2026-12-29: Endlose Bewegung steht im Test still, die Sicherung meldet sich
+- Entscheidung: Die laufende Lade-Naht (`SeamProgress`) steht im Testlauf still wie bei „Bewegung reduzieren“. Nach dem Exportieren schickt die App im Debug-Build eine Mitteilung, auf die der Sicherungstest wartet.
+- Grund: Eine Naht, die nie steht, gibt XCTest keinen Ruhepunkt. Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
+
+## 2026-12-29: Verlorene Animationsenden zählt die App im Test nach
+- Entscheidung: `AnimationCount` in `App/Persistence/TestSupport.swift` (nur Debug) stellt den Animationszähler von XCTest richtig, wenn er drei Sekunden über null steht, obwohl sich keine Ebene mehr bewegt. `LostAnimationUITests` löst den Fehler künstlich aus.
+- Grund: XCTest zählt in der App Beginn und Ende jeder UIView-Animation. Mit Xcode 27.3 ging manchmal ein Ende verloren, wenn der Test kurz nach einem Zeilenwechsel in ein gefülltes Feld tippte (`testLookupNotFound…`, `testLookupCancelled…`, bis zu jeder vierte Lauf). Ab dann wartete XCTest vor jedem Schritt 60 Sekunden, einmal 17 Minuten in einem Test. Im Debugger stand der Zähler auf 1, ohne dass eine Animation lief.
+- Warum das Ende verloren geht, ist offen; es liegt in UIKit oder XCTest, nicht in der App. Verworfen: Symbolwechsel ohne Bewegung (half nicht).
+
+## 2026-12-29: Erst bauen, dann ein schlanker Simulator
+- Entscheidung: `scripts/app-tests.sh` startet den Simulator nach dem Bauen und nimmt beim Start 110 Dienste heraus, die weder App noch Tests brauchen (Siri, Widgets, Push, News, Home, Musik …). XCTest nimmt keine Bildschirmvideos mehr auf.
+- Grund: Ein GitHub-Mac hat 7 GB Speicher und drei Kerne. Bauen und Simulator nebeneinander dauerten dort bis zu 10 Minuten, nacheinander unter 6. Mit allen Diensten war im Test kein Speicher frei, und `apsd` belegte mit seinem Protokoll zwei der drei Kerne; dieselben vier Tests brauchten 506 statt 292 Sekunden und fielen sporadisch um („Timed out while evaluating UI query“).
+- Nicht herausnehmen: `sleepd` (der Weckerdienst fragt sonst endlos), `gamed` und `gamesaved` (jede App braucht sonst 10 Sekunden länger zum Beenden), `nano…` (der Start endet sonst nie).
+
+## 2026-12-29: Sortiment im gemeinsamen Katalog
+- Stöbern lädt alle Einträge und sucht auf dem Gerät. Grund: Auftrag (kein neues Schema-Feld, kein neuer Index).
+- Barcodes von Verkaufspackungen werden nicht veröffentlicht. Grund: Es gibt kein Feld für die Stückzahl, ein Karton-Scan sähe wie ein Gel aus.
+- Werte je Stück = Wert je Portion / Stück je Portion; ist die Stückzahl unbekannt, bleibt der Wert leer. Fehlendes wird nicht geschätzt.
+- „Recovery“ und „Nahrungsergänzung“ zählen nicht zum Bedarf, zur Reichweite und zur Packliste; dort sind 0 g Kohlenhydrate auch ohne Natrium erlaubt.
+- Die Kategorie steht nur dann im Merker „schon beigetragen“, wenn sie nicht zum Bedarf zählt, sonst würden alle alten Beiträge neu angeboten.
+- Importierte Einträge haben erzeugte Record-Namen (`cktool` kann keine setzen); die App sucht deshalb zusätzlich über `barcode`. Einträge ohne Kohlenhydrate findet der Scan trotzdem.
+- Die Blätter „Kamera“ und „Katalog“ hängen am Knopf: am Abschnitt schlossen sie das ganze Formular (Kamera-Knopf war so schon auf `main` betroffen).
+
+## 2026-12-29: Zweitprüfung Natrium und Essensplan
+- Der Vorschlag hält den Mindestabstand zu festen Posten auch dann ein, wenn er dafür später liegt als bisher (Minute 61 statt 49 im Testfall). Passt ein Posten nirgends, entfällt er und seine Carbs gelten als fehlend.
+- Offene Posten sind nie früher fällig als der zuletzt gegessene plus Mindestabstand; die Verspätung richtet sich nach der zeitlich letzten Mahlzeit, feste Posten bleiben stehen. Übersprungene haben keine Fälligkeit.
+- Jede Flasche mit Inhalt (auch nur Salz) bekommt Trinkmomente.
+- Bicarb bleibt im Katalog ein „ja/nein“; sagt ein Beitrag „ja“ und die Mehrheit nicht, gilt der Eintrag als umstritten. Grund: Ein „nein“ lässt sich von einem alten Beitrag ohne Feld nicht unterscheiden, und ein neues Feld braucht es so nicht.
+- Unbekanntes Natrium wird als „unbekannt“ gezeigt, nie als 0 mg.
+- Eine Kategorie, die diese App-Version nicht kennt, bleibt beim Speichern erhalten (vorher wurde daraus „Gel“). Bereits ausgelieferte Builds kann das nicht ändern.
+
+## 2026-12-29: Zugang zum Katalog auf der Bestand-Seite (Abnahme f-6fec08ca)
+- „Im Katalog stöbern“ steht zusätzlich auf der Bestand-Seite (Leerzustand und über der Liste) und öffnet nach der Auswahl „Produkt anlegen“ mit dem Vorschlag. Grund: Der Maintainer hat den Katalog mit Build 12 nicht gefunden.
+- Der Knopf im Formular bleibt. Grund: Nach einem Scan mit unbekanntem Code und aus der Inventur heraus ist die Bestand-Seite nicht erreichbar, und Einträge ohne Barcode findet nur das Stöbern.
+
+## 2026-12-29: Farben aus dem Katalog
+- Der Import verlangt eine Farbliste (`--colors`), zugeordnet nach Marke, Produkt und Geschmack. Grund: Ein Import ändert Einträge nie, vergessene Farben ließen sich nur noch von Hand nachtragen.
+- „Vorschlag übernehmen“ setzt die Farben des Eintrags ins Formular. Eine selbst gewählte Farbe (und eine aus einer neueren Version) bleibt. Die Farben eines vorher übernommenen Vorschlags werden ersetzt. Grund: Die Wahl des Nutzers geht vor; die Automatik soll nicht vom ersten Treffer hängen bleiben.
+- Gesendet werden Farben weiterhin nie (Beiträge tragen keine).
+
+## 2026-12-29: Läufe bei GitHub beginnen mit einem Simulator, der schon einmal gestartet ist
+- Entscheidung: Ein voller Lauf packt den Datenordner eines einmal gestarteten Simulators ein (300 bis 700 MB) und legt ihn im GitHub-Cache ab, Schlüssel sind die installierten iOS-Fassungen, sortiert. `scripts/app-tests.sh` packt ihn in den neu angelegten Simulator aus. Kleine Läufe bekommen je Mac höchstens 2 statt 2,5 Minuten Tests.
+- Grund: Der erste kleine Lauf bei GitHub (52572397275) brauchte 6,0 bis 13,4 Minuten statt höchstens 10. Davon war der erste Start des Simulators 98 bis 297 s. Mit dem eingepackten Simulator: 80 statt 140 s auf demselben GitHub-Mac, lokal 3 statt 24 s.
+- Nachgemessen (Lauf 52620616245, Simulator aus dem Cache): Start 167 und 237 s auf zwei langsamen Macs. Der Gewinn aus der Einzelmessung ist dort nicht zu sehen. Die kleine Stufe bleibt bei GitHub über 10 Minuten und läuft deshalb lokal.
+- Verworfen: Dienste schon vor dem Start abschalten (`disabled.plist` des Simulators). `simctl` löscht die Datei beim Start eines neuen Simulators.

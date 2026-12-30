@@ -58,6 +58,9 @@ struct DataSettingsSection: View {
                 // Each presentation sits on one row: on a section it is attached to every row and may not open.
                 .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: "CarbStock-Sicherung") { result in
                     if case .failure = result { message = "Die Sicherung konnte nicht gespeichert werden." }
+                    #if DEBUG
+                    if case .success = result { TestWindows.tell("exported") }
+                    #endif
                 }
             Button("Sicherung importieren", systemImage: "square.and.arrow.down") { importing = true }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in

@@ -50,7 +50,8 @@ struct ProductSummary: Identifiable, Hashable, Sendable {
     var hasBicarbonate = false
     /// No carbohydrates: lists show the sodium instead.
     var isCarbFree = false
-    var sodiumTotalMg: Double = 0
+    /// `nil` if the sodium per portion is unknown.
+    var sodiumTotalMg: Double? = 0
     var isArchived: Bool
     var stock: Int
     var carbsTotalG: Double
@@ -63,9 +64,12 @@ struct ProductSummary: Identifiable, Hashable, Sendable {
         var parts = [brand, flavor].compactMap { Flavor.normalised($0) }
         if hasCaffeine { parts.append("mit Koffein") }
         if hasLactate { parts.append("mit Laktat") }
-        if sodiumPerPortionMg == 0 { parts.append("ohne Elektrolyte") }
-        if hasBicarbonate { parts.append("mit Bicarb") }
+        parts += Self.sodiumNotes(sodiumPerPortionMg, hasBicarbonate: hasBicarbonate)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+    /// The words for "no electrolytes" and "bicarbonate".
+    static func sodiumNotes(_ sodiumPerPortionMg: Double?, hasBicarbonate: Bool) -> [String] {
+        (sodiumPerPortionMg == 0 ? ["ohne Elektrolyte"] : []) + (hasBicarbonate ? ["mit Bicarb"] : [])
     }
     var hasStock: Bool { stock > 0 }
     var isConflict: Bool { stock < 0 }
@@ -195,7 +199,7 @@ struct ProductDraft: Equatable, Sendable {
     var problems: [Problem] {
         var list: [Problem] = []
         if name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.nameMissing) }
-        if !Nutrition.isUsable(carbs: carbsPerPortionG, sodium: sodiumPerPortionMg.map { max(0, $0) }) { list.append(.carbsUnusable) }
+        if !Nutrition.isUsable(carbs: carbsPerPortionG, sodium: sodiumPerPortionMg.map { max(0, $0) }, category: category) { list.append(.carbsUnusable) }
         if let sodiumPerPortionMg, sodiumPerPortionMg < 0 { list.append(.sodiumNegative) }
         if !(effectivePortion > 0) { list.append(.portionNotPositive) }
         if quantity < 0 { list.append(.quantityNegative) }
