@@ -5,6 +5,7 @@ import Foundation
 enum CountText {
     static func sessions(_ n: Int) -> String { String(localized: "\(n) Sessions") }
     static func products(_ n: Int) -> String { String(localized: "\(n) Produkte") }
+    static func varieties(_ n: Int) -> String { String(localized: "\(n) Sorten") }
     static func batches(_ n: Int) -> String { String(localized: "\(n) Chargen") }
     static func movements(_ n: Int) -> String { String(localized: "\(n) Buchungen") }
     static func days(_ n: Int) -> String { String(localized: "\(n) Tage") }

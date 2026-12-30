@@ -21,6 +21,11 @@ struct InventoryListView: View {
     @State private var openedProduct: Product?
     @Namespace private var zoom
     @Namespace private var chipSpace
+    @AppStorage(InventoryLayout.key) private var layout = InventoryLayout.tiles
+    @AppStorage(InventoryGrouping.key) private var grouping = InventoryGrouping.category
+    @State private var collapsed: Set<String> = []
+    @State private var adjusting: Product?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The line above the list: how much is in the products shown.
@@ -97,26 +102,26 @@ struct InventoryListView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
-                        ForEach(visible) { row in
-                            if let product = byID[row.id] {
-                                NavigationLink {
-                                    ProductDetailView(product: product)
-                                        .navigationTransition(.zoom(sourceID: product.id, in: zoom))
-                                } label: {
-                                    ProductRowView(summary: row, today: today,
-                                                   onStep: { step($0, product, service) })
-                                        .matchedTransitionSource(id: product.id, in: zoom)
+                        ForEach(grouping.groups(visible)) { group in
+                            // A search shows its hits, also those of folded groups.
+                            let folded = collapsed.contains(group.id) && filter.search.isEmpty
+                            if group.title != nil {
+                                InventoryGroupHeader(group: group, isCollapsed: folded) {
+                                    withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) {
+                                        collapsed.formSymmetricDifference([group.id])
+                                    }
                                 }
                                 .listRowSeparator(.hidden)
-                                .listRowBackground(RoundedRectangle(cornerRadius: 18).fill(Color.panel)
-                                    .padding(.horizontal, 12).padding(.vertical, 4))
-                                .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 20))
-                                .navigationLinkIndicatorVisibility(.hidden)
-                                .swipeActions(edge: .trailing) {
-                                    Button("−1", systemImage: "minus.circle") { step(-1, product, service) }.tint(Color.actionFill)
-                                }
-                                .swipeActions(edge: .leading) {
-                                    Button("+1", systemImage: "plus.circle") { step(+1, product, service) }.tint(Color.positiveFill)
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
+                            }
+                            if !folded {
+                                if layout == .tiles {
+                                    tiles(group.rows, byID: byID, today: today)
+                                } else {
+                                    ForEach(group.rows) { row in
+                                        if let product = byID[row.id] { listRow(row, product, service, today: today) }
+                                    }
                                 }
                             }
                         }
@@ -130,7 +135,12 @@ struct InventoryListView: View {
                     categoryChips.padding(.horizontal, 16).padding(.vertical, 6).background(Color.ground, ignoresSafeAreaEdges: [])
                 }
             }
-            .navigationDestination(item: $openedProduct) { ProductDetailView(product: $0) }
+            .navigationDestination(item: $openedProduct) { product in
+                ProductDetailView(product: product)
+                    .navigationTransition(.zoom(sourceID: product.id, in: zoom))
+            }
+            .onChange(of: grouping) { collapsed = [] }
+            .sheet(item: $adjusting) { QuantitySheet(product: $0) }
             .foilScreen()
             .navigationTitle("Bestand")
             .searchable(text: $filter.search, prompt: "Name oder Marke")
@@ -165,6 +175,56 @@ struct InventoryListView: View {
             .sheet(isPresented: $showingSettings) {
                 SettingsPlaceholderView(syncMode: syncMode, onClose: { showingSettings = false })
             }
+        }
+    }
+
+    private func listRow(_ row: ProductSummary, _ product: Product, _ service: InventoryService,
+                         today: CalendarDay) -> some View {
+        let step = QuickBooking.step(unit: row.baseUnit, portion: row.portionAmount)
+        let amount = row.baseUnit == .gram ? "\(step) g" : "1"
+        return NavigationLink {
+            ProductDetailView(product: product)
+                .navigationTransition(.zoom(sourceID: product.id, in: zoom))
+        } label: {
+            ProductRowView(summary: row, today: today, namedByFlavor: grouping == .product,
+                           onStep: { self.step($0, product, service) }, onQuantity: { adjusting = product })
+                .matchedTransitionSource(id: product.id, in: zoom)
+        }
+        .listRowSeparator(.hidden)
+        .listRowBackground(RoundedRectangle(cornerRadius: 18).fill(Color.panel)
+            .padding(.horizontal, 12).padding(.vertical, 4))
+        .listRowInsets(EdgeInsets(top: 10, leading: 24, bottom: 10, trailing: 20))
+        .navigationLinkIndicatorVisibility(.hidden)
+        .swipeActions(edge: .trailing) {
+            if !row.isArchived {
+                Button("−\(amount)", systemImage: "minus.circle") { self.step(-1, product, service) }.tint(Color.actionFill)
+            }
+        }
+        .swipeActions(edge: .leading) {
+            if !row.isArchived {
+                Button("+\(amount)", systemImage: "plus.circle") { self.step(+1, product, service) }.tint(Color.positiveFill)
+            }
+        }
+    }
+
+    /// Three tiles side by side; fewer when large text needs the width.
+    private func tiles(_ rows: [ProductSummary], byID: [UUID: Product], today: CalendarDay) -> some View {
+        let columns = typeSize.isAccessibilitySize ? 1 : typeSize >= .xxLarge ? 2 : 3
+        let lines = stride(from: 0, to: rows.count, by: columns).map { Array(rows[$0..<min($0 + columns, rows.count)]) }
+        return ForEach(lines, id: \.first?.id) { line in
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(line) { row in
+                    if let product = byID[row.id] {
+                        ProductTile(summary: row, today: today, grouping: grouping, zoom: zoom,
+                                    onOpen: { openedProduct = product }, onQuantity: { adjusting = product })
+                    }
+                }
+                ForEach(line.count..<columns, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 0) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
         }
     }
 
@@ -208,9 +268,18 @@ struct InventoryListView: View {
     private var filterMenu: some View {
         Menu("Filter", systemImage: filter.mode == .all && filter.category == nil
              ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") {
-            Picker("Ansicht", selection: $filter.mode) {
+            Picker("Darstellung", selection: $layout) {
+                ForEach(InventoryLayout.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Picker("Gruppieren nach", selection: $grouping) {
+                ForEach(InventoryGrouping.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Picker("Anzeigen", selection: $filter.mode) {
                 ForEach(InventoryFilterMode.allCases) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.inline)
         }
     }
 
@@ -223,7 +292,10 @@ struct ProductRowView: View {
     @Environment(\.packShelf) private var shelf
     let summary: ProductSummary
     let today: CalendarDay
+    /// Grouped by product the header names it, so the row is named by its flavour.
+    var namedByFlavor = false
     let onStep: (Int) -> Void
+    let onQuantity: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var torn = 0
@@ -264,12 +336,25 @@ struct ProductRowView: View {
 
     private var status: ExpiryBadge { ExpiryBadge.of(summary.earliestExpiry, today: today) }
 
+    private var title: String { namedByFlavor ? Flavor.normalised(summary.flavor) ?? summary.name : summary.name }
+
+    private var detail: String? {
+        var shown = summary
+        if namedByFlavor, Flavor.normalised(summary.flavor) != nil { shown.flavor = nil }
+        return shown.detailLine
+    }
+
     private var names: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(summary.name).font(.foil(.headline))
+            Text(title).font(.foil(.headline))
+                .accessibilityIdentifier("product.\(summary.name)")
             // The foil colour tells products apart, not categories, so the category is written out.
-            Text([summary.detailLine, summary.category.title].compactMap { $0 }.joined(separator: "\u{00a0}· "))
+            Text([detail, summary.category.title].compactMap { $0 }.joined(separator: "\u{00a0}· "))
                 .font(.foil(.subheadline)).foregroundStyle(Color.muted)
+            if summary.baseUnit == .gram, summary.hasStock {
+                Text(Fmt.portions(quarters: QuickBooking.quarters(stock: summary.stock, portion: summary.portionAmount)))
+                    .font(.foil(.subheadline)).foregroundStyle(Color.muted)
+            }
         }
     }
 
@@ -314,16 +399,29 @@ struct ProductRowView: View {
         .accessibilityLabel(Fmt.quantity(summary.stock, unit: summary.baseUnit))
     }
 
+    private var stepGrams: Int? {
+        summary.baseUnit == .gram ? QuickBooking.step(unit: .gram, portion: summary.portionAmount) : nil
+    }
+    private var minusLabel: String { stepGrams.map { "Viertelportion abbuchen, \($0) Gramm" } ?? "Eins abbuchen" }
+    private var plusLabel: String { stepGrams.map { "Viertelportion zubuchen, \($0) Gramm" } ?? "Eins zubuchen" }
+
     private var stepControls: some View {
         HStack(spacing: 2) {
             if !summary.isArchived {
                 Button { onStep(-1) } label: { Text(verbatim: "−") }
-                    .accessibilityLabel("Eins abbuchen")
+                    .accessibilityLabel(minusLabel)
             }
-            count
+            if summary.isArchived {
+                count
+            } else {
+                Button(action: onQuantity) { count.frame(minWidth: 44, minHeight: 44).contentShape(.rect) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Menge ändern, \(Fmt.quantity(summary.stock, unit: summary.baseUnit))")
+                    .accessibilityIdentifier("amount.\(summary.name)")
+            }
             if !summary.isArchived {
                 Button { onStep(+1) } label: { Text(verbatim: "+") }
-                    .accessibilityLabel("Eins zubuchen")
+                    .accessibilityLabel(plusLabel)
             }
         }
         .buttonStyle(FoilRoundButtonStyle())

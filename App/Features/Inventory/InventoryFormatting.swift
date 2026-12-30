@@ -7,6 +7,16 @@ enum Fmt {
         "\(n.formatted()) \(unit == .gram ? "g" : "Stk")"
     }
 
+    /// "¼ Portion", "1½ Portionen": the stock of a powder in quarter portions.
+    static func portions(quarters: Int) -> String {
+        "\(portionNumber(quarters: quarters)) \((1...4).contains(quarters) ? "Portion" : "Portionen")"
+    }
+
+    static func portionNumber(quarters: Int) -> String {
+        let whole = quarters / 4, part = ["", "¼", "½", "¾"][quarters % 4]
+        return quarters == 0 ? "0" : "\(whole > 0 ? whole.formatted() : "")\(part)"
+    }
+
     static func grams(_ g: Double) -> String { "\(g.formatted(.number.precision(.fractionLength(0)))) g" }
     static func milligrams(_ mg: Double) -> String { "\(mg.formatted(.number.precision(.fractionLength(0)))) mg" }
     /// What is in an amount of a product: carbohydrates, or the sodium of a product without any.

@@ -25,8 +25,11 @@ func poll(_ timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
 extension XCUIApplication {
     /// Launch arguments of every UI test (DEBUG builds only, `TestWindows` in the app): faster transitions, which still take
     /// place, and the look. `XCUIDevice.appearance` has no effect with Xcode 27.3; `LookUITests` checks that this one has.
-    nonisolated static func testArguments(dark: Bool = false) -> [String] {
+    /// The inventory starts as the plain list, which most tests are written for; `plainList: false` gives the app's
+    /// own defaults (tiles by kind).
+    nonisolated static func testArguments(dark: Bool = false, plainList: Bool = true) -> [String] {
         ["-CarbStockInMemory", "-CarbStockFastTransitions", "-CarbStockLook", dark ? "dark" : "light"]
+            + (plainList ? ["-CarbStockPlainList"] : [])
     }
 
     /// Scrolls down until `element` lies free between the bars and can be tapped in its middle. `isHittable` alone also says yes
@@ -68,6 +71,8 @@ enum Pictures {
 
     /// Launch arguments for the look a run starts in.
     static var arguments: [String] { XCUIApplication.testArguments(dark: look == "dark") }
+    /// As `arguments`, with the inventory as a new install shows it.
+    static var defaultViewArguments: [String] { XCUIApplication.testArguments(dark: look == "dark", plainList: false) }
 
     static func take(_ app: XCUIApplication, _ name: String) throws {
         guard folder != nil else { return }
