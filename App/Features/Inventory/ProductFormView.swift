@@ -30,7 +30,7 @@ struct ProductFormView: View {
     @State private var saveError: String?
     @State private var barcode: String
     @State private var saving = false
-    /// Nach dem Sichern: Angebot, das neue Produkt zum gemeinsamen Katalog beizutragen.
+    /// After saving: the offer to contribute the new product to the shared catalog.
     @State private var offered: Product?
     private let unknownBarcode: Bool
     /// Picked in the catalog before the form opened.
@@ -40,7 +40,7 @@ struct ProductFormView: View {
     @State private var initial: ProductDraft?
     @State private var askDiscard = false
 
-    /// `barcode` kommt vorbelegt, wenn das Formular aus einem Scan geöffnet wird.
+    /// `barcode` is filled in when a scan opens the form.
     init(barcode: String = "", unknownBarcode: Bool = false, proposal: CatalogItem? = nil) {
         _barcode = State(initialValue: barcode)
         self.unknownBarcode = unknownBarcode
@@ -101,7 +101,7 @@ struct ProductFormView: View {
         }
     }
 
-    /// Angebot nach dem Sichern (nur mit Barcode und nutzbarem iCloud-Konto): freiwillig, „Fertig“ schließt ohne Senden.
+    /// The offer after saving (only with a barcode and a usable iCloud account): voluntary, "Fertig" closes without sending.
     private func savedOffer(_ product: Product, _ submitter: any CatalogSubmitting) -> some View {
         Form {
             FoilSection { Label("„\(product.name)“ ist gesichert.", systemImage: "checkmark.circle.fill") }
@@ -197,7 +197,7 @@ struct ProductFormView: View {
         .navigationTitle(editing == nil ? "Produkt anlegen" : "Produkt bearbeiten")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Als Symbol (iOS-Standard für Blätter), sonst bleibt für „Produkt anlegen“ zu wenig Platz und der Titel wird gekürzt.
+            // A symbol, as usual for sheets in iOS; a text button leaves too little room and the title "Produkt anlegen" is cut off.
             ToolbarItem(placement: .cancellationAction) {
                 Button("Abbrechen", systemImage: "xmark", role: .cancel) {
                     if hasChanges { askDiscard = true } else { dismiss() }
@@ -211,7 +211,7 @@ struct ProductFormView: View {
         .discardGuard(hasChanges, asking: $askDiscard) { dismiss() }
     }
 
-    /// Bestätigter Vorschlag: nur die Felder, zu denen der Eintrag etwas sagt.
+    /// A confirmed suggestion: only the fields the entry says something about.
     private func apply(_ fill: SuggestionFill) {
         if let value = fill.name { name = value }
         if let value = fill.brand { brand = value }
@@ -241,7 +241,7 @@ struct ProductFormView: View {
             guard product.barcode != nil, let submitter = CatalogAccess.submitter else { return dismiss() }
             saving = true
             Task {
-                // Nur anbieten, wenn Beitragen gerade gehen würde; sonst wie bisher zurück zum Bestand.
+                // Only offered when contributing would work right now; otherwise back to the inventory as before.
                 if await submitter.account() == .available { offered = product } else { dismiss() }
             }
         } catch {
