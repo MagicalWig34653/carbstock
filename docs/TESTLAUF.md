@@ -19,9 +19,7 @@ scripts/app-tests.sh -only-testing:CarbStockUITests/LookUITests  # einzelne Test
 CARBSTOCK_LOOK=both CARBSTOCK_SHOTS=/tmp/shots scripts/app-tests.sh        # alles mit Bildern in Hell und Dunkel
 ```
 
-`scripts/app-tests.sh` legt einen eigenen Simulator an, startet ihn nach dem Bauen, nimmt Dienste heraus, die niemand braucht (Siri, Widgets, Push …), und löscht ihn am Ende. Am Ende stehen die Zeiten im Protokoll (`== build`, `== tests`, `== total`).
-
-Der erste Start eines neuen Simulators dauert auf einem GitHub-Mac 2 bis 5 Minuten. Deshalb packt ein voller Lauf einen einmal gestarteten Simulator ein (GitHub-Cache `simulator-<Fassung>`), und die anderen Läufe beginnen damit (`CARBSTOCK_SIMULATOR`). Andere Zweige sehen nur, was ein voller Lauf auf `main` abgelegt hat, also der Nachtlauf. Fehlt der Cache, startet der Lauf wie bisher einen neuen.
+`scripts/app-tests.sh` legt einen eigenen Simulator an, startet ihn nach dem Bauen und löscht ihn am Ende. Dienste, die niemand braucht (Siri, Hintergrundbild, Suche, Widgets, Push …), sind schon vor dem ersten Start abgeschaltet. Steht im Protokoll `warning: … unused services are off`, hat eine neue Fassung von Xcode das geändert, und der Lauf wird langsam. Am Ende stehen die Zeiten im Protokoll (`== build`, `== boot`, `== tests`, `== total`).
 
 Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer alles.
 
