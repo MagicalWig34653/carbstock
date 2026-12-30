@@ -39,17 +39,19 @@ Bei GitHub: `gh workflow run ci.yml --ref <zweig>`, mit `-f full=true` immer all
 
 ## Gemessene Zeiten
 
-| | vorher | nachher |
+Alle Zeiten von Anfang bis Ende je Mac, ohne Wartezeit auf einen freien Mac.
+
+| | vorher | jetzt (seit 30.12.2026, PR 36) |
 |---|---|---|
-| Voll bei GitHub, je Mac von Anfang bis Ende | 125 min (hell) und 55 min (dunkel), Lauf 52348881967 | 26,2 / 23,6 / 23,4 / 20,1 / 24,8 min, Lauf 52602250934 |
-| Voll lokal, je Teil, ein Simulator | nicht gemessen | 7 bis 8 min, alle fünf nacheinander etwa 40 min |
-| Klein lokal, größter Fall (Produktformular: 12 UI-Tests, 276 App-Tests) | gab es nicht, immer 125 min | 7,1 min |
-| Klein lokal, echte Änderung im Einkauf (7 UI-Tests, 276 App-Tests) | 125 min | 4,8 min |
-| Klein bei GitHub, dieselbe Änderung, fünf Macs, Lauf 52620616245 | 125 min | 9,1 bis 11,9 min, **Ziel verfehlt** |
+| Voll bei GitHub | 109 bis 147 min (hell), rund 55 min (dunkel) | 20,9 / 19,7 / 22,5 / 22,1 / 23,0 min, Lauf 52784426089 |
+| Voll lokal, je Teil, ein Simulator | nicht gemessen | 8,5 bis 9,5 min, alle fünf nacheinander rund 45 min |
+| Klein bei GitHub, größter Fall (Produktformular: 12 UI-Tests, 277 App-Tests), fünf Macs | gab es nicht, immer alles | 7,4 / 7,8 / 8,6 / 4,7 / 7,5 min, Lauf 52810298398 |
+| Klein lokal, derselbe Fall | gab es nicht | 7,0 min |
+| Klein lokal, Änderung im Einkauf (7 UI-Tests, 277 App-Tests) | gab es nicht | 4,8 min, noch ohne PR 36 gemessen |
 | Rechenkern | 1,3 min | 0,3 min lokal |
 
-Ein GitHub-Mac braucht für dieselben Tests etwa das 2,3-Fache, und die Macs dort sind verschieden schnell. Wartezeit auf einen freien Mac ist nicht mitgezählt.
+Zwischenstand vom 28. bis 30.12., vor PR 36: Der volle Lauf war schon verteilt, aber nicht verlässlich. Längster Teil je Lauf: 26,7 (52560764631), 26,6 (52574271271), 26,9 (52585316652), 28,4 (52585481392), 26,2 (52602250934), **33,5** (52599695077), **31,3** (52622493976) und 27,4 min (52750563139). Der kleine Lauf brauchte 9,1 bis 11,9 min (52620616245), davor bis 13,4 min (52572397275).
 
-Die kleine Stufe hält ihre 10 Minuten deshalb nur lokal ein. Bei GitHub vergehen etwa 8 Minuten, bevor der erste Test beginnt (Bauen 1,5 bis 2, Simulatorstart 3 bis 4, erster Start der App im Simulator 3), gleich wie wenig getestet wird. Kleine Änderungen also mit `scripts/test.sh changed` prüfen.
+Der Grund war der erste Start des Simulators: Rund 280 Dienste liefen gleichzeitig an, je nach Mac dauerte das 98 bis 558 s, und danach vergingen noch fast 3 Minuten bis zum ersten Test. Jetzt starten die unnötigen Dienste gar nicht erst: Der Simulatorstart dauert 40 bis 110 s, der erste Test beginnt etwa 1 Minute später.
 
-Wird ein Lauf wieder langsam: Die Protokolle `test-log-N` hängen am Lauf. `== build`, `== boot` und `== tests` zeigen, welcher Abschnitt es ist. Bei einer neuen iOS-Fassung zuerst die Liste der herausgenommenen Dienste in `scripts/app-tests.sh` prüfen.
+Wird ein Lauf wieder langsam: Die Protokolle `test-log-N` hängen am Lauf. `== build`, `== boot` und `== tests` zeigen, welcher Abschnitt es ist. Bei einer neuen iOS-Fassung zuerst die Liste der abgeschalteten Dienste in `scripts/app-tests.sh` prüfen.
