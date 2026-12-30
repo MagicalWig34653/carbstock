@@ -66,21 +66,11 @@ jobs:
           path: ${{ runner.temp }}/dd/CompilationCache.noindex
           key: compile-xcode-27.3-${{ github.sha }}
           restore-keys: compile-xcode-27.3-
-      # A simulator that has booted before: the first boot of a new one takes up to five minutes here.
-      - id: runtime
-        run: echo "build=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and .platform == "iOS") | .buildversion] | sort | join("-")')" >> "$GITHUB_OUTPUT"
-      - id: simulator
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/simulator.tgz
-          key: simulator-${{ steps.runtime.outputs.build }}
       - name: Tests
         env:
           CARBSTOCK_LOOK: ${{ needs.level.outputs.look }}
           CARBSTOCK_SHOTS: ${{ runner.temp }}/shots
           CARBSTOCK_DERIVED: ${{ runner.temp }}/dd
-          CARBSTOCK_SIMULATOR: ${{ runner.temp }}/simulator.tgz
-          CARBSTOCK_SAVE_SIMULATOR: ${{ matrix.part.core }}
         run: |
           # shellcheck disable=SC2086 # one argument per selected test
           scripts/app-tests.sh $TESTS
@@ -93,11 +83,6 @@ jobs:
         with:
           path: ${{ runner.temp }}/dd/CompilationCache.noindex
           key: compile-xcode-27.3-${{ github.sha }}
-      - uses: actions/cache/save@v4
-        if: matrix.part.core && steps.simulator.outputs.cache-hit != 'true'
-        with:
-          path: ${{ runner.temp }}/simulator.tgz
-          key: simulator-${{ steps.runtime.outputs.build }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
