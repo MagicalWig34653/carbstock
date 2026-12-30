@@ -43,7 +43,7 @@ Alle Zeiten von Anfang bis Ende je Mac, ohne Wartezeit auf einen freien Mac.
 
 | | vorher | jetzt (seit 30.12.2026, PR 36) |
 |---|---|---|
-| Voll bei GitHub | 109 bis 147 min (hell), rund 55 min (dunkel) | 20,9 / 19,7 / 22,5 / 22,1 / 23,0 min, Lauf 52784426089 |
+| Voll bei GitHub | 109 bis 147 min (hell), rund 55 min (dunkel) | 20,9 / 19,7 / 22,5 / 22,1 / 23,0 min, Lauf 52784426089; 21,7 / 18,2 / 18,8 / 22,5 / 21,0 min, Lauf 52815194137 auf `main` |
 | Voll lokal, je Teil, ein Simulator | nicht gemessen | 8,5 bis 9,5 min, alle fünf nacheinander rund 45 min |
 | Klein bei GitHub, größter Fall (Produktformular: 12 UI-Tests, 277 App-Tests), fünf Macs | gab es nicht, immer alles | 7,4 / 7,8 / 8,6 / 4,7 / 7,5 min, Lauf 52810298398 |
 | Klein lokal, derselbe Fall | gab es nicht | 7,0 min |
@@ -52,6 +52,6 @@ Alle Zeiten von Anfang bis Ende je Mac, ohne Wartezeit auf einen freien Mac.
 
 Zwischenstand vom 28. bis 30.12., vor PR 36: Der volle Lauf war schon verteilt, aber nicht verlässlich. Längster Teil je Lauf: 26,7 (52560764631), 26,6 (52574271271), 26,9 (52585316652), 28,4 (52585481392), 26,2 (52602250934), **33,5** (52599695077), **31,3** (52622493976) und 27,4 min (52750563139). Der kleine Lauf brauchte 9,1 bis 11,9 min (52620616245), davor bis 13,4 min (52572397275).
 
-Der Grund war der erste Start des Simulators: Rund 280 Dienste liefen gleichzeitig an, je nach Mac dauerte das 98 bis 558 s, und danach vergingen noch fast 3 Minuten bis zum ersten Test. Jetzt starten die unnötigen Dienste gar nicht erst: Der Simulatorstart dauert 40 bis 110 s, der erste Test beginnt etwa 1 Minute später.
+Der Grund war der erste Start des Simulators: Rund 280 Dienste liefen gleichzeitig an, je nach Mac dauerte das 98 bis 558 s, und danach vergingen noch fast 3 Minuten bis zum ersten Test. Jetzt starten die unnötigen Dienste gar nicht erst: Der Simulatorstart dauert 43 bis 114 s, der erste Test beginnt etwa 1 Minute später.
 
 Wird ein Lauf wieder langsam: Die Protokolle `test-log-N` hängen am Lauf. `== build`, `== boot` und `== tests` zeigen, welcher Abschnitt es ist. Bei einer neuen iOS-Fassung zuerst die Liste der abgeschalteten Dienste in `scripts/app-tests.sh` prüfen.
