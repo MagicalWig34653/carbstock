@@ -99,7 +99,7 @@ struct UseFirstView: View {
         let batch = products.lazy.flatMap { $0.batches ?? [] }.first { $0.id == e.batch.id }
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                FoilMark(look: shelf.look(e.product.id), fade: badge.fade)
+                FoilMark(look: shelf.look(e.product.id))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(e.product.displayName).font(.foil(.headline))
                     Text(Self.rowText(product: e.product, quantity: e.remainingQuantity, carbsG: e.carbsG))

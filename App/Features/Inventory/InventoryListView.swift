@@ -237,7 +237,7 @@ struct ProductRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            FoilMark(look: shelf.look(summary.id), empty: summary.stock <= 0, fade: status.fade)
+            FoilMark(look: shelf.look(summary.id), empty: summary.stock <= 0)
                 .tearOff(torn, look: shelf.look(summary.id))
                 .dropIn(dropped, look: shelf.look(summary.id))
                 .accessibilityElement()
@@ -268,7 +268,7 @@ struct ProductRowView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(summary.name).font(.foil(.headline))
             // The foil colour tells products apart, not categories, so the category is written out.
-            Text([summary.detailLine, summary.category.title].compactMap { $0 }.joined(separator: " · "))
+            Text([summary.detailLine, summary.category.title].compactMap { $0 }.joined(separator: "\u{00a0}· "))
                 .font(.foil(.subheadline)).foregroundStyle(Color.muted)
         }
     }

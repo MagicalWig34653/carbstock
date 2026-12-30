@@ -42,7 +42,8 @@ struct PackColorSection: View {
             let hex = isFlavor ? look.flavor : look.pack
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+                    // A soft hyphen: with large text the word is wider than the row.
+                    Text(isFlavor ? "Geschmacks\u{AD}farbe" : "Packungs\u{AD}farbe")
                     Text(value).font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
                 Spacer(minLength: 4)

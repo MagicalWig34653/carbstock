@@ -28,7 +28,7 @@ UI = "CarbStockUITests"
 
 INVENTORY = ["CareRoundUITests", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
              "EmptyStateGoesAwayUITests/testHiddenInventoryNamesTheReason", "HigFixesUITests/testProductAndBatchSheetsAsk", "SodiumUITests",
-             "ReviewPicturesUITests/testPackShapes"]
+             "ReviewPicturesUITests/testPackShapes", "ReviewPicturesUITests/testPackSoldOutAndLargeText"]
 BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/testCatalogHitLight", "CatalogUITests/testLookupStatesLight",
            "CatalogBrowseUITests/testBrowseAndTakeOverLight", "CatalogBrowseUITests/testScannerOpensOverTheForm"]
 SHOPPING = ["PurchaseVerdictUITests", "HigFixesUITests/testShoppingSheetsAsk", "HigFixesUITests/testShoppingAndHistoryActions",

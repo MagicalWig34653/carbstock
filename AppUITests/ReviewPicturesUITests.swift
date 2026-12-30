@@ -76,7 +76,7 @@ final class ReviewPicturesUITests: XCTestCase {
         appears(element)
     }
 
-    /// Every shape on the shelf and in its product.
+    /// Every shape on the shelf and in its product, a chosen colour next to a near date, and an own colour.
     func testPackShapes() throws {
         let app = try launchWithPacks()
         appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
@@ -89,6 +89,26 @@ final class ReviewPicturesUITests: XCTestCase {
             try Pictures.take(app, "11-pack-\(index + 1)")
             app.navigationBars.buttons.firstMatch.tap()
         }
+
+        // A chosen colour keeps its full strength next to a near best-before date.
+        app.tabBars.buttons["Zuerst"].tap()
+        appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
+        try Pictures.take(app, "16-use-first-colours")
+        app.tabBars.buttons["Bestand"].tap()
+
+        // An own colour: the picker marks it, below the last row of the palette.
+        let own = app.staticTexts["Eigene Mischung"].firstMatch
+        reach(own, app)
+        own.tap()
+        appears(app.buttons["Bearbeiten"])
+        app.buttons["Bearbeiten"].tap()
+        let packColour = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Packungsfarbe'")).firstMatch
+        reach(packColour, app)
+        packColour.tap()
+        appears(app.navigationBars["Packungsfarbe"])
+        reach(app.staticTexts["Eigene Farbe"], app)
+        app.swipeUp()
+        try Pictures.take(app, "17-colour-own")
     }
 
     /// The whole way of the two colours: suggestion from the flavour, picking, saving, opening again.
@@ -156,5 +176,46 @@ final class ReviewPicturesUITests: XCTestCase {
         app.buttons["Bearbeiten"].tap()
         says("Packungsfarbe", "Schwarz")
         says("Geschmacksfarbe", "Mango")
+    }
+
+    /// A product without stock, and large text on the shelf, the colour rows and the palette.
+    func testPackSoldOutAndLargeText() throws {
+        let app = try launchWithPacks()
+        func type(_ field: XCUIElement, _ text: String) {
+            reach(field, app)
+            field.tap()
+            field.typeText(text)
+            app.buttons["keyboardDone"].firstMatch.tap()
+        }
+        func row(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+
+        // Without stock a product leaves the empty silhouette.
+        appears(app.buttons["Produkt anlegen"].firstMatch)
+        app.buttons["Produkt anlegen"].firstMatch.tap()
+        appears(app.navigationBars["Produkt anlegen"])
+        type(app.textFields["Name"], "Leergel")
+        type(app.textFields["z. B. 25"], "25")
+        app.navigationBars["Produkt anlegen"].buttons["Sichern"].tap()
+        reach(app.staticTexts["Leergel"].firstMatch, app)
+        try Pictures.take(app, "18-sold-out")
+
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        let first = app.staticTexts["Anstieg Mix"].firstMatch
+        appears(first)
+        try Pictures.take(app, "19-large-text-inventory")
+        reach(first, app)
+        first.tap()
+        appears(app.buttons["Bearbeiten"])
+        app.buttons["Bearbeiten"].tap()
+        app.scroll(to: row("Geschmacksfarbe"), swipes: 12)
+        appears(row("Geschmacksfarbe"))
+        try Pictures.take(app, "20-large-text-colour-rows")
+        row("Geschmacksfarbe").tap()
+        appears(app.navigationBars["Geschmacksfarbe"])
+        try Pictures.take(app, "21-large-text-palette")
     }
 }

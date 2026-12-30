@@ -35,7 +35,7 @@ enum SampleData {
             _ = try? service.createProduct(jelly)
             var mix = ProductDraft()
             mix.name = "Eigene Mischung"; mix.category = .homemade; mix.carbsPerPortionG = 60; mix.quantity = 3
-            mix.packColor = .picked(.hue(.lime))
+            mix.packColor = .picked(.custom(0x0F8B8D))
             _ = try? service.createProduct(mix)
             insertCapsule(into: context)
             for product in (try? context.fetch(FetchDescriptor<Product>())) ?? [] {
