@@ -1,6 +1,8 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 29.12.2026
+**Stand:** 30.12.2026
+
+**Farbe bei nahem MHD (30.12., PR 25):** Packungen verblassen nicht mehr; Zeilentitel der Farbwahl trennen bei großer Schrift. TestFlight-Build 14 (Merge c16ddca) ist als Archiv vorbereitet, Upload nach Sichtung der Bilder; `CURRENT_PROJECT_VERSION` wird beim Archivieren gesetzt. Offen: „Im Katalog stöbern“ auf „Bestand“ ist bei großer Schrift abgeschnitten.
 
 **Katalog-Farben (29.12.):** Der Import setzt Packungs- und Geschmacksfarbe aus einer Farbliste (`--colors`); „Vorschlag übernehmen“ trägt sie ins Formular ein (seit Build 13). Der Maintainer hat am 29.12. importiert: Development und Production, 158 Einträge mit Farben.
 
