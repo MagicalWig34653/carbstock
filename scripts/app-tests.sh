@@ -2,8 +2,6 @@
 # App and UI tests on a simulator of their own: created here, deleted at the end. Used by CI, the local recipe and by hand.
 # Usage: scripts/app-tests.sh [-only-testing:CarbStockUITests/Class/test …]     (no argument: everything)
 # CARBSTOCK_LOOK: light (default), dark or both (every review picture in both looks). CARBSTOCK_SHOTS: folder for the pictures. CARBSTOCK_DERIVED: build folder.
-# CARBSTOCK_SIMULATOR: archive of a simulator that has booted before; the first boot of a new one takes minutes on a CI Mac.
-# Without the archive the run boots a new one, and with CARBSTOCK_SAVE_SIMULATOR=true it also writes the archive.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DERIVED="${CARBSTOCK_DERIVED:-build/DerivedData}"
@@ -19,56 +17,50 @@ read -r runtime root < <(xcrun simctl list runtimes ios -j | python3 -I -c 'impo
 r = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]
 print(r["identifier"], r["runtimeRoot"])')
 device="$(xcrun simctl create "CarbStock tests $$" 'iPhone 18 Pro' "$runtime")"
-trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true' EXIT
+state="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$device" # belongs to the launchd of this simulator
+trap 'xcrun simctl shutdown "$device" >/dev/null 2>&1 || true; xcrun simctl delete "$device" >/dev/null 2>&1 || true; rm -rf "$state"' EXIT
 
-home="$HOME/Library/Developer/CoreSimulator/Devices/$device"
-archive="${CARBSTOCK_SIMULATOR:-}"
-if [ -s "$archive" ]; then
-  rm -rf "$home/data"
-  tar -C "$home" -xzf "$archive"
-fi
-
-# Services of the simulated iPhone that neither the app nor a test uses (Siri, widgets, push, news, home, music, …). A CI Mac
+# Services of the simulated iPhone that neither the app nor a test uses (Siri, wallpaper, search, widgets, push, news, home, music, …). A CI Mac
 # has 7 GB and three cores: with all of them running it had no free memory, and `apsd` with its log took two of the cores.
 # Not on the list: files, notifications, keyboard, health, contacts, installing and starting apps. `sleepd` has to stay, the
 # alarm service asks for it without end, and `gamed` and `gamesaved`: without them ending an app takes ten seconds longer.
 # Without the services of the watch (`nano…`) a boot never ends.
-unused=(accessibility.heard activityawardsd activitysharingd amsaccountsd amsengagementd amsondevicestoraged announced
-  ap.adprivacyd ap.promotedcontentd appstorecomponentsd appstored apsd assistant_cdmd assistant_service assistantd avatarsd
-  avconferenced biomesyncd bookdatastored businessservicesd calaccessd callintelligenced chronod cloudphotod
-  commandandcontrol corespeechd dataaccess.dataaccessd email.maild exchangesyncd familycircled familynotificationd financed
-  findmy.findmylocated finhealthd fitcore fitcore.session fitnesscoachingd fitnessintelligenced generativeexperiencesd
-  geoanalyticsd healthappd healthcontentd healtheventsd healthrecordsd homed homeeventsd icloudmailagent imageplaygroundd
-  imtransferagent intelligencecontextd intelligenceflowd intelligenceplatformd intelligencetasksd itunescloudd itunesstored
-  knowledgeconstructiond Maps.geocorrectiond Maps.mapssyncd Maps.pushdaemon maps.destinationd mediaanalysisd
-  mediaanalysisd.service mediastream.mstreamd merchantd mlhostd modelcatalogd modelmanagerd musicd nanobackupd navd newsd
-  parsec-fbf parsecd passd peopled photoanalysisd photosface proactiveeventtrackerd rapportd remindd routined safetycheckd
-  ScreenTimeAgent ScreenTimeSettingsAgent sensorkitd shazamd shazameventsd siriactionsd siriinferenced siriknowledged
-  sirittsd sociallayerd speechmaintenanced spotlightknowledged spotlightknowledged.updater StatusKitAgent stickersd suggestd
-  synapse.contentlinkingd textunderstandingd tipsd translationd triald tvremoted UsageTrackingAgent ValidUpdater
-  videosubscriptionsd voicebankingd wcd weatherd)
+unused=(accessibility.axassetsd accessibility.heard activityawardsd activitysharingd amsaccountsd amsengagementd amsondevicestoraged
+  announced ap.adprivacyd ap.promotedcontentd appleaccountd appstorecomponentsd appstored apsd assetsubscriptiond
+  assistant_cdmd assistant_service assistantd avatarsd avconferenced biomesyncd bookdatastored businessservicesd calaccessd
+  callintelligenced carkitd cdpd chronod ClipServices.clipserviced cloudphotod cmfsyncagent commandandcontrol corespeechd
+  dataaccess.dataaccessd diagnosticextensionsd dmd donotdisturbd eligibilityd email.maild exchangesyncd familycircled
+  FamilyControlsAgent familynotification fileindexerd financed findmy.findmylocated finhealthd fitcore fitcore.session
+  fitnesscoachingd fitnessintelligenced followupd generativeexperiencesd geoanalyticsd geod healthappd healthcontentd
+  healtheventsd healthrecordsd homed homeeventsd hybridsearchd icloudmailagent identityservicesd ids_simd imageplaygroundd
+  imcore.imtransferagent ind intelligencecontextd intelligenceflowd intelligenceplatformd intelligencetasksd itunescloudd
+  itunesstored knowledgeconstructiond linkd liveactivitiesd MapKit.SnapshotService maps.destinationd Maps.geocorrectiond
+  Maps.mapspushd Maps.mapssyncd mediaanalysisd mediaanalysisd.service mediastream.mstreamd merchantd mlhostd mobileassetd
+  modelcatalogd modelmanagerd musicd nanobackupd navd newsd parsec-fbf parsecd passd peopled photoanalysisd photosface
+  PosterBoard proactiveeventtrackerd purplebuddy.budd rapportd remindd replicatord routined SafariBookmarksSyncAgent
+  safetycheckd ScreenTimeAgent ScreenTimeSettingsAgent searchd sensorkitd sharingd shazamd shazameventsd
+  siri.context.service siriactionsd siriinferenced siriknowledged sirittsd sociallayerd speechmaintenanced
+  spotlightknowledged spotlightknowledged.updater StatusKitAgent stickersd suggestd synapse.contentlinkingd
+  telephonyutilities.callservicesd textunderstandingd tipsd translationd triald tvremoted UsageTrackingAgent ValidUpdater
+  videosubscriptionsd voicebankingd wcd weatherd WebBookmarks.webbookmarksd)
+# Written before the first boot, so they never start. Taking them out of a booting simulator (`launchctl bootout`) waited up
+# to four minutes on a CI Mac, and by then all of them were running. `simctl boot --disabledJob` has no effect with Xcode 27.3.
+mkdir -m 700 "$state"
+python3 -I -c 'import plistlib, sys
+plistlib.dump({f"com.apple.{name}": True for name in sys.argv[2:]}, open(sys.argv[1], "wb"))' "$state/disabled.plist" "${unused[@]}"
 
 settings=(-project CarbStock.xcodeproj -scheme CarbStock -derivedDataPath "$DERIVED"
   CODE_SIGNING_ALLOWED=NO CARBSTOCK_CLOUDKIT=NO COMPILATION_CACHE_ENABLE_CACHING=YES COMPILER_INDEX_STORE_ENABLE=NO)
 xcodebuild build-for-testing "${settings[@]}" -destination 'generic/platform=iOS Simulator' "ARCHS=$(uname -m)" \
   -showBuildTimingSummary >"$BUILD_LOG" 2>&1 || { grep -E "error:|\*\* " "$BUILD_LOG" | sort -u; exit 1; }
 since build
-jobs=("${unused[@]/#/$root/System/Library/LaunchDaemons/com.apple.}")
-boot() {
-  xcrun simctl boot "$device" # its option --disabledJob has no effect with Xcode 27.3, so they are taken out before they get going
-  xcrun simctl spawn "$device" launchctl bootout user/foreground "${jobs[@]/%/.plist}" || true
-  perl -e 'alarm 900; exec @ARGV' xcrun simctl bootstatus "$device" >/dev/null ||
-    { echo "error: the simulator does not boot; with a new iOS, check the list of unused services"; exit 1; }
-}
 # Not beside the build: a CI Mac has no memory for both, each waited for the other and together they took ten minutes.
 booting=$SECONDS
-boot
-if [ -n "$archive" ] && [ ! -s "$archive" ] && [ "${CARBSTOCK_SAVE_SIMULATOR:-}" = true ]; then
-  xcrun simctl shutdown "$device"
-  mkdir -p "$(dirname "$archive")"
-  tar -C "$home" -czf "$archive" data
-  boot
-fi
+xcrun simctl boot "$device"
+perl -e 'alarm 900; exec @ARGV' xcrun simctl bootstatus "$device" >/dev/null ||
+  { echo "error: the simulator does not boot; with a new iOS, check the list of unused services"; exit 1; }
+off="$(xcrun simctl spawn "$device" launchctl print-disabled user/foreground | grep -c '=> disabled')" || true
+[ "$off" = "${#unused[@]}" ] || echo "warning: $off of ${#unused[@]} unused services are off, the run will be slow"
 since boot "$booting"
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
 

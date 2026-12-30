@@ -177,8 +177,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - „Vorschlag übernehmen“ setzt die Farben des Eintrags ins Formular. Eine selbst gewählte Farbe (und eine aus einer neueren Version) bleibt. Die Farben eines vorher übernommenen Vorschlags werden ersetzt. Grund: Die Wahl des Nutzers geht vor; die Automatik soll nicht vom ersten Treffer hängen bleiben.
 - Gesendet werden Farben weiterhin nie (Beiträge tragen keine).
 
-## 2026-12-29: Läufe bei GitHub beginnen mit einem Simulator, der schon einmal gestartet ist
-- Entscheidung: Ein voller Lauf packt den Datenordner eines einmal gestarteten Simulators ein (300 bis 700 MB) und legt ihn im GitHub-Cache ab, Schlüssel sind die installierten iOS-Fassungen, sortiert. `scripts/app-tests.sh` packt ihn in den neu angelegten Simulator aus. Kleine Läufe bekommen je Mac höchstens 2 statt 2,5 Minuten Tests.
-- Grund: Der erste kleine Lauf bei GitHub (52572397275) brauchte 6,0 bis 13,4 Minuten statt höchstens 10. Davon war der erste Start des Simulators 98 bis 297 s. Mit dem eingepackten Simulator: 80 statt 140 s auf demselben GitHub-Mac, lokal 3 statt 24 s.
-- Nachgemessen (Lauf 52620616245, Simulator aus dem Cache): Start 167 und 237 s auf zwei langsamen Macs. Der Gewinn aus der Einzelmessung ist dort nicht zu sehen. Die kleine Stufe bleibt bei GitHub über 10 Minuten und läuft deshalb lokal.
-- Verworfen: Dienste schon vor dem Start abschalten (`disabled.plist` des Simulators). `simctl` löscht die Datei beim Start eines neuen Simulators.
+## 2026-12-30: Unnötige Dienste des Simulators starten gar nicht erst
+- Entscheidung: `scripts/app-tests.sh` schreibt vor dem ersten Start die Liste der abgeschalteten Dienste in den Zustandsordner des Simulators (`/private/var/tmp/com.apple.CoreSimulator.SimDevice.<ID>/disabled.plist`). Dazugekommen sind Hintergrundbild, Suche, Teilen, Karten und rund 30 weitere.
+- Grund: Ein GitHub-Mac hat drei Kerne und 7 GB. Bisher nahm der Lauf die Dienste erst aus dem startenden Simulator heraus. Dieser Aufruf wartete dort bis zu vier Minuten, und bis dahin liefen alle. Der Start schwankte zwischen 98 und 558 s, einzelne volle Läufe lagen dadurch über 30 Minuten (52599695077: 33,5; 52622493976: 31,3).
+- Gemessen am Mac: 78 statt 133 Prozesse, halb so viel Speicher, Start 12 bis 19 statt 17 bis 30 s.
+- Ersetzt den eingepackten Simulator aus dem GitHub-Cache vom 29.12. Der brachte in echten Läufen keinen sichtbaren Gewinn.
