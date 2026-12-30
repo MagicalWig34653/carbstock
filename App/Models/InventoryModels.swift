@@ -41,6 +41,9 @@ final class Product {
     var sodiumPerPortionMg: Double?
     /// Additive with default: old records are not bicarbonate.
     var hasBicarbonate: Bool = false
+    /// Own rating (1 to 5 stars) and short note, `nil` = not rated. Additive; private, never in the catalog.
+    var rating: Int?
+    var ratingNote: String?
     var isArchived: Bool = false
     var createdAt: Date = Date.now
     var updatedAt: Date = Date.now
@@ -73,6 +76,7 @@ final class Product {
     var category: ProductCategory { ProductCategory(rawValue: categoryRaw) ?? .gel }
     var baseUnit: BaseUnit { BaseUnit(rawValue: baseUnitRaw) ?? .piece }
     var displayName: String { info.displayName }
+    var ownRating: ProductRating { ProductRating(stars: rating, note: ratingNote) }
 
     var info: ProductInfo {
         ProductInfo(id: id, name: name, brand: brand, flavor: flavor, category: category, baseUnit: baseUnit,
@@ -81,7 +85,7 @@ final class Product {
                     hasCaffeine: hasCaffeine, hasLactate: hasLactate, barcode: barcode, packColor: packColor,
                     flavorColor: flavorColor, proteinPerPortionG: proteinPerPortionG,
                     caffeinePerPortionMg: caffeinePerPortionMg, sodiumPerPortionMg: sodiumPerPortionMg,
-                    hasBicarbonate: hasBicarbonate)
+                    hasBicarbonate: hasBicarbonate, rating: rating, ratingNote: ratingNote)
     }
 
     var catalogContribution: CatalogContribution? {

@@ -46,7 +46,7 @@ import Testing
         let product = try gel(inventory)
         try inventory.rate(product, tapping: 3)
         try inventory.setRatingNote("ok", on: product)
-        var draft = ProductDraft(product: product)
+        var draft = ProductDraft(product)
         draft.name = "Umbenannt"
         try inventory.update(product, with: draft)
         #expect(product.rating == 3 && product.ratingNote == "ok")

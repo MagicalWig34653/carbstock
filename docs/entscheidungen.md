@@ -202,3 +202,11 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Lange Produktnamen stehen ganz im Inhalt (Abschnittstitel im Katalog, erste Zeile im Produktdetail). Grund: Die Titelleiste schneidet sie ab.
 - Koffein-Stimmen beim Prüfen zählen wie Natrium über `CatalogMerge.electorate`.
 - Ersetzt aus „Sortiment im gemeinsamen Katalog“ (29.12.) die Regel, dass nur Kategorien ohne Bedarf im Merker „schon beigetragen“ stehen. Grund: Die Karte verlangt das Ergänzen-Angebot auch, wenn nur die Kategorie fehlt.
+
+## 2026-12-31: Eigene Bewertung je Produkt (Karte 37B71FCD)
+- Aufgesetzt auf `brain/tiles-c7b0e2f3` (PR 38) und PR 27, beide noch offen: Lino will Kacheln, Bewertung und Koffein in einer Version.
+- Zwei optionale Felder am Produkt: `rating` (1 bis 5, leer = nicht bewertet) und `ratingNote`. Privat: Sicherung, Import und Zusammenführen ja, gemeinsamer Katalog nie (`ProductRatingTests`).
+- Sterne und Notiz werden direkt im Produkt geändert, nicht über „Bearbeiten“. Grund: Linos freigegebenes Bild; gilt nur für die Bewertung, sie steht nirgends ein zweites Mal (Ausnahme zum Eintrag vom 25.12.).
+- Beim Zusammenführen bleibt die Bewertung des bleibenden Produkts; nur was dort fehlt, kommt vom anderen.
+- In Liste und Kacheln steht „★4“ klein bei der Marke bzw. unter dem Namen; VoiceOver sagt „4 Sterne“.
+

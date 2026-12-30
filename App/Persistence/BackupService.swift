@@ -108,6 +108,8 @@ final class BackupService {
             model.caffeinePerPortionMg = p.caffeinePerPortionMg
             model.sodiumPerPortionMg = p.sodiumPerPortionMg
             model.hasBicarbonate = p.hasBicarbonate
+            model.rating = p.ownRating.stars
+            model.ratingNote = p.ownRating.note
             model.isArchived = p.isArchived
             if let t = doc.recordTimes[p.id] {
                 model.createdAt = t.createdAt
@@ -270,6 +272,8 @@ final class BackupService {
         if target.barcode == nil { target.barcode = source.barcode }
         if target.packColor == nil { target.packColor = source.packColor }
         if target.flavorColor == nil { target.flavorColor = source.flavorColor }
+        let rating = target.info.ownRating.filledUp(from: source.info.ownRating)
+        (target.rating, target.ratingNote) = (rating.stars, rating.note)
         source.isArchived = true
         source.updatedAt = now()
         target.updatedAt = now()

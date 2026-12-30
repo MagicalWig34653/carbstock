@@ -54,6 +54,8 @@ struct ProductSummary: Identifiable, Hashable, Sendable {
     /// `nil` if the sodium per portion is unknown.
     var sodiumTotalMg: Double? = 0
     var isArchived: Bool
+    /// Own rating, `nil` = not rated.
+    var rating: Int?
     var stock: Int
     var carbsTotalG: Double
     /// Earliest best-before among batches with stock > 0; nil if none has one.
