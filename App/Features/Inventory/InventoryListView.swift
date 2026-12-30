@@ -271,18 +271,24 @@ struct InventoryListView: View {
     private var filterMenu: some View {
         Menu("Filter", systemImage: filter.mode == .all && filter.category == nil
              ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") {
-            Picker("Darstellung", selection: $layout) {
-                ForEach(InventoryLayout.allCases) { Text($0.title).tag($0) }
+            Section("Darstellung") {
+                Picker("Darstellung", selection: $layout) {
+                    ForEach(InventoryLayout.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
             }
-            .pickerStyle(.inline)
-            Picker("Gruppieren nach", selection: $grouping) {
-                ForEach(InventoryGrouping.allCases) { Text($0.title).tag($0) }
+            Section("Gruppieren nach") {
+                Picker("Gruppieren nach", selection: $grouping) {
+                    ForEach(InventoryGrouping.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
             }
-            .pickerStyle(.inline)
-            Picker("Anzeigen", selection: $filter.mode) {
-                ForEach(InventoryFilterMode.allCases) { Text($0.title).tag($0) }
+            Section("Anzeigen") {
+                Picker("Anzeigen", selection: $filter.mode) {
+                    ForEach(InventoryFilterMode.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.inline)
             }
-            .pickerStyle(.inline)
         }
     }
 
