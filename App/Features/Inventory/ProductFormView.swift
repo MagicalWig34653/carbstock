@@ -18,6 +18,7 @@ struct ProductFormView: View {
     @State private var suggestedColors: (pack: PackColor?, flavor: PackColor?)
     @Query(sort: [SortDescriptor(\Product.createdAt), SortDescriptor(\Product.name)]) private var products: [Product]
     @State private var hasCaffeine = false
+    @State private var caffeine: Double?
     @State private var hasLactate = false
     @State private var category: ProductCategory = .gel
     @State private var baseUnit: BaseUnit = .piece
@@ -56,6 +57,7 @@ struct ProductFormView: View {
         _packColor = State(initialValue: d.packColor)
         _flavorColor = State(initialValue: d.flavorColor)
         _hasCaffeine = State(initialValue: d.hasCaffeine)
+        _caffeine = State(initialValue: d.caffeinePerPortionMg)
         _hasLactate = State(initialValue: d.hasLactate)
         _category = State(initialValue: d.category)
         _baseUnit = State(initialValue: d.baseUnit)
@@ -74,7 +76,7 @@ struct ProductFormView: View {
 
     private var draft: ProductDraft {
         var d = ProductDraft()
-        d.name = name; d.brand = brand; d.flavor = flavor; d.hasCaffeine = hasCaffeine; d.hasLactate = hasLactate; d.category = category; d.baseUnit = baseUnit
+        d.name = name; d.brand = brand; d.flavor = flavor; d.hasCaffeine = hasCaffeine; d.caffeinePerPortionMg = caffeine; d.hasLactate = hasLactate; d.category = category; d.baseUnit = baseUnit
         d.portionAmount = portion ?? 0
         d.carbsPerPortionG = carbs
         d.sodiumPerPortionMg = sodium
@@ -152,6 +154,17 @@ struct ProductFormView: View {
                 }
                 if category == .gel {
                     Toggle("Mit Koffein", isOn: $hasCaffeine)
+                    if hasCaffeine {
+                        // The field takes only the width of its value, so the label is not cut off.
+                        let label = "Koffein je Portion (mg)"
+                        LabeledContent {
+                            NumberField(label, prompt: "optional", value: $caffeine)
+                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 100)
+                        } label: {
+                            Text(label)
+                        }
+                    }
                     Toggle("Mit Laktat", isOn: $hasLactate)
                 }
                 Picker("Basiseinheit", selection: $baseUnit) {
@@ -223,6 +236,7 @@ struct ProductFormView: View {
         if let value = fill.category { category = value }
         if let value = fill.baseUnit { baseUnit = value }
         if let value = fill.hasCaffeine, category == .gel { hasCaffeine = value }
+        if let value = fill.caffeine { caffeine = value }
         if let value = fill.barcode, barcode.isEmpty { barcode = value }
         packColor = packColor.takingOver(fill.packColor, previous: suggestedColors.pack,
                                          unset: initial?.packColor ?? .suggested)

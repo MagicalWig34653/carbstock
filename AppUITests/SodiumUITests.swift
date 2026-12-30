@@ -5,7 +5,7 @@ import XCTest
 final class SodiumUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private enum Product { case saltCapsule, bicarbonateAndGel }
+    private enum Product { case saltCapsule, bicarbonateAndGel, caffeineSupplement }
 
     private func check(_ product: Product, dark: Bool) throws {
         let app = XCUIApplication()
@@ -16,7 +16,7 @@ final class SodiumUITests: XCTestCase {
         // The second test starts with the salt capsule in stock: the first one shows how it is entered.
         if product == .bicarbonateAndGel { app.launchArguments.append("-CarbStockSampleCapsule") }
         app.launch()
-        let start = product == .saltCapsule ? "Noch kein Vorrat" : "Salzkapsel"
+        let start = product == .bicarbonateAndGel ? "Salzkapsel" : "Noch kein Vorrat"
         XCTAssertTrue(app.staticTexts[start].waitForExistence(timeout: 30))
 
         func shot(_ name: String) {
@@ -143,11 +143,13 @@ final class SodiumUITests: XCTestCase {
             type("productBarcode", "4012345678901")
             type("Name", "Testgel ohne Salz")
             toggle("Mit Koffein")
+            type("Koffein je Portion (mg)", "75")
+            shot("75-caffeine-form")
             type("Carbs je Stück (g)", "40")
             type("Natrium (mg)", "0")
             toggle("Natriumbikarbonat (Bicarb)")
             type("Menge (Stück)", "6")
-            saveAndContribute(["40 g Kohlenhydrate je Stück", "0 mg Natrium"], picture: nil)
+            saveAndContribute(["40 g Kohlenhydrate je Stück", "0 mg Natrium", "75 mg Koffein je Stück"], picture: "76-caffeine-contribute")
 
             XCTAssertTrue(app.staticTexts["Testgel ohne Salz"].waitForExistence(timeout: 10))
             XCTAssertTrue(text("mit Bicarb").exists)
@@ -164,6 +166,32 @@ final class SodiumUITests: XCTestCase {
             app.tabBars.buttons["Zuerst"].tap()
             XCTAssertTrue(text("ohne Elektrolyte · mit Bicarb").waitForExistence(timeout: 10), "Marks without words")
             shot("66-use-first")
+                case .caffeineSupplement:
+            // Contributed without a caffeine amount, added later: the offer says exactly what was missing.
+            openForm()
+            type("productBarcode", "5901234123457")
+            type("Name", "Testgel mit Koffein")
+            toggle("Mit Koffein")
+            type("Carbs je Stück (g)", "25")
+            type("Menge (Stück)", "4")
+            saveAndContribute(["Kategorie „Gel“", "Koffein: keine Angabe"], picture: nil)
+            app.staticTexts["Testgel mit Koffein"].firstMatch.tap()
+            app.buttons["Bearbeiten"].tap()
+            type("Koffein je Portion (mg)", "80")
+            shot("77-caffeine-field")
+            app.navigationBars["Produkt bearbeiten"].buttons["Sichern"].tap()
+            reach(text("80 mg je Stück"))
+            shot("78-caffeine-detail")
+            let supplement = app.buttons["contributeToCatalog"]
+            reach(text("damals noch ohne Angabe zum Koffein"))
+            reach(supplement)
+            app.swipeUp() // clear of the tab bar
+            shot("79-supplement-offer")
+            supplement.tap()
+            XCTAssertTrue(app.alerts.buttons["Beitragen"].waitForExistence(timeout: 5))
+            for part in ["Kategorie „Gel“", "80 mg Koffein je Stück"] { XCTAssertTrue(text(part).exists, "Confirmation without \(part)") }
+            shot("80-supplement-confirm")
+            app.alerts.buttons["Abbrechen"].tap()
         }
     }
 
@@ -171,4 +199,6 @@ final class SodiumUITests: XCTestCase {
     func testSaltCapsuleDark() throws { try check(.saltCapsule, dark: true) }
     func testBicarbonateAndGelLight() throws { try check(.bicarbonateAndGel, dark: false) }
     func testBicarbonateAndGelDark() throws { try check(.bicarbonateAndGel, dark: true) }
+    func testCaffeineSupplementLight() throws { try check(.caffeineSupplement, dark: false) }
+    func testCaffeineSupplementDark() throws { try check(.caffeineSupplement, dark: true) }
 }

@@ -131,6 +131,7 @@ struct SuggestionFill: Equatable, Sendable {
     /// Catalog only, and only if the unit may still change.
     var baseUnit: BaseUnit?
     var hasCaffeine: Bool?
+    var caffeine: Double?
     var barcode: String?
     var packColor: PackColor?
     var flavorColor: PackColor?
@@ -141,19 +142,21 @@ extension SuggestionFill {
         self.init(name: suggestion.name, brand: suggestion.brand, flavor: suggestion.flavor)
         let unit = canChangeUnit ? suggestion.portionUnit ?? current : current
         if unit != current { baseUnit = unit }
-        if (suggestion.caffeinePerPortionMg ?? 0) > 0 { hasCaffeine = true }
+        if let amount = suggestion.caffeinePerPortionMg { hasCaffeine = amount > 0 }
         barcode = suggestion.barcode
         (packColor, flavorColor) = (suggestion.packColor, suggestion.flavorColor)
         switch unit {
         case .piece:
             carbs = suggestion.carbsPerPortionG
             sodium = suggestion.sodiumPerPortionMg
+            caffeine = suggestion.caffeinePerPortionMg
         case .gram:
             // Portionsgröße und Kohlenhydrate gehören zusammen. „Je Stück“ aus dem Katalog sagt nichts über Gramm.
             if suggestion.portionUnit == .piece { break }
             if let size = suggestion.portionAmount, let value = suggestion.carbsPerPortionG {
                 (portion, carbs) = (size, value)
                 sodium = suggestion.sodiumPerPortionMg
+                caffeine = suggestion.caffeinePerPortionMg
             } else if let value = suggestion.carbsPer100 {
                 (portion, carbs) = (100, value)
             }
