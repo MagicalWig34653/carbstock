@@ -2,7 +2,7 @@
 
 **Stand:** 29.12.2026
 
-**Katalog-Farben (29.12.):** Der Import setzt Packungs- und Geschmacksfarbe aus einer Farbliste (`--colors`); „Vorschlag übernehmen“ trägt sie ins Formular ein (nächste App-Version, Build 12 noch nicht). Der Import selbst steht noch aus (Maintainer: Token, Admin-Rolle, Probelauf in Development).
+**Katalog-Farben (29.12.):** Der Import setzt Packungs- und Geschmacksfarbe aus einer Farbliste (`--colors`); „Vorschlag übernehmen“ trägt sie ins Formular ein (seit Build 13). Der Maintainer hat am 29.12. importiert: Development und Production, 158 Einträge mit Farben.
 
 **Testlauf (29.12.):** Stufen Doku, klein und voll, der volle Lauf auf fünf Macs verteilt, `scripts/test.sh changed` prüft nur das Betroffene. Stufen, Rezept und Zeiten: `docs/TESTLAUF.md`.
 
