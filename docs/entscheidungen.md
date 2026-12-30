@@ -1,5 +1,13 @@
 # Entscheidungen (kurze ADRs)
 
+## 2026-12-30: Bestand als Kacheln oder Liste, gruppiert, Pulver in Viertelportionen
+- Entscheidung (Maintainer 29.12.): Start mit Kacheln nach Art; „Darstellung“, „Gruppieren nach“ und „Anzeigen“ liegen im vorhandenen Filter-Menü. Die Wahl bleibt nur auf dem Gerät (`UserDefaults`), kein Datenfeld. Plus, Minus und Wischen buchen bei Pulver ¼ Portion in ganzen Gramm, Minus nimmt sonst den Rest.
+- „Vorhanden“ heißt nutzbar: Abgelaufenes zieht die Schnellbuchung wie bisher nicht ab; das Mengenfenster nennt die Menge.
+- Gleiche Namen in anderer Groß-/Kleinschreibung sind eine Gruppe (erste Schreibweise). Während einer Suche sind alle Gruppen offen, sonst wären Treffer versteckt.
+- Bei großer Schrift zwei Kacheln je Reihe, in den Bedienungshilfen-Stufen eine. Grund: Drei Spalten zerreißen die Namen.
+- Ersetzt: die Liste als einzige Darstellung.
+- UI-Tests starten mit der schlichten Liste (`-CarbStockPlainList`), für die sie geschrieben sind; `InventoryViewUITests` prüft den Start wie nach einer Neuinstallation.
+
 ## 2026-12-30: Die Farbkorrektur kommt mit Build 14
 - Entscheidung: Für PR 25 wird Build 0.1.0 (14) hochgeladen.
 - Grund: 12 und 13 sind vergeben (Katalog) und enthalten die Korrektur nicht.
