@@ -5,19 +5,17 @@ import XCTest
 /// Je Tab ein Test, hell und dunkel; Bilder vorher / während / nachher hängen als Belege am Lauf.
 final class EmptyStateGoesAwayUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func launch(dark: Bool) -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         let app = XCUIApplication()
         // Ohne -CarbStockSampleData: leerer Speicher.
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         app.launch()
         return app
     }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
@@ -67,7 +65,10 @@ final class EmptyStateGoesAwayUITests: XCTestCase {
         // (Mit Buchungen bliebe es archiviert im Filter „Archiv“; das ist kein Leerzustand und hier nicht Thema.)
         app.staticTexts["UI-Testgel"].tap()
         let delete = app.buttons["Löschen"]
-        for _ in 0..<3 where !delete.exists { app.swipeUp() } // Below the fold under the pack header.
+        for _ in 0..<3 { // Below the fold under the pack header.
+            if delete.exists { break }
+            app.swipeUp()
+        }
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "Detail: Löschen fehlt")
         delete.tap()
         // Der Bestätigungsdialog erscheint als Popover über dem Formular; sein Knopf heißt wie der darunter.

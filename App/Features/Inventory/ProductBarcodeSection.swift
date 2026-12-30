@@ -12,14 +12,23 @@ struct ProductBarcodeSection: View {
     let baseUnit: BaseUnit
     var canChangeUnit = false
     let apply: (SuggestionFill) -> Void
+    /// An entry picked on the inventory screen: shown like one picked here.
+    var proposal: CatalogItem?
+    /// An entry picked in the catalog stands below the fold; the form brings it into view.
+    var suggestionArrived: () -> Void = {}
 
     /// The first row of the section, to scroll back to.
     static let topID = "barcodeSectionTop"
+    /// The last button of a suggestion, to scroll down to.
+    static let suggestionEndID = "suggestionEnd"
 
     @State private var lookup = ProductLookupModel()
     @State private var scanning = false
     @State private var applied: String?
     @State private var browsing = false
+    @State private var proposalShown = false
+    /// The suggestion came from the lookup button, not from browsing: only then that button carries a check afterwards.
+    @State private var lookedUp = false
     /// The barcode a taken-over entry filled in: that change must not clear the confirmation again.
     @State private var filledBarcode: String?
 
@@ -30,7 +39,7 @@ struct ProductBarcodeSection: View {
     /// Searching, then a check or a cross; the running seam sits in the status row below.
     private var lookupSymbol: String {
         switch lookup.state {
-        case .idle: applied == nil ? "magnifyingglass" : "checkmark"
+        case .idle: applied != nil && lookedUp ? "checkmark" : "magnifyingglass"
         case .loading: "ellipsis"
         case .found: "checkmark"
         case .notFound, .unavailable, .openFoodFactsUnavailable: "xmark"
@@ -44,6 +53,12 @@ struct ProductBarcodeSection: View {
                 .keyboardType(.numberPad)
                 .accessibilityIdentifier("productBarcode")
                 .id(Self.topID)
+                .onAppear {
+                    guard let proposal, !proposalShown else { return }
+                    proposalShown = true
+                    lookup.propose(proposal)
+                    suggestionArrived()
+                }
                 .onChange(of: barcode) {
                     if barcode == filledBarcode {
                         filledBarcode = nil
@@ -64,12 +79,15 @@ struct ProductBarcodeSection: View {
                 KeyboardDismiss.now()
                 browsing = true
             }
+            .accessibilityIdentifier("formBrowseCatalog")
             .sheet(isPresented: $browsing) {
-                CatalogBrowseView { item in
+                CatalogBrowseView(pick: { item in
                     lookup.propose(item)
                     applied = nil
+                    lookedUp = false
                     browsing = false
-                }
+                    suggestionArrived()
+                }, byHand: { browsing = false })
             }
             if !owners.isEmpty {
                 HintLabel("Dieser Barcode steht schon an \(Self.list(owners)). Du kannst trotzdem sichern.",
@@ -81,6 +99,7 @@ struct ProductBarcodeSection: View {
                 guard let code else { return }
                 KeyboardDismiss.now()
                 applied = nil
+                lookedUp = true
                 Task { await lookup.lookUp(code) }
             } label: {
                 Label {
@@ -139,6 +158,8 @@ struct ProductBarcodeSection: View {
             if let caffeine = suggestion.caffeinePerPortionMg { row("Koffein", caffeine > 0 ? Self.milligrams(caffeine) : "ohne") }
             if let sodium = suggestion.sodiumPerPortionMg { row("Natrium", Self.milligrams(sodium)) }
             if let category = suggestion.category { row("Kategorie", category.title) }
+            // An entry without a category this version knows is not passed off as a gel.
+            else if fromCatalog { row("Kategorie", "Unbekannt, bitte selbst wählen") }
             if suggestion.hasBicarbonate == true { row("Bicarb", "Ja") }
             // Herkunft und Bestätigungen vor den Knöpfen: Wer übernimmt, hat sie gesehen.
             if fromCatalog, suggestion.confirmations != nil {
@@ -152,6 +173,7 @@ struct ProductBarcodeSection: View {
                 applied = Self.appliedText(fill)
             }
             Button("Verwerfen", systemImage: "xmark.circle") { lookup.reset() }
+                .id(Self.suggestionEndID)
         } header: {
             SectionTitle(fromCatalog ? "Vorschlag aus dem gemeinsamen Katalog, noch nicht übernommen"
                              : "Vorschlag von Open Food Facts, noch nicht übernommen")

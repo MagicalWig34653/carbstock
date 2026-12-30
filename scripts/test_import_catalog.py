@@ -1,6 +1,11 @@
 """Tests for import-catalog.py with invented data only. Run: python3 -I scripts/test_import_catalog.py"""
+import csv
 import importlib.util
 import pathlib
+import re
+import subprocess
+import sys
+import tempfile
 import unittest
 
 spec = importlib.util.spec_from_file_location("import_catalog", pathlib.Path(__file__).with_name("import-catalog.py"))
@@ -47,6 +52,66 @@ class PlanTest(unittest.TestCase):
         rows = [row(unit_barcode="4006381333931"), row(flavor="Cola"), row(flavor="Lime")]
         existing = [{"barcode": "4006381333931"}, {"brand": "Acme", "name": "Thing", "flavor": "Cola"}]
         self.assertEqual([r["flavor"] for r in importer.missing(rows, existing)], ["Lime"])
+
+
+def colour(**values):
+    base = {"brand": "Acme", "product": "Thing", "flavor": "", "packColor": "navy", "flavorColor": "#18a999"}
+    base.update(values)
+    return base
+
+
+class ColourTest(unittest.TestCase):
+    def test_colours_are_matched_by_brand_product_and_flavour_not_barcode(self):
+        rows = [row(flavor="Cola", unit_barcode="4006381333931"), row(flavor="Lime")]
+        colours = [colour(flavor="lime", packColor="white", flavorColor="lime"),
+                   colour(flavor="Cola", unit_barcode="5901234123457")]
+        unmatched, unused = importer.add_colours(rows, colours)
+        self.assertEqual((unmatched, unused), ([], []))
+        f = importer.fields(rows[0], "2026-01-01T00:00:00Z")
+        self.assertEqual(f["packColor"], {"type": "stringType", "value": "navy"})
+        self.assertEqual(f["flavorColor"], {"type": "stringType", "value": "#18a999"})
+        self.assertEqual(importer.fields(rows[1], "2026-01-01T00:00:00Z")["packColor"]["value"], "white")
+
+    def test_rows_without_a_match_are_named_and_get_no_colour(self):
+        rows = [row(flavor="Cola")]
+        unmatched, unused = importer.add_colours(rows, [colour(flavor="Lime")])
+        self.assertEqual([r["flavor"] for r in unmatched], ["Cola"])
+        self.assertEqual([r["flavor"] for r in unused], ["Lime"])
+        f = importer.fields(rows[0], "2026-01-01T00:00:00Z")
+        self.assertNotIn("packColor", f)
+        self.assertNotIn("flavorColor", f)
+
+    def test_a_value_the_app_cannot_read_stops_the_run(self):
+        for bad in ["purple", "#12345", "Navy"]:
+            with self.assertRaises(SystemExit):
+                importer.add_colours([row()], [colour(packColor=bad)])
+
+    def test_two_colour_rows_for_one_product_stop_the_run(self):
+        with self.assertRaises(SystemExit):
+            importer.add_colours([row()], [colour(), colour(packColor="black")])
+
+    def test_colour_names_are_the_ones_of_the_app(self):
+        swift = pathlib.Path(__file__).parent.parent / "Packages/CarbStockCore/Sources/CarbStockCore/PackColor.swift"
+        body = swift.read_text().split("enum PackHue", 1)[1].split("public var hex", 1)[0]
+        names = {n.strip() for line in re.findall(r"^\s*case (.+)$", body, re.M) for n in line.split(",")}
+        self.assertEqual(set(importer.HUES), names)
+
+    def test_dry_run_reports_the_counts_and_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for name, rows in [("list.csv", [row(flavor="Cola"), row(flavor="Lime")]),
+                               ("colours.csv", [colour(flavor="Cola")])]:
+                paths.append(pathlib.Path(folder) / name)
+                with open(paths[-1], "w", newline="") as handle:
+                    writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+                    writer.writeheader()
+                    writer.writerows(rows)
+            out = subprocess.run([sys.executable, "-I", str(pathlib.Path(__file__).with_name("import-catalog.py")),
+                                  str(paths[0]), "--colors", str(paths[1])], capture_output=True, text=True, check=True).stdout
+        self.assertIn("2 rows, 2 to create", out)
+        self.assertIn("colours: 1 of 2 rows matched, 1 without", out)
+        self.assertIn("no colour: Acme | Thing | Lime", out)
+        self.assertIn("Dry run", out)
 
 
 if __name__ == "__main__":

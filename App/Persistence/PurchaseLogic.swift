@@ -298,7 +298,10 @@ struct PurchaseOutcome: Equatable, Sendable {
             detail = nil
         case .notAssessable:
             tone = .unknown; title = "Nicht beurteilbar"; symbol = "questionmark.circle.fill"
-            detail = "Ohne bekannten Bedarf gibt es kein ehrliches Ja oder Nein. Der Preis je 100 g Carbs ist trotzdem berechnet."
+            // Without carbohydrates there is no price per 100 g either.
+            detail = reasons.contains { $0.values["carbsPerUnitG"] == 0 }
+                ? "Ohne Kohlenhydrate lässt sich der Kauf weder am Bedarf noch am Preis messen."
+                : "Ohne bekannten Bedarf gibt es kein ehrliches Ja oder Nein. Der Preis je 100 g Carbs ist trotzdem berechnet."
         }
         lines = reasons.map { ReasonLine(rule: $0.rule, title: Self.ruleTitle($0.rule), text: $0.text) }
     }

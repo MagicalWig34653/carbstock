@@ -48,13 +48,10 @@ struct FoilMark: View {
     var look: PackLook
     /// The silhouette a sold-out product leaves behind.
     var empty = false
-    /// 1 = full colour, lower as the best-before date nears.
-    var fade = 1.0
     var width: CGFloat = 36
 
     var body: some View {
         PackArt(look: empty ? nil : look, category: look.category, emptyFill: .fill)
-            .saturation(fade)
             .frame(width: width, height: width * PackArt.size.height / PackArt.size.width)
             .shadow(color: .black.opacity(0.3), radius: 3, y: 3)
             .overlay(alignment: .bottomTrailing) {

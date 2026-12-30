@@ -1,5 +1,13 @@
 # Entscheidungen (kurze ADRs)
 
+## 2026-12-30: Die Farbkorrektur kommt mit Build 14
+- Entscheidung: Für PR 25 wird Build 0.1.0 (14) hochgeladen.
+- Grund: 12 und 13 sind vergeben (Katalog) und enthalten die Korrektur nicht.
+
+## 2026-12-29: Packungen verblassen nicht mehr bei nahem MHD
+- Entscheidung: `FoilMark` zeigt die Farbe immer voll; die Entsättigung (75/55/35 %) aus dem Foliendesign vom 23.12. entfällt. Das MHD zeigen weiter Symbol, Text und Textfarbe.
+- Grund: Mit wählbaren Farben sah Orange bei nahem MHD wie Karamell aus; Karte CE63D0B6 verlangt, dass die gewählte Farbe überall gilt.
+
 ## 2026-12-14: Deaktivierter Nachschlage-Knopf wird ausdrücklich grau
 - Entscheidung: `ProductBarcodeSection` färbt den Knopf „Im Katalog und bei Open Food Facts nachschlagen“ per `foregroundStyle` selbst: aktiv `.tint` (orange), deaktiviert `tertiaryLabel`. Text und Symbol folgen demselben Zustand (`canLookUp`).
 - Grund: Das System ließ den deaktivierten Knopf mit Schriftfarbe und orangenem Symbol stehen, er wirkte antippbar.
@@ -114,6 +122,35 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 ## 2026-12-28: Nach „Vorschlag übernehmen“ rollt das Formular zur Rückmeldung
 - Das Produktformular rollt nach dem Übernehmen an den Barcode-Abschnitt. Grund: Mit der Geschmackszeile stand die Rückmeldung außerhalb des Bildschirms (`CatalogUITests.testCatalogHit*`, Lauf 52280944810 dunkel).
 
+## 2026-12-28: Testlauf in Stufen, auf fünf Macs verteilt
+- Entscheidung: `scripts/test_level.py` wählt aus den geänderten Dateien Doku, klein oder voll. Klein prüft nur den Bereich in einem Aussehen; voll prüft alles, verteilt auf fünf Macs, mit Bildern in Hell und Dunkel in **einem** Durchgang. Was nicht ausdrücklich als klein eingetragen ist, läuft voll. Im Dunkeln werden im vollen Lauf die Bilder aufgenommen und alle `…Dark`-Tests ausgeführt; die Schritte der Bildertests laufen einmal, im Hellen.
+- Grund: Der volle Lauf dauerte 125 Minuten für jede noch so kleine Änderung (Lino: „Das ist zu lang“). Die Bildertests liefen doppelt, einmal je Aussehen.
+- Verworfen: Tests streichen oder nur nachts laufen lassen. `test_level.py ran` macht den Lauf rot, wenn ein ausgewählter Test nicht gelaufen ist.
+
+## 2026-12-28: UI-Tests warten auf Elemente und halten Antworten an
+- Entscheidung: Die Tests nutzen ein eigenes `waitForExistence`, das sofort nachsieht (Apples Fassung wartet erst eine Sekunde). Antworten der Nachschlage-Dienste werden im Test angehalten und ausdrücklich freigegeben (`TestHold`) statt mit fester Verzögerung. Daten, um die es im Test nicht geht, stehen beim Start schon da.
+- Grund: Zeitabhängige Tests waren langsam und fielen auf langsamen Macs um (Nachschlagen abbrechen, Barcode, Sicherung).
+- Übergänge laufen im Test fünfmal so schnell, sie sind nicht abgeschaltet: Die Tests prüfen weiter den echten Weg.
+- Der Code dafür (`App/Persistence/TestSupport.swift`) ist nur in Debug-Builds enthalten.
+
+## 2026-12-29: Hell und Dunkel schaltet die App im Test selbst um
+- Entscheidung: `-CarbStockLook light|dark` beim Start und eine Darwin-Mitteilung im laufenden Test setzen das Aussehen des Fensters. `LookUITests` misst die Helligkeit des Bildschirms.
+- Grund: `XCUIDevice.shared.appearance` hat mit Xcode 27.3 keine Wirkung. Die Dunkel-Tests im Hauptlauf prüften deshalb in Wahrheit Hell, auch bei GitHub, und ihre „dunklen“ Bilder waren hell. Wirklich dunkel war nur der zweite Lauf, der den ganzen Simulator umstellte. Niemand hatte es gemerkt, weil nichts danach sah.
+
+## 2026-12-29: Endlose Bewegung steht im Test still, die Sicherung meldet sich
+- Entscheidung: Die laufende Lade-Naht (`SeamProgress`) steht im Testlauf still wie bei „Bewegung reduzieren“. Nach dem Exportieren schickt die App im Debug-Build eine Mitteilung, auf die der Sicherungstest wartet.
+- Grund: Eine Naht, die nie steht, gibt XCTest keinen Ruhepunkt. Und iOS ersetzt eine vorhandene Datei erst, nachdem der Dialog weg ist; der Test beendete die App vorher und fand dann die alte Datei.
+
+## 2026-12-29: Verlorene Animationsenden zählt die App im Test nach
+- Entscheidung: `AnimationCount` in `App/Persistence/TestSupport.swift` (nur Debug) stellt den Animationszähler von XCTest richtig, wenn er drei Sekunden über null steht, obwohl sich keine Ebene mehr bewegt. `LostAnimationUITests` löst den Fehler künstlich aus.
+- Grund: XCTest zählt in der App Beginn und Ende jeder UIView-Animation. Mit Xcode 27.3 ging manchmal ein Ende verloren, wenn der Test kurz nach einem Zeilenwechsel in ein gefülltes Feld tippte (`testLookupNotFound…`, `testLookupCancelled…`, bis zu jeder vierte Lauf). Ab dann wartete XCTest vor jedem Schritt 60 Sekunden, einmal 17 Minuten in einem Test. Im Debugger stand der Zähler auf 1, ohne dass eine Animation lief.
+- Warum das Ende verloren geht, ist offen; es liegt in UIKit oder XCTest, nicht in der App. Verworfen: Symbolwechsel ohne Bewegung (half nicht).
+
+## 2026-12-29: Erst bauen, dann ein schlanker Simulator
+- Entscheidung: `scripts/app-tests.sh` startet den Simulator nach dem Bauen und nimmt beim Start 110 Dienste heraus, die weder App noch Tests brauchen (Siri, Widgets, Push, News, Home, Musik …). XCTest nimmt keine Bildschirmvideos mehr auf.
+- Grund: Ein GitHub-Mac hat 7 GB Speicher und drei Kerne. Bauen und Simulator nebeneinander dauerten dort bis zu 10 Minuten, nacheinander unter 6. Mit allen Diensten war im Test kein Speicher frei, und `apsd` belegte mit seinem Protokoll zwei der drei Kerne; dieselben vier Tests brauchten 506 statt 292 Sekunden und fielen sporadisch um („Timed out while evaluating UI query“).
+- Nicht herausnehmen: `sleepd` (der Weckerdienst fragt sonst endlos), `gamed` und `gamesaved` (jede App braucht sonst 10 Sekunden länger zum Beenden), `nano…` (der Start endet sonst nie).
+
 ## 2026-12-29: Sortiment im gemeinsamen Katalog
 - Stöbern lädt alle Einträge und sucht auf dem Gerät. Grund: Auftrag (kein neues Schema-Feld, kein neuer Index).
 - Barcodes von Verkaufspackungen werden nicht veröffentlicht. Grund: Es gibt kein Feld für die Stückzahl, ein Karton-Scan sähe wie ein Gel aus.
@@ -123,7 +160,37 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Importierte Einträge haben erzeugte Record-Namen (`cktool` kann keine setzen); die App sucht deshalb zusätzlich über `barcode`. Einträge ohne Kohlenhydrate findet der Scan trotzdem.
 - Die Blätter „Kamera“ und „Katalog“ hängen am Knopf: am Abschnitt schlossen sie das ganze Formular (Kamera-Knopf war so schon auf `main` betroffen).
 
+## 2026-12-29: Zweitprüfung Natrium und Essensplan
+- Der Vorschlag hält den Mindestabstand zu festen Posten auch dann ein, wenn er dafür später liegt als bisher (Minute 61 statt 49 im Testfall). Passt ein Posten nirgends, entfällt er und seine Carbs gelten als fehlend.
+- Offene Posten sind nie früher fällig als der zuletzt gegessene plus Mindestabstand; die Verspätung richtet sich nach der zeitlich letzten Mahlzeit, feste Posten bleiben stehen. Übersprungene haben keine Fälligkeit.
+- Jede Flasche mit Inhalt (auch nur Salz) bekommt Trinkmomente.
+- Bicarb bleibt im Katalog ein „ja/nein“; sagt ein Beitrag „ja“ und die Mehrheit nicht, gilt der Eintrag als umstritten. Grund: Ein „nein“ lässt sich von einem alten Beitrag ohne Feld nicht unterscheiden, und ein neues Feld braucht es so nicht.
+- Unbekanntes Natrium wird als „unbekannt“ gezeigt, nie als 0 mg.
+- Eine Kategorie, die diese App-Version nicht kennt, bleibt beim Speichern erhalten (vorher wurde daraus „Gel“). Bereits ausgelieferte Builds kann das nicht ändern.
+
+## 2026-12-29: Zugang zum Katalog auf der Bestand-Seite (Abnahme f-6fec08ca)
+- „Im Katalog stöbern“ steht zusätzlich auf der Bestand-Seite (Leerzustand und über der Liste) und öffnet nach der Auswahl „Produkt anlegen“ mit dem Vorschlag. Grund: Der Maintainer hat den Katalog mit Build 12 nicht gefunden.
+- Der Knopf im Formular bleibt. Grund: Nach einem Scan mit unbekanntem Code und aus der Inventur heraus ist die Bestand-Seite nicht erreichbar, und Einträge ohne Barcode findet nur das Stöbern.
+
+## 2026-12-29: Farben aus dem Katalog
+- Der Import verlangt eine Farbliste (`--colors`), zugeordnet nach Marke, Produkt und Geschmack. Grund: Ein Import ändert Einträge nie, vergessene Farben ließen sich nur noch von Hand nachtragen.
+- „Vorschlag übernehmen“ setzt die Farben des Eintrags ins Formular. Eine selbst gewählte Farbe (und eine aus einer neueren Version) bleibt. Die Farben eines vorher übernommenen Vorschlags werden ersetzt. Grund: Die Wahl des Nutzers geht vor; die Automatik soll nicht vom ersten Treffer hängen bleiben.
+- Gesendet werden Farben weiterhin nie (Beiträge tragen keine).
+
+## 2026-12-30: Unnötige Dienste des Simulators starten gar nicht erst
+- Entscheidung: `scripts/app-tests.sh` schreibt vor dem ersten Start die Liste der abgeschalteten Dienste in den Zustandsordner des Simulators (`/private/var/tmp/com.apple.CoreSimulator.SimDevice.<ID>/disabled.plist`). Dazugekommen sind Hintergrundbild, Suche, Teilen, Karten und rund 30 weitere.
+- Grund: Ein GitHub-Mac hat drei Kerne und 7 GB. Bisher nahm der Lauf die Dienste erst aus dem startenden Simulator heraus. Dieser Aufruf wartete dort bis zu vier Minuten, und bis dahin liefen alle. Der Start schwankte zwischen 98 und 558 s, einzelne volle Läufe lagen dadurch über 30 Minuten (52599695077: 33,5; 52622493976: 31,3).
+- Gemessen am Mac: 78 statt 133 Prozesse, halb so viel Speicher, Start 12 bis 19 statt 17 bis 30 s.
+- Ersetzt den eingepackten Simulator aus dem GitHub-Cache vom 29.12. Der brachte in echten Läufen keinen sichtbaren Gewinn.
+
 ## 2026-12-29: Koffein im gemeinsamen Katalog
 - Der Beitrag sendet Koffein je Portion und Kategorie (Maintainer-Entscheidung 29.12.). 0 mg heißt „ohne Koffein“ (Gel mit ausgeschaltetem „Mit Koffein“), ein fehlendes Feld heißt „unbekannt“; „mit Koffein“ ohne Zahl wird nie als 0 gesendet. Grund: Das Produktdetail sagt für diese Gels schon „Koffein: Nein“, und die Bestätigung vor dem Senden nennt den Wert.
 - Ältere Beiträge ohne Kategorie oder Koffein gelten als unvollständig: Das Produkt bietet den neuen Beitrag an und nennt genau, was fehlte (Karte 29.12.). Folge: Das Angebot erscheint einmal bei jedem früher beigetragenen Produkt.
-- Dafür gibt es unter „Mit Koffein“ ein freiwilliges Feld „Koffein (mg)“. Grund: Ohne Eingabe käme bei selbst angelegten Gels nie etwas mit.
+- Dafür gibt es unter „Mit Koffein“ ein freiwilliges Feld „Koffein je Portion (mg)“. Grund: Ohne Eingabe käme bei selbst angelegten Gels nie etwas mit.
+
+## 2026-12-30: Koffein-Feld, unbekannte Kategorie, lange Namen
+- Das Feld heißt „Koffein je Portion (mg)“ und steht unter „Mit Koffein“ (Linos Antwort auf 8B0E3849). Das Produktdetail zeigt die Menge. Grund: Sonst sieht man den eingetragenen oder übernommenen Wert nirgends.
+- Eine Kategorie, die diese Version nicht kennt, bleibt beim Stöbern leer. Die Liste sagt „Andere Kategorie“, der Vorschlag „Unbekannt, bitte selbst wählen“. Grund: nie als Gel ausgeben, was keines ist. Die Auswahl im Formular behält ihre Vorgabe.
+- Lange Produktnamen stehen ganz im Inhalt (Abschnittstitel im Katalog, erste Zeile im Produktdetail). Grund: Die Titelleiste schneidet sie ab.
+- Koffein-Stimmen beim Prüfen zählen wie Natrium über `CatalogMerge.electorate`.
+- Ersetzt aus „Sortiment im gemeinsamen Katalog“ (29.12.) die Regel, dass nur Kategorien ohne Bedarf im Merker „schon beigetragen“ stehen. Grund: Die Karte verlangt das Ergänzen-Angebot auch, wenn nur die Kategorie fehlt.

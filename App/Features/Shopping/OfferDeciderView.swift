@@ -2,8 +2,8 @@ import CarbStockCore
 import SwiftData
 import SwiftUI
 
-/// Kauf-Entscheider (Spec 4.4): Angebot eingeben, Urteil mit Begründung lesen. Das Urteil ist ein Gedankenspiel:
-/// Es ändert nie den Bestand. Erst „Gekauft“ (nach Bestätigung) legt Charge und Kaufbuchung an.
+/// Purchase decider (spec 4.4): enter an offer, read the verdict with its reasons. The verdict is only a thought experiment
+/// and never changes the stock. Only "Gekauft" (after confirming) creates the batch and the purchase booking.
 struct OfferDeciderView: View {
     enum Done: Equatable { case saved, listed, bought, skipped }
 
@@ -55,7 +55,7 @@ struct OfferDeciderView: View {
             }
         }
         .onChange(of: input.draft) { _, _ in
-            // Neue Eingabe = neue Bewertung: alte Rückmeldung weg, neuer Verlaufseintrag beim nächsten Sichern.
+            // New input, new verdict: the old feedback goes, the next save makes a new history entry.
             input.evaluationID = UUID()
             input.done = nil
         }
@@ -77,7 +77,19 @@ struct OfferDeciderView: View {
         init(_ draft: BoughtDraft) { self.draft = draft }
     }
 
-    // MARK: Eingabe
+    /// What is shown about a product already in stock.
+    static func facts(of product: ProductInfo) -> [(label: String, value: String)] {
+        let per = "je \(product.baseUnit == .gram ? "Portion" : "Stück")"
+        var facts = [(label: "Carbs", value: "\(product.carbsPerPortionG.formatted()) g \(per)")]
+        if let sodium = product.sodiumPerPortionMg {
+            let none = sodium == 0 ? " (ohne Elektrolyte)" : ""
+            facts.append((label: "Natrium", value: "\(Fmt.milligrams(sodium)) \(per)\(none)"))
+        }
+        if product.hasBicarbonate { facts.append((label: "Bicarb", value: "Ja")) }
+        return facts
+    }
+
+    // MARK: Input
 
     private var productSection: some View {
         FoilSection {
@@ -86,8 +98,7 @@ struct OfferDeciderView: View {
                 ForEach(selectable) { Text($0.displayName).tag(UUID?.some($0.id)) }
             }
             if let selected {
-                LabeledContent("Carbs", value: "\(selected.carbsPerPortionG.formatted()) g je \(selected.baseUnit == .gram ? "Portion" : "Stück")")
-                if let sodium = selected.sodiumPerPortionMg { LabeledContent("Natrium", value: Fmt.milligrams(sodium)) }
+                ForEach(Self.facts(of: selected.info), id: \.label) { LabeledContent($0.label, value: $0.value) }
             } else {
                 NewProductFields(draft: $input.draft.newProduct)
             }
@@ -143,7 +154,7 @@ struct OfferDeciderView: View {
         }
     }
 
-    // MARK: Ergebnis
+    // MARK: Result
 
     private func priceSection(_ a: PurchaseService.Assessed) -> some View {
         Group {

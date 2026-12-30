@@ -7,7 +7,8 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
     public var brand: String
     public var name: String
     public var flavor: String?
-    public var category: ProductCategory
+    /// `nil`: a category this version does not know, or none.
+    public var category: ProductCategory?
     public var baseUnit: BaseUnit
     public var portionAmount: Double?
     public var carbsPerPortionG: Double?
@@ -16,8 +17,10 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
     public var sodiumPerPortionMg: Double?
     public var hasBicarbonate: Bool
     public var barcode: String?
+    public var packColor: PackColor?
+    public var flavorColor: PackColor?
 
-    public init(id: String, brand: String, name: String, flavor: String? = nil, category: ProductCategory = .gel,
+    public init(id: String, brand: String, name: String, flavor: String? = nil, category: ProductCategory? = .gel,
                 baseUnit: BaseUnit = .piece, portionAmount: Double? = nil, carbsPerPortionG: Double? = nil,
                 proteinPerPortionG: Double? = nil, caffeinePerPortionMg: Double? = nil, sodiumPerPortionMg: Double? = nil,
                 hasBicarbonate: Bool = false, barcode: String? = nil) {
@@ -42,15 +45,17 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
             let value = (fields[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
             return value?.isEmpty == false ? value : nil
         }
-        func number(_ key: String) -> Double? { (fields[key] as? Double).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } }
+        func number(_ key: String) -> Double? { CatalogRecord.number(fields[key]).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil } }
         guard let name = text("name"), let unit = text("baseUnit").flatMap(BaseUnit.init(rawValue:)) else { return nil }
         let portion = number("portionAmount")
         self.init(id: id, brand: text("brand") ?? "Ohne Marke", name: name, flavor: text("flavor"),
-                  category: text("category").flatMap(ProductCategory.init(rawValue:)) ?? .gel, baseUnit: unit,
+                  category: text("category").flatMap(ProductCategory.init(rawValue:)), baseUnit: unit,
                   portionAmount: portion.flatMap { $0 > 0 ? $0 : nil }, carbsPerPortionG: number("carbsPerPortionG"),
                   proteinPerPortionG: number("proteinPerPortionG"), caffeinePerPortionMg: number("caffeinePerPortionMg"),
                   sodiumPerPortionMg: number("sodiumPerPortionMg"), hasBicarbonate: fields["hasBicarbonate"] as? Int == 1,
                   barcode: text("barcode").flatMap { try? Barcode($0).digits })
+        packColor = PackColor(storage: text("packColor"))
+        flavorColor = PackColor(storage: text("flavorColor"))
     }
 
     /// The suggestion the form shows for confirmation, the same as after a barcode lookup.
@@ -62,6 +67,7 @@ public struct CatalogItem: Hashable, Sendable, Identifiable {
         s.proteinPerPortionG = proteinPerPortionG
         s.caffeinePerPortionMg = caffeinePerPortionMg
         s.barcode = barcode
+        (s.packColor, s.flavorColor) = (packColor, flavorColor)
         return s
     }
 }

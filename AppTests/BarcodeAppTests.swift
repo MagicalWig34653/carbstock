@@ -214,6 +214,14 @@ import Testing
         #expect(SuggestionFill(dose, baseUnit: .piece).carbs == nil)
     }
 
+    @Test func catalogColoursGoIntoTheFill() {
+        var s = ProductSuggestion(name: "Gel")
+        s.packColor = .hue(.navy)
+        s.flavorColor = .custom(0x18a999)
+        let fill = SuggestionFill(s, baseUnit: .piece)
+        #expect(fill.packColor == .hue(.navy) && fill.flavorColor == .custom(0x18a999))
+    }
+
     @Test func aHitWithoutCarbsLeavesCarbsToTheUser() {
         let fill = SuggestionFill(ProductSuggestion(name: "Gel", brand: "4Endurance"), baseUnit: .gram)
         #expect(fill == SuggestionFill(name: "Gel", brand: "4Endurance", portion: nil, carbs: nil))
@@ -711,14 +719,16 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         await #expect(throws: CatalogError.self) { try await TestCatalog(["CarbStockCatalogList": "down"])!.all() }
     }
 
-    /// Categories that count as fuel stay out of the fingerprint, so earlier contributions are not offered again.
-    @Test func fingerprintCarriesOnlyNonFuelCategories() throws {
+    /// Every category is sent, so an earlier contribution without it is offered again and says what was missing.
+    @Test func fingerprintCarriesEveryCategory() throws {
         func values(_ category: ProductCategory) throws -> String {
             let info = ProductInfo(name: "X", category: category, baseUnit: .piece, carbsPerPortionG: 10, barcode: "4006381333931")
             return try #require(CatalogContribution.values(of: info))
         }
-        #expect(try values(.gel) == values(.bar))
+        #expect(try values(.bar).contains("category=bar"))
         #expect(try values(.recovery).contains("category=recovery"))
+        let bar = ProductInfo(name: "X", category: .bar, baseUnit: .piece, carbsPerPortionG: 10, barcode: "4006381333931")
+        #expect(CatalogContribution.lacking("4006381333931|X||piece|1.0|10.0", of: bar) == [.category])
     }
 
     @Test func accountAndSubmitOutcomesFollowTheirSequences() async {

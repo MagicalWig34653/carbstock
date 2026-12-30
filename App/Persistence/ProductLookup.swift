@@ -54,16 +54,16 @@ struct ProductLookup: Sendable {
     }
 
     #if DEBUG
-    /// `CarbStockLookupBody`/`-Status`/`-DelayMs` setzt der UI-Test. Mit `-CarbStockInMemory` ohne Vorgabe: 503.
+    /// `CarbStockLookupBody`/`-Status` setzt der UI-Test, `CarbStockLookupHeld` hält die Antwort zurück (`TestHold`). Mit `-CarbStockInMemory` ohne Vorgabe: 503.
     /// Der Katalog ist dann die nachgestellte Datenbank (`TestCatalog`) oder keiner, nie CloudKit.
     static func testStub(_ process: ProcessInfo) -> ProductLookup? {
         let environment = process.environment
         guard environment["CarbStockLookupStatus"] != nil || process.arguments.contains("-CarbStockInMemory") else { return nil }
         let status = environment["CarbStockLookupStatus"].flatMap(Int.init) ?? 503
         let body = Data((environment["CarbStockLookupBody"] ?? "").utf8)
-        let delay = environment["CarbStockLookupDelayMs"].flatMap(Int.init) ?? 0
+        let hold = environment["CarbStockLookupHeld"] == nil ? nil : TestHold(environment)
         return ProductLookup(catalog: TestCatalog(environment) ?? NoCatalog()) { _ in
-            try await Task.sleep(for: .milliseconds(delay))
+            try await hold?.wait()
             return (body, status)
         }
     }
@@ -133,6 +133,8 @@ struct SuggestionFill: Equatable, Sendable {
     var hasCaffeine: Bool?
     var caffeine: Double?
     var barcode: String?
+    var packColor: PackColor?
+    var flavorColor: PackColor?
 }
 
 extension SuggestionFill {
@@ -142,6 +144,7 @@ extension SuggestionFill {
         if unit != current { baseUnit = unit }
         if let amount = suggestion.caffeinePerPortionMg { hasCaffeine = amount > 0 }
         barcode = suggestion.barcode
+        (packColor, flavorColor) = (suggestion.packColor, suggestion.flavorColor)
         switch unit {
         case .piece:
             carbs = suggestion.carbsPerPortionG

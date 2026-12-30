@@ -5,6 +5,8 @@ import SwiftUI
 /// when the sheet opens (the button was the request); searching and grouping stay on the device.
 struct CatalogBrowseView: View {
     let pick: (CatalogItem) -> Void
+    /// The way on when the catalog has nothing to offer: closes it and leads to the form.
+    let byHand: () -> Void
     var lookup: ProductLookup = .app
 
     enum Phase: Equatable { case loading, failed, loaded([CatalogItem]) }
@@ -18,17 +20,16 @@ struct CatalogBrowseView: View {
             Group {
                 switch phase {
                 case .loading:
-                    VStack(spacing: 12) {
-                        SeamProgress()
-                        Text("Lade den Katalog …")
-                    }
+                    placeholders
                 case .failed:
                     ContentUnavailableView {
-                        Label("Katalog nicht erreichbar", systemImage: "wifi.exclamationmark")
+                        FoilEmptyLabel("Katalog nicht erreichbar")
                     } description: {
                         Text("Prüfe die Internetverbindung. Du kannst das Produkt auch von Hand eintragen.")
+                            .font(.foil(.subheadline))
                     } actions: {
-                        Button("Erneut versuchen") { Task { await load() } }
+                        Button("Erneut versuchen") { Task { await load() } }.buttonStyle(.foilPrimary)
+                        Button("Von Hand eintragen", action: byHand).buttonStyle(.foilSecondary)
                     }
                 case .loaded(let items):
                     list(items)
@@ -52,10 +53,33 @@ struct CatalogBrowseView: View {
         do { phase = .loaded(try await lookup.catalog.all()) } catch { phase = .failed }
     }
 
+    /// The list that is about to appear, as grey shapes of the same build; VoiceOver hears what is going on.
+    private var placeholders: some View {
+        List {
+            FoilSection("Marken") {
+                ForEach([14, 9, 19, 11, 16], id: \.self) { length in
+                    groupRow(String(repeating: "n", count: length), 8)
+                }
+            }
+        }
+        .redacted(reason: .placeholder)
+        .disabled(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Lade den Katalog")
+        .accessibilityIdentifier("catalogSkeleton")
+        // Already here, so nothing jumps when the entries arrive.
+        .modifier(CatalogSearch(text: $search))
+    }
+
     @ViewBuilder private func list(_ items: [CatalogItem]) -> some View {
         if items.isEmpty {
-            ContentUnavailableView("Der Katalog ist noch leer", systemImage: "books.vertical",
-                                   description: Text("Trag das Produkt von Hand ein. Du kannst es danach beitragen."))
+            ContentUnavailableView {
+                FoilEmptyLabel("Der Katalog ist noch leer")
+            } description: {
+                Text("Trag das Produkt von Hand ein. Du kannst es danach beitragen.").font(.foil(.subheadline))
+            } actions: {
+                Button("Von Hand eintragen", action: byHand).buttonStyle(.foilPrimary)
+            }
         } else {
             let hits = CatalogBrowser.search(search, in: items)
             List {
@@ -65,7 +89,7 @@ struct CatalogBrowseView: View {
                             NavigationLink {
                                 products(of: brand.name, in: items)
                             } label: {
-                                groupRow(brand.name, brand.items.count)
+                                groupRow(brand.name, CatalogBrowser.products(of: brand.name, in: items).count)
                             }
                         }
                     }
@@ -81,15 +105,13 @@ struct CatalogBrowseView: View {
             .overlay {
                 if !search.trimmingCharacters(in: .whitespaces).isEmpty, hits.isEmpty { ContentUnavailableView.search(text: search) }
             }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "Marke, Produkt oder Geschmack")
-            .autocorrectionDisabled()
+            .modifier(CatalogSearch(text: $search))
         }
     }
 
     private func products(of brand: String, in items: [CatalogItem]) -> some View {
         List {
-            FoilSection("Produkte") {
+            FoilSection(heading("Produkte", of: brand)) {
                 ForEach(CatalogBrowser.products(of: brand, in: items)) { product in
                     NavigationLink {
                         flavours(product)
@@ -105,7 +127,7 @@ struct CatalogBrowseView: View {
 
     private func flavours(_ product: CatalogBrowser.Group) -> some View {
         List {
-            FoilSection(product.items.count > 1 ? "Geschmack wählen" : "Auswählen") {
+            FoilSection(heading(product.items.count > 1 ? "Geschmack wählen" : "Auswählen", of: product.name)) {
                 ForEach(product.items) { item in
                     itemRow(item, title: item.flavor ?? item.name, subtitle: nil)
                 }
@@ -113,6 +135,11 @@ struct CatalogBrowseView: View {
         }
         .foilScreen()
         .navigationTitle(product.name)
+    }
+
+    /// The navigation bar cuts long names off: the section says the whole name.
+    private func heading(_ title: String, of name: String) -> String {
+        "\(name): \(title)"
     }
 
     private func groupRow(_ name: String, _ count: Int) -> some View {
@@ -132,17 +159,28 @@ struct CatalogBrowseView: View {
         .buttonStyle(.plain)
     }
 
-    /// "30 g Carbs je Stück · 75 mg Koffein"; what is missing is not invented.
+    /// "30 g Kohlenhydrate je Stück · 75 mg Koffein"; what is missing is not invented. The same word as in the suggestion.
     static func facts(_ item: CatalogItem) -> String {
         var parts: [String] = []
         if let carbs = item.carbsPerPortionG {
             let per = item.baseUnit == .piece ? "je Stück"
                 : item.portionAmount.map { "je \(ProductBarcodeSection.grams($0))" } ?? "je Portion"
-            parts.append("\(ProductBarcodeSection.grams(carbs)) Carbs \(per)")
+            parts.append("\(ProductBarcodeSection.grams(carbs)) Kohlenhydrate \(per)")
         } else {
-            parts.append(item.category.title)
+            parts.append(item.category?.title ?? "Andere Kategorie")
         }
         if let caffeine = item.caffeinePerPortionMg, caffeine > 0 { parts.append("\(ProductBarcodeSection.milligrams(caffeine)) Koffein") }
         return parts.joined(separator: " · ")
+    }
+}
+
+private struct CatalogSearch: ViewModifier {
+    @Binding var text: String
+
+    func body(content: Content) -> some View {
+        content
+            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Marke, Produkt oder Geschmack")
+            .autocorrectionDisabled()
     }
 }

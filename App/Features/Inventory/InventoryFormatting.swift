@@ -10,8 +10,9 @@ enum Fmt {
     static func grams(_ g: Double) -> String { "\(g.formatted(.number.precision(.fractionLength(0)))) g" }
     static func milligrams(_ mg: Double) -> String { "\(mg.formatted(.number.precision(.fractionLength(0)))) mg" }
     /// What is in an amount of a product: carbohydrates, or the sodium of a product without any.
-    static func content(carbsG: Double, sodiumMg: Double, carbFree: Bool) -> String {
-        carbFree ? "\(milligrams(sodiumMg)) Natrium" : "\(grams(carbsG)) Carbs"
+    static func content(carbsG: Double, sodiumMg: Double?, carbFree: Bool) -> String {
+        guard carbFree else { return "\(grams(carbsG)) Carbs" }
+        return sodiumMg.map { "\(milligrams($0)) Natrium" } ?? "Natrium unbekannt"
     }
 
     static func euro(_ value: Double) -> String { value.formatted(.currency(code: "EUR")) }
@@ -65,18 +66,6 @@ extension ExpiryBadge {
         case .yellow: Color.warning
         case .green: Color.positive
         case .noExpiry: Color.muted
-        }
-    }
-}
-
-extension ExpiryBadge {
-    /// The foil loses colour as the date comes closer.
-    var fade: Double {
-        switch status {
-        case .expired: 0.35
-        case .red: 0.55
-        case .yellow: 0.75
-        case .green, .noExpiry: 1
         }
     }
 }

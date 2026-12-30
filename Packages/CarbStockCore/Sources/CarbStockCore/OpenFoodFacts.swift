@@ -24,6 +24,9 @@ public struct ProductSuggestion: Equatable, Sendable {
     public var caffeinePerPortionMg: Double?
     /// Catalog only: the barcode of the single piece, to be filled into an empty field.
     public var barcode: String?
+    /// Catalog only: the reviewer's colours of pack and flavour.
+    public var packColor: PackColor?
+    public var flavorColor: PackColor?
     /// `carbsPerPortionG` stammt nicht aus dem Eintrag, sondern aus „je 100 g × Portionsgröße“.
     public var carbsAreComputed = false
     /// Nur Katalog: Stück (Kohlenhydrate je Stück) oder Gramm (Portion in g). Open Food Facts: `nil`, Portion in g bzw. ml.

@@ -66,6 +66,14 @@ import Testing
         #expect(!agreed.flags.contains(.disputed(.caffeinePerPortionMg)))
     }
 
+    /// Who votes is decided like for sodium: the latest contribution of a person, an earlier amount of theirs is gone.
+    @Test func anEarlierAmountOfAContributorDoesNotCount() throws {
+        let proposal = try #require(CatalogModeration.proposal(for: [
+            submission("a", caffeine: 75, at: 1), submission("b", caffeine: 80, at: 2), submission("b", caffeine: nil, at: 3),
+        ]))
+        #expect(!proposal.flags.contains(.disputed(.caffeinePerPortionMg)))
+    }
+
     @Test func aPublishedEntrySuggestsTheAmountAlsoAsAWholeNumber() throws {
         var fields = CatalogRecord.fields(for: try #require(CatalogMerge.merge([submission("a", caffeine: 75)])))
         #expect(CatalogRecord.suggestion(from: fields)?.caffeinePerPortionMg == 75)

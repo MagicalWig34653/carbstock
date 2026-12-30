@@ -167,17 +167,18 @@ enum CatalogAccess {
 /// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb[|Koffein]]]]` mit Einheit
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
 /// `CarbStockCatalogList`: entries for browsing, separated by `;`, each
-/// `Brand|Name|Flavour|category|unit|portion|carbs|sodium|caffeine|barcode|protein` (empty = missing); `down` fails.
+/// `Brand|Name|Flavour|category|unit|portion|carbs|sodium|caffeine|barcode|protein[|packColor|flavorColor]`
+/// (empty = missing); `down` fails.
 /// `CarbStockCatalogAccount`: Kontostand je Prüfung, z. B. `noaccount,available` (`available`, `noaccount`, `restricted`,
 /// `temporarilyunavailable`, `unknown`). `CarbStockCatalogSubmit`: Ausgang je Beitrag, z. B. `fail,ok`. Bei beiden gilt der
-/// letzte Wert weiter. `CarbStockCatalogDelayMs`: Wartezeit je Abfrage, `CarbStockCatalogSubmitDelayMs` je Beitrag,
-/// `CarbStockCatalogAccountDelayMs` je Kontoprüfung. `CarbStockCatalogRemember=fail`: Vermerken am Produkt schlägt fehl.
+/// letzte Wert weiter. `CarbStockCatalogHeld`, `CarbStockCatalogSubmitHeld`, `CarbStockCatalogAccountHeld`: Die Antwort auf
+/// Abfrage, Beitrag, Kontoprüfung wartet, bis der Test sie freigibt (`TestHold`). `CarbStockCatalogRemember=fail`: Vermerken am Produkt schlägt fehl.
 final class TestCatalog: ProductCatalog, CatalogSubmitting {
     private let entry: String
     private let browseList: String
-    private let delayMs: Int
-    private let submitDelayMs: Int
-    private let accountDelayMs: Int
+    private let hold: TestHold?
+    private let submitHold: TestHold?
+    private let accountHold: TestHold?
     private let accounts: Mutex<[String]>
     private let outcomes: Mutex<[String]>
     /// Vermerken eines gesendeten Beitrags am Produkt schlägt fehl (Hinweis „Gesendet, aber am Produkt nicht vermerkt“).
@@ -189,9 +190,10 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         guard keys.contains(where: { environment[$0] != nil }) else { return nil }
         entry = environment["CarbStockCatalog"] ?? ""
         browseList = environment["CarbStockCatalogList"] ?? ""
-        delayMs = environment["CarbStockCatalogDelayMs"].flatMap(Int.init) ?? 0
-        submitDelayMs = environment["CarbStockCatalogSubmitDelayMs"].flatMap(Int.init) ?? 0
-        accountDelayMs = environment["CarbStockCatalogAccountDelayMs"].flatMap(Int.init) ?? 0
+        func held(_ key: String) -> TestHold? { environment[key] == nil ? nil : TestHold(environment) }
+        hold = held("CarbStockCatalogHeld")
+        submitHold = held("CarbStockCatalogSubmitHeld")
+        accountHold = held("CarbStockCatalogAccountHeld")
         failsToRemember = environment["CarbStockCatalogRemember"] == "fail"
         func list(_ key: String, _ fallback: String) -> [String] {
             (environment[key] ?? fallback).split(separator: ",").map(String.init)
@@ -205,23 +207,24 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
     }
 
     func all() async throws -> [CatalogItem] {
-        try await Task.sleep(for: .milliseconds(delayMs))
+        try await hold?.wait()
         if browseList == "down" { throw CatalogError.unavailable }
         return browseList.split(separator: ";").enumerated().compactMap { index, row in
             let parts = row.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-            guard parts.count == 11 else { return nil }
+            guard parts.count == 11 || parts.count == 13 else { return nil }
             var fields: [String: any Sendable] = ["brand": parts[0], "name": parts[1], "flavor": parts[2], "category": parts[3],
                                                   "baseUnit": parts[4], "barcode": parts[9]]
             for (key, i) in [("portionAmount", 5), ("carbsPerPortionG", 6), ("sodiumPerPortionMg", 7),
                              ("caffeinePerPortionMg", 8), ("proteinPerPortionG", 10)] {
                 if let value = Double(parts[i]) { fields[key] = value }
             }
+            if parts.count == 13 { (fields["packColor"], fields["flavorColor"]) = (parts[11], parts[12]) }
             return CatalogItem(id: "test-\(index)", fields: fields)
         }
     }
 
     func lookup(_ code: Barcode) async throws -> MergedCatalogEntry? {
-        try await Task.sleep(for: .milliseconds(delayMs))
+        try await hold?.wait()
         if entry == "down" { throw CatalogError.unavailable }
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         guard (6...10).contains(parts.count) else { return nil }
@@ -238,7 +241,7 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
     }
 
     func account() async -> CatalogAccount {
-        try? await Task.sleep(for: .milliseconds(accountDelayMs))
+        try? await accountHold?.wait()
         return switch Self.next(accounts, "available") {
         case "available": .available
         case "noaccount": .noAccount
@@ -251,7 +254,7 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
     func userID() async throws -> String { "ui-test-user" }
 
     func save(_ submission: CatalogSubmission, replacing previous: Barcode?) async throws {
-        try await Task.sleep(for: .milliseconds(submitDelayMs))
+        try await submitHold?.wait()
         if Self.next(outcomes, "ok") == "fail" { throw CatalogError.unavailable }
     }
 }

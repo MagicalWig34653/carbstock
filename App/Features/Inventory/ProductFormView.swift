@@ -7,12 +7,15 @@ import SwiftUI
 struct ProductFormView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var name = ""
     @State private var brand = ""
     @State private var flavor = ""
     @State private var packColor: PackColorChoice = .suggested
     @State private var flavorColor: PackColorChoice = .suggested
+    /// Colours the last suggestion put in, so that the next one may replace them.
+    @State private var suggestedColors: (pack: PackColor?, flavor: PackColor?)
     @Query(sort: [SortDescriptor(\Product.createdAt), SortDescriptor(\Product.name)]) private var products: [Product]
     @State private var hasCaffeine = false
     @State private var caffeine: Double?
@@ -28,18 +31,21 @@ struct ProductFormView: View {
     @State private var saveError: String?
     @State private var barcode: String
     @State private var saving = false
-    /// Nach dem Sichern: Angebot, das neue Produkt zum gemeinsamen Katalog beizutragen.
+    /// After saving: the offer to contribute the new product to the shared catalog.
     @State private var offered: Product?
     private let unknownBarcode: Bool
+    /// Picked in the catalog before the form opened.
+    private let proposal: CatalogItem?
     private let editing: Product?
     /// What the form showed when it opened; anything else is input that must not get lost.
     @State private var initial: ProductDraft?
     @State private var askDiscard = false
 
-    /// `barcode` kommt vorbelegt, wenn das Formular aus einem Scan geöffnet wird.
-    init(barcode: String = "", unknownBarcode: Bool = false) {
+    /// `barcode` is filled in when a scan opens the form.
+    init(barcode: String = "", unknownBarcode: Bool = false, proposal: CatalogItem? = nil) {
         _barcode = State(initialValue: barcode)
         self.unknownBarcode = unknownBarcode
+        self.proposal = proposal
         editing = nil
     }
 
@@ -62,6 +68,7 @@ struct ProductFormView: View {
         _ratio = State(initialValue: d.glucoseFructoseRatio)
         _barcode = State(initialValue: d.barcode)
         unknownBarcode = false
+        proposal = nil
         editing = product
     }
 
@@ -96,7 +103,7 @@ struct ProductFormView: View {
         }
     }
 
-    /// Angebot nach dem Sichern (nur mit Barcode und nutzbarem iCloud-Konto): freiwillig, „Fertig“ schließt ohne Senden.
+    /// The offer after saving (only with a barcode and a usable iCloud account): voluntary, "Fertig" closes without sending.
     private func savedOffer(_ product: Product, _ submitter: any CatalogSubmitting) -> some View {
         Form {
             FoilSection { Label("„\(product.name)“ ist gesichert.", systemImage: "checkmark.circle.fill") }
@@ -126,6 +133,17 @@ struct ProductFormView: View {
                     // The confirmation stands in the barcode section, above the suggestion that was just tapped: bring it
                     // into view. After this update, when the suggestion has left the list.
                     Task { @MainActor in withAnimation { proxy.scrollTo(ProductBarcodeSection.topID, anchor: .top) } }
+                },
+                proposal: proposal,
+                suggestionArrived: {
+                    // The suggestion stands below the fold, with its button: bring it into view once the catalog sheet
+                    // has left and the new rows are there.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(400))
+                        withAnimation(reduceMotion ? nil : .default) {
+                            proxy.scrollTo(ProductBarcodeSection.suggestionEndID, anchor: .bottom)
+                        }
+                    }
                 })
             FoilSection("Produkt") {
                 LabeledTextField("Name", prompt: "Pflicht", text: $name, missing: name.isEmpty)
@@ -137,10 +155,14 @@ struct ProductFormView: View {
                 if category == .gel {
                     Toggle("Mit Koffein", isOn: $hasCaffeine)
                     if hasCaffeine {
-                        // Short: a longer label is cut off next to the value.
-                        LabeledContent("Koffein (mg)") {
-                            NumberField("Koffein (mg)", prompt: "optional", value: $caffeine)
+                        // The field takes only the width of its value, so the label is not cut off.
+                        let label = "Koffein je Portion (mg)"
+                        LabeledContent {
+                            NumberField(label, prompt: "optional", value: $caffeine)
                                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 100)
+                        } label: {
+                            Text(label)
                         }
                     }
                     Toggle("Mit Laktat", isOn: $hasLactate)
@@ -188,7 +210,7 @@ struct ProductFormView: View {
         .navigationTitle(editing == nil ? "Produkt anlegen" : "Produkt bearbeiten")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Als Symbol (iOS-Standard für Blätter), sonst bleibt für „Produkt anlegen“ zu wenig Platz und der Titel wird gekürzt.
+            // A symbol, as usual for sheets in iOS; a text button leaves too little room and the title "Produkt anlegen" is cut off.
             ToolbarItem(placement: .cancellationAction) {
                 Button("Abbrechen", systemImage: "xmark", role: .cancel) {
                     if hasChanges { askDiscard = true } else { dismiss() }
@@ -202,7 +224,7 @@ struct ProductFormView: View {
         .discardGuard(hasChanges, asking: $askDiscard) { dismiss() }
     }
 
-    /// Bestätigter Vorschlag: nur die Felder, zu denen der Eintrag etwas sagt.
+    /// A confirmed suggestion: only the fields the entry says something about.
     private func apply(_ fill: SuggestionFill) {
         if let value = fill.name { name = value }
         if let value = fill.brand { brand = value }
@@ -216,6 +238,11 @@ struct ProductFormView: View {
         if let value = fill.hasCaffeine, category == .gel { hasCaffeine = value }
         if let value = fill.caffeine { caffeine = value }
         if let value = fill.barcode, barcode.isEmpty { barcode = value }
+        packColor = packColor.takingOver(fill.packColor, previous: suggestedColors.pack,
+                                         unset: initial?.packColor ?? .suggested)
+        flavorColor = flavorColor.takingOver(fill.flavorColor, previous: suggestedColors.flavor,
+                                             unset: initial?.flavorColor ?? .suggested)
+        suggestedColors = (fill.packColor, fill.flavorColor)
     }
 
     private func save() {
@@ -228,7 +255,7 @@ struct ProductFormView: View {
             guard product.barcode != nil, let submitter = CatalogAccess.submitter else { return dismiss() }
             saving = true
             Task {
-                // Nur anbieten, wenn Beitragen gerade gehen würde; sonst wie bisher zurück zum Bestand.
+                // Only offered when contributing would work right now; otherwise back to the inventory as before.
                 if await submitter.account() == .available { offered = product } else { dismiss() }
             }
         } catch {

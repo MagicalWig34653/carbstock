@@ -50,6 +50,17 @@ import Testing
         #expect(powder?.portionAmount == nil)
     }
 
+    @Test func itemReadsWholeNumbersFromCloudKit() {
+        let read = CatalogItem(id: "item-3", fields: ["name": "Bar", "brand": "Acme", "category": "bar", "baseUnit": "piece",
+                                                      "portionAmount": 1, "carbsPerPortionG": 40, "sodiumPerPortionMg": 120,
+                                                      "caffeinePerPortionMg": 0, "proteinPerPortionG": 5])
+        #expect(read?.portionAmount == 1)
+        #expect(read?.carbsPerPortionG == 40)
+        #expect(read?.sodiumPerPortionMg == 120)
+        #expect(read?.caffeinePerPortionMg == 0)
+        #expect(read?.proteinPerPortionG == 5)
+    }
+
     @Test func itemCarriesEverythingIntoTheSuggestion() {
         let read = CatalogItem(id: "entry-4006381333931", fields: [
             "barcode": "4006381333931", "name": "Power Gel", "brand": "Acme", "flavor": "Orange", "category": "gel",
@@ -64,6 +75,16 @@ import Testing
         #expect(s.hasBicarbonate == true)
         #expect(s.barcode == "4006381333931")
         #expect(s.portionUnit == .piece)
+    }
+
+    /// A category of a later version (or none) stays unknown while browsing; it is not shown or taken over as a gel.
+    @Test func anUnknownCategoryIsNotAGel() throws {
+        for fields: [String: any Sendable] in [["name": "New", "baseUnit": "piece", "category": "chews-of-a-later-version"],
+                                               ["name": "New", "baseUnit": "piece"]] {
+            let read = try #require(CatalogItem(id: "x", fields: fields))
+            #expect(read.category == nil)
+            #expect(read.suggestion.category == nil)
+        }
     }
 
     @Test func nameAndBaseUnitAreRequired() {

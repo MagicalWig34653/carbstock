@@ -48,6 +48,36 @@ import Testing
         #expect(p.flags == [.implausibleCarbs])
     }
 
+    private static func salty(_ who: String, _ sodium: Double?, unit: BaseUnit = .piece, carbs: Double = 22,
+                              bicarbonate: Bool = false, at t: Double = 0) -> CatalogSubmission {
+        CatalogSubmission(barcode: code, contributor: who, name: "Gel", baseUnit: unit, portionAmount: unit == .piece ? 1 : 60,
+                          carbsPerPortionG: carbs, sodiumPerPortionMg: sodium, hasBicarbonate: bicarbonate,
+                          submittedAt: Date(timeIntervalSince1970: t))
+    }
+
+    /// Only the contributions that `merge` lets vote decide whether sodium is disputed.
+    @Test func sodiumIsNotDisputedByContributionsThatDoNotVote() throws {
+        let agreed = [Self.salty("a", 200, at: 1), Self.salty("b", 200, at: 2)]
+        let cases: [(String, [CatalogSubmission])] = [
+            ("corrected to unknown", [Self.salty("c", 500, at: 1), Self.salty("c", nil, at: 2), Self.salty("d", 500, at: 1), Self.salty("d", nil, at: 2)]),
+            ("other unit", [Self.salty("c", 900, unit: .gram), Self.salty("d", 900, unit: .gram)]),
+            ("invalid", [Self.salty("c", 900, carbs: -1), Self.salty("d", 900, carbs: -1)]),
+        ]
+        for (name, extra) in cases {
+            let flags = try #require(CatalogModeration.proposal(for: agreed + extra)).flags
+            #expect(!flags.contains(.disputed(.sodiumPerPortionMg)), "\(name)")
+        }
+    }
+
+    /// Older contributions have no bicarbonate field and read as "no": the reviewer must see that somebody said "yes".
+    @Test func bicarbonateOutvotedByContributionsWithoutItIsDisputed() throws {
+        let p = try #require(CatalogModeration.proposal(for: [
+            Self.salty("a", 500, at: 1), Self.salty("b", 500, at: 2), Self.salty("c", 500, bicarbonate: true, at: 3),
+        ]))
+        #expect(p.entry.hasBicarbonate.value == false)
+        #expect(p.flags.contains(.disputed(.hasBicarbonate)))
+    }
+
     @Test func nothingToReviewGivesNoProposal() {
         #expect(CatalogModeration.proposal(for: []) == nil)
     }
@@ -116,5 +146,17 @@ import Testing
         #expect(a == CatalogRecord.pseudonym(forUserID: "_abc123"))
         #expect(a != CatalogRecord.pseudonym(forUserID: "_abc124"))
         #expect(!a.contains("abc123") && a.count == 32)
+    }
+
+    /// CloudKit hands back numbers as `NSNumber`; a whole `DOUBLE` must not drop the entry.
+    @Test func wholeNumbersAreReadAsNumbers() throws {
+        let fields: [String: any Sendable] = [
+            "barcode": "3830081921591", "name": "Gel", "baseUnit": "gram", "portionAmount": 60,
+            "carbsPerPortionG": 40, "sodiumPerPortionMg": 200, "confirmations": 2,
+        ]
+        let entry = try #require(CatalogRecord.entry(from: fields))
+        #expect(entry.portionAmount.value == 60)
+        #expect(entry.carbsPerPortionG.value == 40)
+        #expect(entry.sodiumPerPortionMg?.value == 200)
     }
 }

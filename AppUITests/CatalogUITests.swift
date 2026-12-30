@@ -12,28 +12,25 @@ import XCTest
 /// 4. Abruf-Zustände: lädt, nicht gefunden, beide nicht erreichbar, nur Open Food Facts nicht erreichbar.
 final class CatalogUITests: XCTestCase {
     private let code = "3830081921591"
+    /// Zurückgehaltene Antworten: Lade-, Sende- und Prüfzustand stehen, bis der Test sie freigibt, auch unter Last.
+    private let hold = Hold()
+    private enum Held: String { case lookup = "CarbStockCatalogHeld", submit = "CarbStockCatalogSubmitHeld", account = "CarbStockCatalogAccountHeld" }
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.appearance = .dark }
 
     private func launch(dark: Bool, catalog: String, account: String = "available", submit: String = "ok",
-                        status: Int = 200, delayMs: Int = 8000, submitDelayMs: Int = 0,
-                        accountDelayMs: Int = 0, remember: String = "") throws -> XCUIApplication {
-        XCUIDevice.shared.appearance = dark ? .dark : .light
+                        status: Int = 200, held: [Held] = [.lookup], remember: String = "") throws -> XCUIApplication {
         let app = XCUIApplication()
-        // Lange Wartezeiten: Unter Last dauert ein Accessibility-Snapshot über 10 s, Lade- und Sendezustand müssen so lange stehen.
-        app.launchArguments = ["-CarbStockInMemory"]
+        app.launchArguments = XCUIApplication.testArguments(dark: dark)
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "\(status)"
         app.launchEnvironment["CarbStockLookupBody"] = status == 200 ? try String(contentsOf: fixture, encoding: .utf8) : ""
-        app.launchEnvironment["CarbStockLookupDelayMs"] = "\(delayMs)"
-        app.launchEnvironment["CarbStockCatalogDelayMs"] = "\(delayMs)"
+        app.launchEnvironment["CarbStockHold"] = hold.path
+        for answer in held { app.launchEnvironment[answer.rawValue] = "1" }
         app.launchEnvironment["CarbStockCatalog"] = catalog
         app.launchEnvironment["CarbStockCatalogAccount"] = account
         app.launchEnvironment["CarbStockCatalogSubmit"] = submit
-        app.launchEnvironment["CarbStockCatalogSubmitDelayMs"] = "\(submitDelayMs)"
-        app.launchEnvironment["CarbStockCatalogAccountDelayMs"] = "\(accountDelayMs)"
         app.launchEnvironment["CarbStockCatalogRemember"] = remember
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch kein Vorrat"].waitForExistence(timeout: 15))
@@ -41,35 +38,35 @@ final class CatalogUITests: XCTestCase {
     }
 
     private func shot(_ app: XCUIApplication, _ name: String, dark: Bool) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "\(name)-\(dark ? "dunkel" : "hell")"
         a.lifetime = .keepAlways
         add(a)
         if let folder = ProcessInfo.processInfo.environment["CARBSTOCK_SHOTS"] {
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(a.name!).png"))
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(a.name!).png"))
         }
     }
 
     private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
-        var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 8 { app.swipeUp(); swipes += 1 }
+        app.scroll(to: element)
     }
 
     /// Im Produktdetail liegt die Tab-Leiste über dem Listenende: einmal weiter schieben, damit der Abschnitt frei steht.
     private func clearTabBar(_ app: XCUIApplication) {
         app.swipeUp()
-        Thread.sleep(forTimeInterval: 1)
+        app.settled()
     }
 
     /// Im Formular (Sheet) nach oben, bis `element` frei steht. Langsame Züge mit Halten am Ende: Ein schneller Wisch ganz
     /// oben schließt das Sheet samt Eingaben (so endeten frühere Läufe unter Last auf „Bestand“); ein gehaltener Zug federt zurück.
     private func sheetUp(_ app: XCUIApplication, until element: XCUIElement) {
-        for _ in 0..<8 where !(element.exists && element.isHittable && element.frame.minY > 160) {
+        for _ in 0..<8 {
+            if element.exists && element.isHittable && element.frame.minY > 160 { break }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.45))
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.6)),
                        withVelocity: .slow, thenHoldForDuration: 0.3)
         }
-        Thread.sleep(forTimeInterval: 0.5)
+        app.settled()
     }
 
     // Swipes only until the row is in view: in the product detail a pull at the top closes it (zoom transition).
@@ -119,6 +116,7 @@ final class CatalogUITests: XCTestCase {
 
     private func lookUp(_ app: XCUIApplication, expect name: String) throws {
         try startLookup(app)
+        hold.release()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 30), "Vorschlag „\(name)“ fehlt")
     }
 
@@ -126,11 +124,11 @@ final class CatalogUITests: XCTestCase {
     private func apply(_ app: XCUIApplication, name: String, carbs: String, dark: Bool, shotName: String?) {
         let apply = app.buttons["Vorschlag übernehmen"]
         reveal(apply, app)
-        Thread.sleep(forTimeInterval: 1) // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
+        app.settled() // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
         let feedback = text(app, containing: "Vorschlag übernommen: „\(name)“")
         for _ in 0..<3 where apply.exists && apply.isHittable {
             apply.tap()
-            Thread.sleep(forTimeInterval: 1)
+            _ = apply.waitForNonExistence(timeout: 1)
         }
         // The feedback sits above the fold once the suggestion has collapsed.
         sheetUp(app, until: feedback)
@@ -195,7 +193,7 @@ final class CatalogUITests: XCTestCase {
     // MARK: 2. Ausfall, dann beitragen
 
     private func checkFallbackAndContribute(dark: Bool) throws {
-        let app = try launch(dark: dark, catalog: "down", submit: "fail,ok", submitDelayMs: 10000)
+        let app = try launch(dark: dark, catalog: "down", submit: "fail,ok", held: [.lookup, .submit])
         try lookUp(app, expect: "NRGY Unit Gel")
         XCTAssertFalse(text(app, containing: "nicht erreichbar").exists, "Ausfall gemeldet, obwohl Open Food Facts antwortet")
         XCTAssertTrue(text(app, containing: "Vorschlag von Open Food Facts").exists, "Herkunft fehlt in der Überschrift")
@@ -232,6 +230,7 @@ final class CatalogUITests: XCTestCase {
         XCTAssertTrue(sending.waitForExistence(timeout: 9), "„Wird gesendet …“ fehlt")
         XCTAssertFalse(contribute.exists, "Knopf während des Sendens")
         shot(app, "52-beitragen-2-senden", dark: dark)
+        hold.release()
         XCTAssertTrue(failed.waitForExistence(timeout: 25), "Fehlermeldung fehlt")
         XCTAssertTrue(contribute.exists, "Nach dem Fehler kein neuer Versuch möglich")
         shot(app, "52-beitragen-3-fehler", dark: dark)
@@ -240,6 +239,7 @@ final class CatalogUITests: XCTestCase {
         contribute.tap()
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
+        hold.release()
         XCTAssertTrue(thanks.waitForExistence(timeout: 30), "Dank nach dem Senden fehlt")
         XCTAssertFalse(failed.exists, "Fehlermeldung bleibt nach dem Erfolg")
         XCTAssertFalse(contribute.exists)
@@ -288,7 +288,7 @@ final class CatalogUITests: XCTestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.63)) // Lücke zwischen den Abschnitten, kein Schalter
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.59)),
                        withVelocity: .slow, thenHoldForDuration: 0.3) // Halten: kein Nachlaufen der Liste
-            Thread.sleep(forTimeInterval: 0.5)
+            app.settled()
         }
         XCTAssertTrue(tabs.exists, "Tab-Leiste nicht gefunden")
         XCTAssertLessThan(footer(app).frame.maxY, tabs.frame.minY, "Fußzeile unter der Tab-Leiste")
@@ -303,6 +303,7 @@ final class CatalogUITests: XCTestCase {
                       "Bestätigung sagt nicht, dass der alte Beitrag zurückgezogen wird")
         shot(app, "52-beitragen-7-bestaetigung-ersetzt", dark: dark)
         confirm.tap()
+        hold.release()
         let replaced = text(app, containing: "Deinen alten Beitrag mit dem Barcode \(code) hat CarbStock zurückgezogen")
         XCTAssertTrue(replaced.waitForExistence(timeout: 30), "Dank nennt den zurückgezogenen Beitrag nicht")
         XCTAssertTrue(replaced.label.hasPrefix("Danke."), replaced.label)
@@ -371,7 +372,7 @@ final class CatalogUITests: XCTestCase {
     }
 
     private func checkNoAccount(dark: Bool) throws {
-        let app = try launch(dark: dark, catalog: "", account: "noaccount,noaccount,available", delayMs: 0)
+        let app = try launch(dark: dark, catalog: "", account: "noaccount,noaccount,available", held: [])
         try productDetail(app, dark: dark)
         let hint = text(app, containing: "braucht CarbStock iCloud")
         reveal(hint, app)
@@ -393,7 +394,7 @@ final class CatalogUITests: XCTestCase {
     func testNoAccountDark() throws { try checkNoAccount(dark: true) }
 
     private func checkRestricted(dark: Bool) throws {
-        let app = try launch(dark: dark, catalog: "", account: "restricted", delayMs: 0)
+        let app = try launch(dark: dark, catalog: "", account: "restricted", held: [])
         try productDetail(app, dark: dark)
         let hint = text(app, containing: "iCloud eingeschränkt")
         reveal(hint, app)
@@ -408,10 +409,11 @@ final class CatalogUITests: XCTestCase {
     func testRestrictedLight() throws { try checkRestricted(dark: false) }
     func testRestrictedDark() throws { try checkRestricted(dark: true) }
 
-    /// Kontoprüfung beim Öffnen (dauert hier 10 s), iCloud vorübergehend nicht bereit, danach „Erneut prüfen“: nicht prüfbar.
+    /// Kontoprüfung beim Öffnen (hier zurückgehalten), iCloud vorübergehend nicht bereit, danach „Erneut prüfen“: nicht prüfbar.
     private func checkAccountStates(dark: Bool) throws {
         let app = try launch(dark: dark, catalog: "", account: "temporarilyunavailable,temporarilyunavailable,unknown",
-                             delayMs: 0, accountDelayMs: 10000)
+                             held: [.account])
+        hold.release() // The check while saving.
         try productDetail(app, dark: dark)
         let checking = text(app, containing: "Prüfe iCloud")
         reveal(checking, app)
@@ -419,6 +421,7 @@ final class CatalogUITests: XCTestCase {
         XCTAssertFalse(app.buttons["contributeToCatalog"].exists, "Knopf während der Prüfung")
         clearTabBar(app)
         shot(app, "54-0-pruefe-icloud", dark: dark)
+        hold.release()
 
         let notReady = text(app, containing: "iCloud ist gerade nicht bereit")
         XCTAssertTrue(notReady.waitForExistence(timeout: 30), "Hinweis „nicht bereit“ fehlt")
@@ -430,6 +433,7 @@ final class CatalogUITests: XCTestCase {
         shot(app, "54-4-icloud-nicht-bereit", dark: dark)
 
         XCTAssertTrue(tap(again, until: checking, timeout: 5), "Erneut prüfen zeigt keine Prüfung")
+        hold.release()
         let unknown = text(app, containing: "lässt sich gerade nicht prüfen")
         XCTAssertTrue(unknown.waitForExistence(timeout: 30), "Hinweis „nicht prüfbar“ fehlt")
         XCTAssertTrue(app.buttons["Erneut prüfen"].exists, "Nach „nicht prüfbar“ kein neuer Versuch")
@@ -445,16 +449,17 @@ final class CatalogUITests: XCTestCase {
 
     private func checkLookupStates(dark: Bool) throws {
         // Katalog ohne Eintrag, Open Food Facts kennt den Code nicht.
-        var app = try launch(dark: dark, catalog: "", status: 404, delayMs: 10000)
+        var app = try launch(dark: dark, catalog: "", status: 404)
         try startLookup(app)
         shot(app, "55-1-laedt", dark: dark)
+        hold.release()
         let notFound = text(app, containing: "Nicht gefunden")
         XCTAssertTrue(notFound.waitForExistence(timeout: 30), "„Nicht gefunden“ fehlt")
         shot(app, "55-2-nicht-gefunden", dark: dark)
         app.terminate()
 
         // Katalog und Open Food Facts weg.
-        app = try launch(dark: dark, catalog: "down", status: 503, delayMs: 0)
+        app = try launch(dark: dark, catalog: "down", status: 503, held: [])
         try startLookupWithoutLoadingCheck(app)
         let both = text(app, containing: "Katalog und Open Food Facts sind gerade nicht erreichbar")
         XCTAssertTrue(both.waitForExistence(timeout: 20), "Meldung „beide nicht erreichbar“ fehlt")
@@ -462,7 +467,7 @@ final class CatalogUITests: XCTestCase {
         app.terminate()
 
         // Katalog antwortet ohne Eintrag, nur Open Food Facts weg.
-        app = try launch(dark: dark, catalog: "", status: 503, delayMs: 0)
+        app = try launch(dark: dark, catalog: "", status: 503, held: [])
         try startLookupWithoutLoadingCheck(app)
         let onlyOFF = text(app, containing: "Nicht im Katalog, und Open Food Facts ist gerade nicht erreichbar")
         XCTAssertTrue(onlyOFF.waitForExistence(timeout: 20), "Meldung „nur Open Food Facts nicht erreichbar“ fehlt")

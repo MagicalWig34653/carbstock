@@ -42,7 +42,8 @@ struct PackColorSection: View {
             let hex = isFlavor ? look.flavor : look.pack
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+                    // A soft hyphen: with large text the word is wider than the row.
+                    Text(isFlavor ? "Geschmacks\u{AD}farbe" : "Packungs\u{AD}farbe")
                     Text(value).font(.foil(.footnote)).foregroundStyle(Color.muted)
                 }
                 Spacer(minLength: 4)
@@ -62,6 +63,11 @@ struct PackColorSection: View {
         case .suggested where PackHue.suggested(forFlavor: flavor) != nil: return value
         default: return "\(value), \(PackHue.named(hex: shownHex)?.title ?? "Eigene Farbe")"
         }
+    }
+
+    /// What VoiceOver adds to "Automatisch": the colour it stands for.
+    static func automaticValue(isAutomatic: Bool, shownHex: UInt32) -> String {
+        isAutomatic ? PackHue.named(hex: shownHex)?.title ?? "Eigene Farbe" : ""
     }
 
     static func name(of choice: PackColorChoice, flavor: String?) -> String {
@@ -129,6 +135,8 @@ private struct PackColorPicker: View {
                         if isAutomatic { Image(systemName: "checkmark").foregroundStyle(Color.ink) }
                     }
                 }
+                .accessibilityValue(PackColorSection.automaticValue(
+                    isAutomatic: isAutomatic, shownHex: isFlavor ? preview().flavor : preview().pack))
                 .accessibilityAddTraits(isAutomatic ? .isSelected : [])
             }
             FoilSection {

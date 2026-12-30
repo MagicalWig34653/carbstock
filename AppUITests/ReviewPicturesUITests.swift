@@ -6,22 +6,14 @@ final class ReviewPicturesUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     func testReviewPictures() throws {
-        let environment = ProcessInfo.processInfo.environment
-        guard let folder = environment["CARBSTOCK_SHOTS"] else { throw XCTSkip("CARBSTOCK_SHOTS is not set") }
-        let look = environment["CARBSTOCK_LOOK"] == "dark" ? "dark" : "light"
-        XCUIDevice.shared.appearance = look == "dark" ? .dark : .light
+        guard Pictures.folder != nil else { throw XCTSkip("CARBSTOCK_SHOTS is not set") }
 
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData",
+        app.launchArguments = Pictures.arguments + ["-CarbStockSampleData",
                                "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
 
-        func shot(_ name: String) throws {
-            // Let push, sheet and tab animations settle.
-            Thread.sleep(forTimeInterval: 1.5)
-            try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder)
-                .appendingPathComponent("\(name)-\(look).png"))
-        }
+        func shot(_ name: String) throws { try Pictures.take(app, name) }
         func appears(_ element: XCUIElement) {
             XCTAssertTrue(element.waitForExistence(timeout: 30), "Missing: \(element)")
         }
@@ -35,7 +27,10 @@ final class ReviewPicturesUITests: XCTestCase {
         appears(app.buttons["Bearbeiten"])
         try shot("02-product")
         // The batches sit below the fold, and a lazy list only builds them once scrolled to.
-        for _ in 0..<4 where !(batch.exists && batch.isHittable) { app.swipeUp() }
+        for _ in 0..<4 {
+            if batch.exists && batch.isHittable { break }
+            app.swipeUp()
+        }
         batch.tap()
         appears(app.navigationBars["Buchen"])
         try shot("03-booking")
@@ -61,74 +56,94 @@ final class ReviewPicturesUITests: XCTestCase {
         try shot("09-settings")
     }
 
-    /// Every shape on the shelf, then the whole way of the two colours: suggestion from the flavour, picking, saving,
-    /// opening again. The pictures are the ones to check.
-    func testPackColours() throws {
-        let environment = ProcessInfo.processInfo.environment
-        guard let folder = environment["CARBSTOCK_SHOTS"] else { throw XCTSkip("CARBSTOCK_SHOTS is not set") }
-        let look = environment["CARBSTOCK_LOOK"] == "dark" ? "dark" : "light"
-        XCUIDevice.shared.appearance = look == "dark" ? .dark : .light
+    // MARK: Packs and their colours. The pictures are the ones to check.
 
+    private func launchWithPacks() throws -> XCUIApplication {
+        guard Pictures.folder != nil else { throw XCTSkip("CARBSTOCK_SHOTS is not set") }
         let app = XCUIApplication()
-        app.launchArguments = ["-CarbStockInMemory", "-CarbStockSampleData", "-CarbStockSamplePacks",
+        app.launchArguments = Pictures.arguments + ["-CarbStockSampleData", "-CarbStockSamplePacks",
                                "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
+        return app
+    }
 
-        func shot(_ name: String) throws {
-            Thread.sleep(forTimeInterval: 1.5)
-            try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder)
-                .appendingPathComponent("\(name)-\(look).png"))
+    private func appears(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "Missing: \(element)")
+    }
+
+    private func reach(_ element: XCUIElement, _ app: XCUIApplication) {
+        app.scroll(to: element)
+        appears(element)
+    }
+
+    /// Every shape on the shelf and in its product, a chosen colour next to a near date, and an own colour.
+    func testPackShapes() throws {
+        let app = try launchWithPacks()
+        appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
+        try Pictures.take(app, "10-packs-inventory")
+        for (index, name) in ["Kurbel Gel 25", "Anstieg Mix", "Riegel Salz", "Fruit Jelly", "Eigene Mischung"].enumerated() {
+            let product = app.staticTexts[name].firstMatch
+            reach(product, app)
+            product.tap()
+            appears(app.buttons["Bearbeiten"])
+            try Pictures.take(app, "11-pack-\(index + 1)")
+            app.navigationBars.buttons.firstMatch.tap()
         }
-        func appears(_ element: XCUIElement) {
-            XCTAssertTrue(element.waitForExistence(timeout: 30), "Missing: \(element)")
-        }
-        func reach(_ element: XCUIElement) {
-            for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
-            appears(element)
-        }
+
+        // A chosen colour keeps its full strength next to a near best-before date.
+        app.tabBars.buttons["Zuerst"].tap()
+        appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
+        try Pictures.take(app, "16-use-first-colours")
+        app.tabBars.buttons["Bestand"].tap()
+
+        // An own colour: the picker marks it, below the last row of the palette.
+        let own = app.staticTexts["Eigene Mischung"].firstMatch
+        reach(own, app)
+        own.tap()
+        appears(app.buttons["Bearbeiten"])
+        app.buttons["Bearbeiten"].tap()
+        let packColour = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Packungsfarbe'")).firstMatch
+        reach(packColour, app)
+        packColour.tap()
+        appears(app.navigationBars["Packungsfarbe"])
+        reach(app.staticTexts["Eigene Farbe"], app)
+        app.swipeUp()
+        try Pictures.take(app, "17-colour-own")
+    }
+
+    /// The whole way of the two colours: suggestion from the flavour, picking, saving, opening again.
+    func testPackColours() throws {
+        let app = try launchWithPacks()
         func row(_ title: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         }
         func says(_ title: String, _ value: String) {
             let element = row(title)
-            reach(element)
+            reach(element, app)
             let text = "\(element.label) \(element.value as? String ?? "")"
             XCTAssertTrue(text.contains(value), "\(title): \(text)")
         }
         /// Picks a named colour and leaves the picker.
         func pick(_ title: String, _ colour: String, picture: String? = nil) throws {
-            reach(row(title))
+            reach(row(title), app)
             row(title).tap()
             appears(app.navigationBars[title])
             let swatch = app.buttons[colour].firstMatch
-            reach(swatch)
+            reach(swatch, app)
             swatch.tap()
             XCTAssertTrue(swatch.isSelected, "\(colour) is not selected")
             if let picture {
                 app.swipeDown()
-                try shot(picture)
+                try Pictures.take(app, picture)
             }
             app.navigationBars[title].buttons.firstMatch.tap()
         }
 
-        appears(app.staticTexts["Kurbel Gel 25"].firstMatch)
-        try shot("10-packs-inventory")
-        for (index, name) in ["Kurbel Gel 25", "Anstieg Mix", "Riegel Salz", "Fruit Jelly", "Eigene Mischung"].enumerated() {
-            let product = app.staticTexts[name].firstMatch
-            reach(product)
-            product.tap()
-            appears(app.buttons["Bearbeiten"])
-            try shot("11-pack-\(index + 1)")
-            app.navigationBars.buttons.firstMatch.tap()
-        }
-
-        app.terminate()
-        app.launch()
         appears(app.buttons["Produkt anlegen"].firstMatch)
         app.buttons["Produkt anlegen"].firstMatch.tap()
         appears(app.navigationBars["Produkt anlegen"])
         func type(_ field: XCUIElement, _ text: String) {
-            reach(field)
+            reach(field, app)
             field.tap()
             field.typeText(text)
             app.buttons["keyboardDone"].firstMatch.tap()
@@ -139,24 +154,68 @@ final class ReviewPicturesUITests: XCTestCase {
         // With stock, so the saved pack shows its colours and not the empty silhouette.
         type(app.textFields["Menge (Stück)"], "3")
         // Back up to the colour rows.
-        for _ in 0..<6 where !(row("Packungsfarbe").exists && row("Packungsfarbe").isHittable) { app.swipeDown() }
+        for _ in 0..<6 {
+            if row("Packungsfarbe").exists && row("Packungsfarbe").isHittable { break }
+            app.swipeDown()
+        }
         says("Packungsfarbe", "Kirsche")
         says("Geschmacksfarbe", "Kirsche")
-        try shot("12-colour-suggested")
+        try Pictures.take(app, "12-colour-suggested")
         try pick("Packungsfarbe", "Schwarz", picture: "13-colour-picker")
         try pick("Geschmacksfarbe", "Mango")
         says("Packungsfarbe", "Schwarz")
         says("Geschmacksfarbe", "Mango")
-        try shot("14-colour-chosen")
+        try Pictures.take(app, "14-colour-chosen")
         app.navigationBars["Produkt anlegen"].buttons["Sichern"].tap()
 
         let saved = app.staticTexts["Testgel"].firstMatch
-        reach(saved)
+        reach(saved, app)
         saved.tap()
         appears(app.buttons["Bearbeiten"])
-        try shot("15-colour-saved")
+        try Pictures.take(app, "15-colour-saved")
         app.buttons["Bearbeiten"].tap()
         says("Packungsfarbe", "Schwarz")
         says("Geschmacksfarbe", "Mango")
+    }
+
+    /// A product without stock, and large text on the shelf, the colour rows and the palette.
+    func testPackSoldOutAndLargeText() throws {
+        let app = try launchWithPacks()
+        func type(_ field: XCUIElement, _ text: String) {
+            reach(field, app)
+            field.tap()
+            field.typeText(text)
+            app.buttons["keyboardDone"].firstMatch.tap()
+        }
+        func row(_ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        }
+
+        // Without stock a product leaves the empty silhouette.
+        appears(app.buttons["Produkt anlegen"].firstMatch)
+        app.buttons["Produkt anlegen"].firstMatch.tap()
+        appears(app.navigationBars["Produkt anlegen"])
+        type(app.textFields["Name"], "Leergel")
+        type(app.textFields["z. B. 25"], "25")
+        app.navigationBars["Produkt anlegen"].buttons["Sichern"].tap()
+        reach(app.staticTexts["Leergel"].firstMatch, app)
+        try Pictures.take(app, "18-sold-out")
+
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        let first = app.staticTexts["Anstieg Mix"].firstMatch
+        appears(first)
+        try Pictures.take(app, "19-large-text-inventory")
+        reach(first, app)
+        first.tap()
+        appears(app.buttons["Bearbeiten"])
+        app.buttons["Bearbeiten"].tap()
+        app.scroll(to: row("Geschmacksfarbe"), swipes: 12)
+        appears(row("Geschmacksfarbe"))
+        try Pictures.take(app, "20-large-text-colour-rows")
+        row("Geschmacksfarbe").tap()
+        appears(app.navigationBars["Geschmacksfarbe"])
+        try Pictures.take(app, "21-large-text-palette")
     }
 }
