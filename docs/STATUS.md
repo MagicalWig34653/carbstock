@@ -4,7 +4,7 @@
 
 **Eigene Bewertung (31.12., PR 39, auf `main`):** Sterne und kurze Notiz je Produkt, privat. `CD_Product.CD_rating`, `CD_ratingNote`, `CD_ratingNote_ckAsset` und die Koffein-Felder sind in CloudKit Production (Freigabe Maintainer 31.12., lesend geprüft). Voller Lauf 52931527801 grün. TestFlight-Build 0.1.0 (15) mit Kacheln, Koffein und Bewertung (Stand `c893393`) ist intern im Test, VALID, extern zuweisbar (nicht eingereicht), „Was testen“ gesetzt. Am Gerät ungeprüft.
 
-**Kacheln, Gruppen, Viertelportionen (30.12., PR 38):** Bestand als Kacheln oder Liste, gruppiert nach Art, Marke, Produkt oder gar nicht; Pulver in Viertelportionen und über das Fenster „Menge“ (Portionen oder Gramm). Die Überschriften im Filter-Menü sind sichtbar (31.12.). Kommt mit TestFlight-Build 15, zusammen mit Koffein und Bewertung.
+**Kacheln, Gruppen, Viertelportionen (30.12., PR 38):** Bestand als Kacheln oder Liste, gruppiert nach Art, Marke, Produkt oder gar nicht; Pulver in Viertelportionen und über das Fenster „Menge“ (Portionen oder Gramm). Die Überschriften im Filter-Menü sind sichtbar (31.12.). Seit TestFlight-Build 15, zusammen mit Koffein und Bewertung. Build 16 (31.12., PR 43) macht den Hinweis im leeren Notizfeld der Bewertung lesbar.
 
 **Koffein und Kategorie im Katalog (30.12., PR 27):** Beitrag, Prüfung, Vorschlag und Stöbern tragen beides; freiwilliges Feld „Koffein je Portion (mg)“ unter „Mit Koffein“, die Menge steht im Produktdetail. Unbekannte Kategorien gelten nicht als Gel, lange Produktnamen stehen ganz im Inhalt. Offen: Beim Anlegen im Einkauf gibt es nur den Schalter, noch kein mg-Feld.
 
