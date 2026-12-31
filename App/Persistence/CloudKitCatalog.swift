@@ -115,6 +115,7 @@ struct CloudKitCatalog: ProductCatalog, CatalogSubmitting {
             if submission.category == nil { record["category"] = nil }
             if submission.sodiumPerPortionMg == nil { record["sodiumPerPortionMg"] = nil }
             if !submission.hasBicarbonate { record["hasBicarbonate"] = nil }
+            if submission.caffeinePerPortionMg == nil { record["caffeinePerPortionMg"] = nil }
             _ = try await database.save(record)
         } catch {
             throw CatalogError.unavailable
@@ -163,7 +164,7 @@ enum CatalogAccess {
 
 #if DEBUG
 /// Nachgestellte Katalog-Datenbank für UI-Tests, nie CloudKit.
-/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb]]]` mit Einheit
+/// `CarbStockCatalog`: `down` (nicht erreichbar) oder `Name|Marke|Einheit|Portion|Kohlenhydrate|Bestätigungen[|Geschmack[|Natrium[|bicarb[|Koffein]]]]` mit Einheit
 /// `piece`/`gram` (veröffentlichter Eintrag, gilt für jeden Barcode); sonst kein Eintrag.
 /// `CarbStockCatalogList`: entries for browsing, separated by `;`, each
 /// `Brand|Name|Flavour|category|unit|portion|carbs|sodium|caffeine|barcode|protein[|packColor|flavorColor]`
@@ -226,10 +227,11 @@ final class TestCatalog: ProductCatalog, CatalogSubmitting {
         try await hold?.wait()
         if entry == "down" { throw CatalogError.unavailable }
         let parts = entry.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-        guard (6...9).contains(parts.count) else { return nil }
+        guard (6...10).contains(parts.count) else { return nil }
         var fields: [String: any Sendable] = [:]
         if parts.count > 7, let sodium = Double(parts[7]) { fields["sodiumPerPortionMg"] = sodium }
         if parts.count > 8, parts[8] == "bicarb" { fields["hasBicarbonate"] = 1 }
+        if parts.count > 9, let caffeine = Double(parts[9]) { fields["caffeinePerPortionMg"] = caffeine }
         return CatalogRecord.entry(from: fields.merging([
             "flavor": parts.count > 6 ? parts[6] : "",
             "barcode": code.digits, "name": parts[0], "brand": parts[1], "baseUnit": parts[2],
@@ -268,20 +270,41 @@ struct CatalogContribution: Equatable, Sendable {
     let date: Date
     let values: String
 
+    /// What an older contribution can lack.
+    enum Part: CaseIterable, Sendable {
+        case flavor, category, caffeine
+
+        var title: String {
+            switch self {
+            case .flavor: "Geschmack"
+            case .category: "Kategorie"
+            case .caffeine: "Angabe zum Koffein"
+            }
+        }
+    }
+
+    /// The parts `values` lacks, if that is its only difference to the product today. Fewest parts first.
+    static func lacking(_ values: String, of product: ProductInfo) -> [Part] {
+        let candidates = Part.allCases.reduce([[Part]]([[]])) { sets, part in sets + sets.map { $0 + [part] } }
+        return candidates.filter { !$0.isEmpty }.sorted { $0.count < $1.count }
+            .first { Self.values(of: product, omitting: Set($0)) == values } ?? []
+    }
+
     /// Barcode, unter dem dieser Beitrag liegt (erstes Feld des Fingerabdrucks).
     var barcode: Barcode? {
         values.split(separator: "|", omittingEmptySubsequences: false).first.flatMap { try? Barcode(String($0)) }
     }
 
-    /// Only what a contribution contains (barcode, name, brand, unit, portion, carbs, flavour, sodium, bicarbonate); nil if
-    /// nothing would be sent. Missing flavour, sodium and bicarbonate add no part, so older remembered contributions still match.
-    static func values(of product: ProductInfo) -> String? {
+    /// Only what a contribution contains (barcode, name, brand, unit, portion, carbs, flavour, category, sodium,
+    /// bicarbonate, caffeine); nil if nothing would be sent. Missing optional values add no part. Contributions from before
+    /// category and caffeine were sent no longer match, so they are offered again (`lacking`).
+    static func values(of product: ProductInfo, omitting: Set<Part> = []) -> String? {
         guard let s = CatalogSubmission(product: product, contributor: "", submittedAt: .distantPast) else { return nil }
-        var optional = s.flavor.map { [$0] } ?? []
-        // Only the categories that change what the product counts for, so earlier contributions still match.
-        if let category = s.category, !category.countsAsFuel { optional.append("category=\(category.rawValue)") }
+        var optional = omitting.contains(.flavor) ? [] : s.flavor.map { [$0] } ?? []
+        if !omitting.contains(.category), let category = s.category { optional.append("category=\(category.rawValue)") }
         if let sodium = s.sodiumPerPortionMg { optional.append("sodium=\(sodium)") }
         if s.hasBicarbonate { optional.append("bicarbonate") }
+        if !omitting.contains(.caffeine), let caffeine = s.caffeinePerPortionMg { optional.append("caffeine=\(caffeine)") }
         return ([s.barcode.digits, s.name, s.brand ?? "", s.baseUnit.rawValue, "\(s.portionAmount)", "\(s.carbsPerPortionG)"] + optional)
             .joined(separator: "|")
     }
@@ -301,8 +324,8 @@ final class CatalogContributionModel {
     private(set) var state = State.checking
     /// Früher beigetragen, seitdem haben sich die Werte geändert: Knopf heißt „Geänderte Werte beitragen“.
     private(set) var changedSince: Date?
-    /// Der frühere Beitrag unterscheidet sich nur darin, dass der Geschmack noch fehlt.
-    private(set) var lacksFlavorOnly = false
+    /// What the earlier contribution lacks, if that is all that differs.
+    private(set) var lacking: [CatalogContribution.Part] = []
     /// Früher beigetragen und seitdem den Barcode geändert: der alte Barcode (der Beitrag liegt noch dort).
     private(set) var changedBarcode: String?
     /// Zuletzt gesendet, aber vor diesem Beitrag unter einem anderen Barcode: dort zurückgezogen.
@@ -336,9 +359,7 @@ final class CatalogContributionModel {
             return
         }
         changedSince = previous?.date
-        var plain = product
-        plain.flavor = nil
-        lacksFlavorOnly = previous != nil && previous?.values == CatalogContribution.values(of: plain)
+        lacking = previous.map { CatalogContribution.lacking($0.values, of: product) } ?? []
         let current = try? Barcode(product.barcode ?? "")
         changedBarcode = previous?.barcode.flatMap { $0 == current ? nil : $0.digits }
         // Erneute Prüfung (nach einem Hinweis, nach Änderungen): sichtbar machen, dass etwas passiert.
@@ -399,9 +420,11 @@ final class CatalogContributionModel {
         "Du hast dieses Produkt am \(day(date)) zum Katalog beigetragen. Beiträge werden geprüft, bevor andere sie sehen."
     }
 
-    static func changedText(_ date: Date, previousBarcode: String? = nil, lacksFlavorOnly: Bool = false) -> String {
-        if lacksFlavorOnly {
-            return "Am \(day(date)) hast du dieses Produkt beigetragen, damals noch ohne Geschmack. Ein neuer Beitrag ergänzt ihn."
+    static func changedText(_ date: Date, previousBarcode: String? = nil, lacking: [CatalogContribution.Part] = []) -> String {
+        if !lacking.isEmpty {
+            let names = lacking.map(\.title).formatted(.list(type: .and).locale(Locale(identifier: "de_DE")))
+            let what = lacking.count > 2 ? "alles" : lacking.count == 2 ? "beides" : lacking == [.flavor] ? "ihn" : "sie"
+            return "Am \(day(date)) hast du dieses Produkt beigetragen, damals noch ohne \(names). Ein neuer Beitrag ergänzt \(what)."
         }
         if let previousBarcode {
             return "Am \(day(date)) hast du dieses Produkt mit dem Barcode \(previousBarcode) beigetragen. Seitdem hast du den "
@@ -465,6 +488,12 @@ final class CatalogContributionModel {
             lines.append("\(ProductBarcodeSection.milligrams(sodium)) Natrium je \(s.baseUnit == .piece ? "Stück" : "Portion")")
         }
         if s.hasBicarbonate { lines.append("Natriumbikarbonat (Bicarb)") }
+        switch s.caffeinePerPortionMg {
+        case nil: lines.append("Koffein: keine Angabe")
+        case 0?: lines.append("Ohne Koffein")
+        case let caffeine?:
+            lines.append("\(ProductBarcodeSection.milligrams(caffeine)) Koffein je \(s.baseUnit == .piece ? "Stück" : "Portion")")
+        }
         return lines.joined(separator: "\n")
     }
 }

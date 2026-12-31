@@ -190,3 +190,15 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Grund: Ein GitHub-Mac hat drei Kerne und 7 GB. Bisher nahm der Lauf die Dienste erst aus dem startenden Simulator heraus. Dieser Aufruf wartete dort bis zu vier Minuten, und bis dahin liefen alle. Der Start schwankte zwischen 98 und 558 s, einzelne volle Läufe lagen dadurch über 30 Minuten (52599695077: 33,5; 52622493976: 31,3).
 - Gemessen am Mac: 78 statt 133 Prozesse, halb so viel Speicher, Start 12 bis 19 statt 17 bis 30 s.
 - Ersetzt den eingepackten Simulator aus dem GitHub-Cache vom 29.12. Der brachte in echten Läufen keinen sichtbaren Gewinn.
+
+## 2026-12-29: Koffein im gemeinsamen Katalog
+- Der Beitrag sendet Koffein je Portion und Kategorie (Maintainer-Entscheidung 29.12.). 0 mg heißt „ohne Koffein“ (Gel mit ausgeschaltetem „Mit Koffein“), ein fehlendes Feld heißt „unbekannt“; „mit Koffein“ ohne Zahl wird nie als 0 gesendet. Grund: Das Produktdetail sagt für diese Gels schon „Koffein: Nein“, und die Bestätigung vor dem Senden nennt den Wert.
+- Ältere Beiträge ohne Kategorie oder Koffein gelten als unvollständig: Das Produkt bietet den neuen Beitrag an und nennt genau, was fehlte (Karte 29.12.). Folge: Das Angebot erscheint einmal bei jedem früher beigetragenen Produkt.
+- Dafür gibt es unter „Mit Koffein“ ein freiwilliges Feld „Koffein je Portion (mg)“. Grund: Ohne Eingabe käme bei selbst angelegten Gels nie etwas mit.
+
+## 2026-12-30: Koffein-Feld, unbekannte Kategorie, lange Namen
+- Das Feld heißt „Koffein je Portion (mg)“ und steht unter „Mit Koffein“ (Linos Antwort auf 8B0E3849). Das Produktdetail zeigt die Menge. Grund: Sonst sieht man den eingetragenen oder übernommenen Wert nirgends.
+- Eine Kategorie, die diese Version nicht kennt, bleibt beim Stöbern leer. Die Liste sagt „Andere Kategorie“, der Vorschlag „Unbekannt, bitte selbst wählen“. Grund: nie als Gel ausgeben, was keines ist. Die Auswahl im Formular behält ihre Vorgabe.
+- Lange Produktnamen stehen ganz im Inhalt (Abschnittstitel im Katalog, erste Zeile im Produktdetail). Grund: Die Titelleiste schneidet sie ab.
+- Koffein-Stimmen beim Prüfen zählen wie Natrium über `CatalogMerge.electorate`.
+- Ersetzt aus „Sortiment im gemeinsamen Katalog“ (29.12.) die Regel, dass nur Kategorien ohne Bedarf im Merker „schon beigetragen“ stehen. Grund: Die Karte verlangt das Ergänzen-Angebot auch, wenn nur die Kategorie fehlt.

@@ -77,6 +77,16 @@ import Testing
         #expect(s.portionUnit == .piece)
     }
 
+    /// A category of a later version (or none) stays unknown while browsing; it is not shown or taken over as a gel.
+    @Test func anUnknownCategoryIsNotAGel() throws {
+        for fields: [String: any Sendable] in [["name": "New", "baseUnit": "piece", "category": "chews-of-a-later-version"],
+                                               ["name": "New", "baseUnit": "piece"]] {
+            let read = try #require(CatalogItem(id: "x", fields: fields))
+            #expect(read.category == nil)
+            #expect(read.suggestion.category == nil)
+        }
+    }
+
     @Test func nameAndBaseUnitAreRequired() {
         #expect(CatalogItem(id: "x", fields: ["brand": "Acme", "baseUnit": "piece"]) == nil)
         #expect(CatalogItem(id: "x", fields: ["name": "Gel", "brand": "Acme"]) == nil)
