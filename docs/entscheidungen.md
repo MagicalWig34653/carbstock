@@ -1,5 +1,9 @@
 # Entscheidungen (kurze ADRs)
 
+## 2026-12-31: Filter-Menü mit Umschaltern statt Auswahllisten
+- Entscheidung: Die drei Blöcke im Filter-Menü sind `Section` mit `Toggle`-Einträgen; das Häkchen kommt weiter vom System.
+- Grund: Über einem `Picker` in einem Menü zeigt iOS die Überschrift nicht an (Bild 31 aus Lauf 52873038217); Linos Entwurf verlangt „Darstellung“, „Gruppieren nach“, „Anzeigen“. Das Menü setzt `.toggleStyle(.automatic)`, weil der app-weite Schalter-Stil die Einträge ausgraut (Lauf 52889154525).
+
 ## 2026-12-30: Bestand als Kacheln oder Liste, gruppiert, Pulver in Viertelportionen
 - Entscheidung (Maintainer 29.12.): Start mit Kacheln nach Art; „Darstellung“, „Gruppieren nach“ und „Anzeigen“ liegen im vorhandenen Filter-Menü. Die Wahl bleibt nur auf dem Gerät (`UserDefaults`), kein Datenfeld. Plus, Minus und Wischen buchen bei Pulver ¼ Portion in ganzen Gramm, Minus nimmt sonst den Rest.
 - „Vorhanden“ heißt nutzbar: Abgelaufenes zieht die Schnellbuchung wie bisher nicht ab; das Mengenfenster nennt die Menge.

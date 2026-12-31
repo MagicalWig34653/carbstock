@@ -271,24 +271,21 @@ struct InventoryListView: View {
     private var filterMenu: some View {
         Menu("Filter", systemImage: filter.mode == .all && filter.category == nil
              ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill") {
-            Section("Darstellung") {
-                Picker("Darstellung", selection: $layout) {
-                    ForEach(InventoryLayout.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.inline)
-            }
-            Section("Gruppieren nach") {
-                Picker("Gruppieren nach", selection: $grouping) {
-                    ForEach(InventoryGrouping.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.inline)
-            }
-            Section("Anzeigen") {
-                Picker("Anzeigen", selection: $filter.mode) {
-                    ForEach(InventoryFilterMode.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.inline)
-            }
+            // Toggles, not inline pickers: a menu drops the section heading above a picker.
+            Section("Darstellung") { choices(InventoryLayout.allCases, $layout, \.title) }
+            Section("Gruppieren nach") { choices(InventoryGrouping.allCases, $grouping, \.title) }
+            Section("Anzeigen") { choices(InventoryFilterMode.allCases, $filter.mode, \.title) }
+        }
+        // The app-wide switch style greys menu entries out; the menu needs the system's own.
+        .toggleStyle(.automatic)
+    }
+
+    /// Single choice in a menu: the chosen entry carries the system checkmark.
+    private func choices<Value: Identifiable & Equatable & Sendable>(_ values: [Value], _ selection: Binding<Value>,
+                                                          _ title: KeyPath<Value, String>) -> some View {
+        ForEach(values) { value in
+            Toggle(value[keyPath: title], isOn: Binding(get: { selection.wrappedValue == value },
+                                                       set: { if $0 { selection.wrappedValue = value } }))
         }
     }
 
