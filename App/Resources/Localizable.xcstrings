@@ -111,6 +111,28 @@
         }
       }
     },
+    "%lld Sorten": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sorte"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Sorten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Sessions": {
       "localizations": {
         "de": {

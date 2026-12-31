@@ -46,6 +46,7 @@ struct ProductSummary: Identifiable, Hashable, Sendable {
     var hasLactate = false
     var category: ProductCategory
     var baseUnit: BaseUnit
+    var portionAmount: Double = 1
     var sodiumPerPortionMg: Double?
     var hasBicarbonate = false
     /// No carbohydrates: lists show the sodium instead.

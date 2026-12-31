@@ -19,6 +19,7 @@ struct CarbStockApp: App {
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
         #if DEBUG
         TestWindows.applyIfRequested(ProcessInfo.processInfo.arguments)
+        InventoryViewChoice.prepareForTests(ProcessInfo.processInfo.arguments)
         if ProcessInfo.processInfo.arguments.contains("-CarbStockSampleData") {
             SampleData.insert(into: stores.container.mainContext)
         }

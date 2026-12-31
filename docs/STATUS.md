@@ -2,6 +2,8 @@
 
 **Stand:** 30.12.2026
 
+**Kacheln, Gruppen, Viertelportionen (30.12., Branch `brain/tiles-c7b0e2f3`):** Bestand als Kacheln oder Liste, gruppiert nach Art, Marke, Produkt oder gar nicht; Pulver in Viertelportionen und über das Fenster „Menge“ (Portionen oder Gramm). Die Überschriften im Filter-Menü sind sichtbar (31.12.). Kommt mit dem nächsten TestFlight-Build, zusammen mit Koffein und Bewertung.
+
 **Koffein und Kategorie im Katalog (30.12., PR 27):** Beitrag, Prüfung, Vorschlag und Stöbern tragen beides; freiwilliges Feld „Koffein je Portion (mg)“ unter „Mit Koffein“, die Menge steht im Produktdetail. Unbekannte Kategorien gelten nicht als Gel, lange Produktnamen stehen ganz im Inhalt. Offen: Beim Anlegen im Einkauf gibt es nur den Schalter, noch kein mg-Feld.
 
 **Farbe bei nahem MHD (30.12., PR 25):** Packungen verblassen nicht mehr; Zeilentitel der Farbwahl trennen bei großer Schrift. TestFlight-Build 14 (Merge c16ddca) ist als Archiv vorbereitet, Upload nach Sichtung der Bilder; `CURRENT_PROJECT_VERSION` wird beim Archivieren gesetzt. Offen: „Im Katalog stöbern“ auf „Bestand“ ist bei großer Schrift abgeschnitten.

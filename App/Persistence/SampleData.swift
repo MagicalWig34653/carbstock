@@ -27,6 +27,22 @@ enum SampleData {
         bar.name = "Riegel Salz"; bar.category = .bar; bar.carbsPerPortionG = 30; bar.quantity = 5
         _ = try? service.createProduct(bar)
 
+        // Flavours of one product and one brand in two spellings (`-CarbStockSampleVarieties`, grouped inventory).
+        if ProcessInfo.processInfo.arguments.contains("-CarbStockSampleVarieties") {
+            for (flavor, brand, count, days) in [("Erdbeere", "Rennschmiede", 3, 210), ("Pfirsich", "RENNSCHMIEDE", 12, 45),
+                                                 ("Waldfrucht", "Rennschmiede", 7, 400)] {
+                var variety = ProductDraft()
+                variety.name = "Sprint Gel 45"; variety.brand = brand; variety.flavor = flavor; variety.category = .gel
+                variety.carbsPerPortionG = 45; variety.quantity = count; variety.expiry = today.adding(days: days)
+                _ = try? service.createProduct(variety)
+            }
+            var drink = ProductDraft()
+            drink.name = "Anstieg Mix 45"; drink.brand = "Windschatten"; drink.flavor = "Zitrone"; drink.category = .drink
+            drink.baseUnit = .gram; drink.portionAmount = 52; drink.carbsPerPortionG = 45; drink.quantity = 1350
+            drink.expiry = today.adding(months: 14)
+            _ = try? service.createProduct(drink)
+        }
+
         // Every shape with its two colours (`-CarbStockSamplePacks`, review pictures).
         if ProcessInfo.processInfo.arguments.contains("-CarbStockSamplePacks") {
             var jelly = ProductDraft()

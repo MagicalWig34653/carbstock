@@ -56,7 +56,7 @@ final class InventoryService {
         return ProductSummary(
             id: product.id, name: product.name, brand: product.brand, flavor: product.flavor,
             hasCaffeine: product.hasCaffeine, hasLactate: product.hasLactate, category: product.category,
-            baseUnit: product.baseUnit, sodiumPerPortionMg: product.sodiumPerPortionMg,
+            baseUnit: product.baseUnit, portionAmount: product.portionAmount, sodiumPerPortionMg: product.sodiumPerPortionMg,
             hasBicarbonate: product.hasBicarbonate, isCarbFree: product.carbsPerPortionG == 0,
             sodiumTotalMg: product.sodiumPerPortionMg.map { Double(total) * $0 / product.info.portionAmount },
             isArchived: product.isArchived, stock: total,
@@ -226,22 +226,33 @@ final class InventoryService {
         return movements
     }
 
-    /// Quick booking −1/+1 on the product. −1 lands on the FEFO batch (earliest best-before, not expired);
-    /// +1 returns to the first usable batch (fallback: first batch at all).
-    @discardableResult
-    func quickBook(_ direction: Int, on product: Product) throws -> StockMovement {
-        if direction < 0 {
-            let parts = try allocate(1, type: .consume, from: product)
-            guard let first = parts.first else { throw Failure.noBatch }
-            try context.save()
-            return first
+    /// Stock that can be taken out: batches that are neither archived nor expired.
+    func usableStock(of product: Product, ledger: Ledger? = nil) -> Int {
+        FEFO.usableQuantity(productID: product.id, batches: activeBatches(of: product).compactMap(\.info),
+                            ledger: ledger ?? self.ledger(), today: today())
+    }
+
+    /// Quick booking minus/plus: one piece, or a quarter portion of powder. Minus takes the rest if less is left.
+    func quickBook(_ direction: Int, on product: Product) throws {
+        let unit = product.baseUnit, portion = product.portionAmount
+        guard direction < 0 else { return try move(QuickBooking.step(unit: unit, portion: portion), of: product) }
+        let amount = QuickBooking.removal(unit: unit, portion: portion, usable: usableStock(of: product))
+        guard amount > 0 else {
+            throw Failure.insufficientStock(shortfall: QuickBooking.step(unit: unit, portion: portion))
         }
+        try move(-amount, of: product)
+    }
+
+    /// A signed amount on the product: minus is taken out by best-before date (FEFO), plus returns to the first
+    /// usable batch (fallback: first batch at all).
+    func move(_ delta: Int, of product: Product) throws {
+        guard delta > 0 else { return try removeFEFO(quantity: -delta, from: product) }
         let day = today()
         let infos = activeBatches(of: product).compactMap { b in b.info.map { (b, $0) } }
             .sorted { BatchInfo.fefoPrecedes($0.1, $1.1) }
         let usable = infos.first { $0.1.useDespiteExpiry || Expiry.status(expiry: $0.1.expiryDate, today: day) != .expired }
         guard let batch = (usable ?? infos.first)?.0 else { throw Failure.noBatch }
-        return try book(.return, quantity: 1, on: batch)
+        try book(.return, quantity: delta, on: batch)
     }
 
     /// Outflow over several batches in FEFO order (TV-5). Nothing is booked if the usable stock is too small.
