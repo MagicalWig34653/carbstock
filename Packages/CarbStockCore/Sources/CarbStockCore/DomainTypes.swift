@@ -55,6 +55,9 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
     public var sodiumPerPortionMg: Double?
     /// Sodium bicarbonate product: its sodium is reported separately.
     public var hasBicarbonate: Bool
+    /// Own rating, 1 to 5 stars and a short note; `nil` = not rated. Private, never in the catalog.
+    public var rating: Int?
+    public var ratingNote: String?
 
     public init(id: UUID = UUID(), name: String, brand: String? = nil, flavor: String? = nil, category: ProductCategory,
                 baseUnit: BaseUnit, portionAmount: Double = 1, carbsPerPortionG: Double,
@@ -62,7 +65,8 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
                 hasCaffeine: Bool = false, hasLactate: Bool = false, barcode: String? = nil,
                 packColor: String? = nil, flavorColor: String? = nil,
                 proteinPerPortionG: Double? = nil, caffeinePerPortionMg: Double? = nil,
-                sodiumPerPortionMg: Double? = nil, hasBicarbonate: Bool = false) {
+                sodiumPerPortionMg: Double? = nil, hasBicarbonate: Bool = false,
+                rating: Int? = nil, ratingNote: String? = nil) {
         self.id = id
         self.name = name
         self.brand = brand
@@ -82,6 +86,8 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         self.caffeinePerPortionMg = caffeinePerPortionMg
         self.sodiumPerPortionMg = sodiumPerPortionMg
         self.hasBicarbonate = hasBicarbonate
+        self.rating = rating
+        self.ratingNote = ratingNote
     }
 
     /// Sicherungen und Verlauf aus der Zeit vor den Zusätzen haben die Felder nicht: dann „nein“ bzw. kein Barcode.
@@ -106,7 +112,11 @@ public struct ProductInfo: Hashable, Sendable, Codable, Identifiable {
         caffeinePerPortionMg = try c.decodeIfPresent(Double.self, forKey: .caffeinePerPortionMg)
         sodiumPerPortionMg = try c.decodeIfPresent(Double.self, forKey: .sodiumPerPortionMg)
         hasBicarbonate = try c.decodeIfPresent(Bool.self, forKey: .hasBicarbonate) ?? false
+        rating = try c.decodeIfPresent(Int.self, forKey: .rating)
+        ratingNote = try c.decodeIfPresent(String.self, forKey: .ratingNote)
     }
+
+    public var ownRating: ProductRating { ProductRating(stars: rating, note: ratingNote) }
 
     /// Name für Listen und Auswahl: mit Geschmack und Zusätzen, soweit gesetzt.
     public var displayName: String {

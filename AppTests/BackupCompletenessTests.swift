@@ -32,6 +32,7 @@ import Testing
         gel.name = "Testgel"; gel.brand = "Erfunden"; gel.category = .gel; gel.carbsPerPortionG = 25; gel.quantity = 20
         gel.flavor = "Kirsche"; gel.packColor = .picked(.custom(0x123456))
         let product = try inventory.createProduct(gel)
+        product.rating = 4; product.ratingNote = "erfundene Notiz"
         var capsule = ProductDraft()
         capsule.name = "Testkapsel"; capsule.category = .supplement; capsule.carbsPerPortionG = 0; capsule.sodiumPerPortionMg = 215
         capsule.hasBicarbonate = true; capsule.quantity = 30
@@ -101,7 +102,7 @@ import Testing
         return [
             "Product": try rows(Product.self) { [$0.id, $0.name, $0.brand, $0.flavor, $0.packColor, $0.flavorColor, $0.proteinPerPortionG,
                  $0.caffeinePerPortionMg, $0.categoryRaw, $0.carbsPerPortionG, $0.sodiumPerPortionMg,
-                 $0.hasBicarbonate, $0.createdAt, $0.updatedAt] },
+                 $0.hasBicarbonate, $0.rating, $0.ratingNote, $0.createdAt, $0.updatedAt] },
             "Batch": try rows(Batch.self) { [$0.id, $0.product?.id, $0.quantityPurchased, $0.source, $0.createdAt, $0.updatedAt] },
             "StockMovement": try rows(StockMovement.self) { [$0.id, $0.batch?.id, $0.typeRaw, $0.delta, $0.referenceID, $0.createdAt] },
             "TrainingSession": try rows(TrainingSession.self) { [$0.id, $0.day, $0.durationMinutes, $0.createdAt] },

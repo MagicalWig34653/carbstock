@@ -28,7 +28,8 @@ UI = "CarbStockUITests"
 
 INVENTORY = ["CareRoundUITests", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
              "EmptyStateGoesAwayUITests/testHiddenInventoryNamesTheReason", "HigFixesUITests/testProductAndBatchSheetsAsk", "SodiumUITests",
-             "ReviewPicturesUITests/testPackShapes", "ReviewPicturesUITests/testPackSoldOutAndLargeText", "InventoryViewUITests"]
+             "ReviewPicturesUITests/testPackShapes", "ReviewPicturesUITests/testPackSoldOutAndLargeText", "InventoryViewUITests",
+             "RatingUITests"]
 BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/testCatalogHitLight", "CatalogUITests/testLookupStatesLight",
            "CatalogBrowseUITests/testBrowseAndTakeOverLight", "CatalogBrowseUITests/testScannerOpensOverTheForm"]
 SHOPPING = ["PurchaseVerdictUITests", "HigFixesUITests/testShoppingSheetsAsk", "HigFixesUITests/testShoppingAndHistoryActions",
@@ -57,6 +58,7 @@ SMALL = {
                                                                    "CatalogBrowseUITests/testByHandFromInventory"],
     "App/Features/Inventory/InventoryTile.swift": INVENTORY,
     "App/Features/Inventory/QuantitySheet.swift": INVENTORY,
+    "App/Features/Inventory/RatingViews.swift": ["RatingUITests", "InventoryViewUITests"],
     "App/Features/Inventory/InventoryHelperView.swift": ["HigFixesUITests/testInventoryKeepsCounts", "KeyboardDoneUITests"],
     "App/Features/Inventory/PackColorSection.swift": ["ReviewPicturesUITests/testPackColours"],
     "App/Features/Inventory/ProductFormView.swift": ["CareRoundUITests/testFormAndDeleteLight", "SodiumUITests",

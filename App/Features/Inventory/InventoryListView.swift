@@ -355,13 +355,29 @@ struct ProductRowView: View {
             Text(title).font(.foil(.headline))
                 .accessibilityIdentifier("product.\(summary.name)")
             // The foil colour tells products apart, not categories, so the category is written out.
-            Text([detail, summary.category.title].compactMap { $0 }.joined(separator: "\u{00a0}· "))
-                .font(.foil(.subheadline)).foregroundStyle(Color.muted)
+            brandLine([detail, summary.category.title].compactMap { $0 })
             if summary.baseUnit == .gram, summary.hasStock {
                 Text(Fmt.portions(quarters: QuickBooking.quarters(stock: summary.stock, portion: summary.portionAmount)))
                     .font(.foil(.subheadline)).foregroundStyle(Color.muted)
             }
         }
+    }
+
+    /// Brand, flavour and category; the own rating stands small right after the brand.
+    private func brandLine(_ line: [String]) -> some View {
+        let joined = line.joined(separator: "\u{00a0}· ")
+        guard let rating = summary.rating else {
+            return Text(joined).font(.foil(.subheadline)).foregroundStyle(Color.muted)
+                .accessibilityLabel(joined)
+        }
+        let brand = Flavor.normalised(summary.brand)
+        let shown = brand.flatMap { joined.hasPrefix($0) ? $0 : nil }
+        let rest = String(joined.dropFirst(shown?.count ?? 0))
+        let badge = RatingText.badge(rating)
+        let text = shown.map { Text("\($0)\u{00a0}\(badge)\(rest)") } ?? Text("\(badge)\u{00a0}· \(rest)")
+        return text.font(.foil(.subheadline)).foregroundStyle(Color.muted)
+            .accessibilityLabel([shown, RatingText.stars(rating), rest.trimmingCharacters(in: CharacterSet(charactersIn: "·\u{00a0} "))]
+                .compactMap { $0 }.joined(separator: ", "))
     }
 
     /// Carbs and best-before across the full width below, so neither breaks into a narrow column.

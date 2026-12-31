@@ -1,6 +1,8 @@
 # CarbStock – Status und Übergabe
 
-**Stand:** 30.12.2026
+**Stand:** 31.12.2026
+
+**Eigene Bewertung (31.12., Branch `brain/rating-37b71fcd`, enthält PR 38 und PR 27):** Sterne und kurze Notiz je Produkt, privat. `CD_Product.CD_rating`, `CD_ratingNote`, `CD_ratingNote_ckAsset` und die Koffein-Felder sind in CloudKit Production (Freigabe Maintainer 31.12., lesend geprüft).
 
 **Kacheln, Gruppen, Viertelportionen (30.12., Branch `brain/tiles-c7b0e2f3`):** Bestand als Kacheln oder Liste, gruppiert nach Art, Marke, Produkt oder gar nicht; Pulver in Viertelportionen und über das Fenster „Menge“ (Portionen oder Gramm). Die Überschriften im Filter-Menü sind sichtbar (31.12.). Kommt mit dem nächsten TestFlight-Build, zusammen mit Koffein und Bewertung.
 

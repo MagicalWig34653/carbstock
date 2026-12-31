@@ -28,6 +28,9 @@ struct ProductDetailView: View {
         let booked = service.hasBookings(product)
         List {
             header(summary)
+            RatingSection(product: product,
+                          onRate: { star in run { try service.rate(product, tapping: star) } },
+                          onNote: { note in run { try service.setRatingNote(note, on: product) } })
             FoilSection("Angaben") {
                 if summary.isConflict {
                     Label("Bestand \(summary.stock.formatted()) (Konflikt)", systemImage: "exclamationmark.triangle.fill")
@@ -96,6 +99,7 @@ struct ProductDetailView: View {
             }
         }
         .foilScreen()
+        .keyboardDoneToolbar()
         .navigationTitle(product.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
