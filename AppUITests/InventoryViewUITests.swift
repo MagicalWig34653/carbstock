@@ -24,6 +24,7 @@ final class InventoryViewUITests: XCTestCase {
         for title in ["Darstellung", "Gruppieren nach", "Anzeigen"] {
             appears(element(app, title))
         }
+        XCTAssertTrue(app.buttons["Liste"].firstMatch.isEnabled, "The menu entries are greyed out")
     }
 
     private func choose(_ app: XCUIApplication, _ entry: String) {

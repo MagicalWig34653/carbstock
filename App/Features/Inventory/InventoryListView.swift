@@ -276,6 +276,8 @@ struct InventoryListView: View {
             Section("Gruppieren nach") { choices(InventoryGrouping.allCases, $grouping, \.title) }
             Section("Anzeigen") { choices(InventoryFilterMode.allCases, $filter.mode, \.title) }
         }
+        // The app-wide switch style greys menu entries out; the menu needs the system's own.
+        .toggleStyle(.automatic)
     }
 
     /// Single choice in a menu: the chosen entry carries the system checkmark.
