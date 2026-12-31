@@ -54,4 +54,4 @@ Zwischenstand vom 28. bis 30.12., vor PR 36: Der volle Lauf war schon verteilt, 
 
 Der Grund war der erste Start des Simulators: Rund 280 Dienste liefen gleichzeitig an, je nach Mac dauerte das 98 bis 558 s, und danach vergingen noch fast 3 Minuten bis zum ersten Test. Jetzt starten die unnötigen Dienste gar nicht erst: Der Simulatorstart dauert 43 bis 114 s, der erste Test beginnt etwa 1 Minute später.
 
-Wird ein Lauf wieder langsam: Die Protokolle `test-log-N` hängen am Lauf. `== build`, `== boot` und `== tests` zeigen, welcher Abschnitt es ist. Bei einer neuen iOS-Fassung zuerst die Liste der abgeschalteten Dienste in `scripts/app-tests.sh` prüfen.
+Wird ein Lauf wieder langsam: `== build`, `== boot` und `== tests` im Protokoll des Schritts „Tests“ zeigen, welcher Abschnitt es ist. Nur an roten Läufen hängen zusätzlich die Dateien `test-log-N` (3 Tage). Bei einer neuen iOS-Fassung zuerst die Liste der abgeschalteten Dienste in `scripts/app-tests.sh` prüfen.
