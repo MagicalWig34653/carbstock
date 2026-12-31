@@ -49,6 +49,7 @@ final class RatingUITests: XCTestCase {
 
         // Stars and a note on the product page.
         open(app, "Kurbel Gel 25")
+        try picture(app, "40-rating-empty", dark: dark)
         element(app, "rating.4").tap()
         XCTAssertTrue(poll(10) { self.element(app, "rating.4").isSelected })
         let note = element(app, "ratingNote")
@@ -88,6 +89,44 @@ final class RatingUITests: XCTestCase {
         XCTAssertTrue(spoken(app, "4 Sterne").waitForNonExistence(timeout: 10))
     }
 
+    /// The same way with large text, for the pictures: unrated page, rated page, tile and list.
+    private func checkLargeText(dark: Bool) throws {
+        let app = XCUIApplication()
+        app.launchArguments = XCUIApplication.testArguments(dark: dark, plainList: false) + Self.german
+            + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+
+        open(app, "Kurbel Gel 25")
+        let note = element(app, "ratingNote")
+        app.scroll(to: note)
+        try picture(app, "43-rating-large-empty", dark: dark)
+        let star = element(app, "rating.4")
+        if !star.isHittable { app.swipeDown() }
+        star.tap()
+        XCTAssertTrue(poll(10) { star.isSelected })
+        app.scroll(to: note)
+        note.tap()
+        note.typeText(Self.note)
+        app.buttons["keyboardDone"].tap()
+        app.scroll(to: note)
+        try picture(app, "44-rating-large-product", dark: dark)
+        back(app)
+
+        let tile = element(app, "product.Kurbel Gel 25")
+        XCTAssertTrue(poll(10) { tile.label.contains("4 Sterne") }, tile.label)
+        app.scroll(to: tile)
+        try picture(app, "45-rating-large-tiles", dark: dark)
+
+        app.buttons["Filter"].tap()
+        let list = app.buttons["Liste"].firstMatch
+        appears(list)
+        list.tap()
+        let row = spoken(app, "Rennschmiede, 4 Sterne")
+        appears(row)
+        app.scroll(to: row)
+        try picture(app, "46-rating-large-list", dark: dark)
+    }
+
     /// The look is fixed per test here, so the file name says what the picture really shows.
     private func picture(_ app: XCUIApplication, _ name: String, dark: Bool) throws {
         guard let folder = Pictures.folder else { return }
@@ -97,4 +136,6 @@ final class RatingUITests: XCTestCase {
 
     func testRatingFromProductToInventoryLight() throws { try check(dark: false) }
     func testRatingFromProductToInventoryDark() throws { try check(dark: true) }
+    func testRatingWithLargeTextLight() throws { try checkLargeText(dark: false) }
+    func testRatingWithLargeTextDark() throws { try checkLargeText(dark: true) }
 }

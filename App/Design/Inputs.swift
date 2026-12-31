@@ -5,7 +5,7 @@ import SwiftUI
 // question before typed input is thrown away.
 
 /// Hint inside an empty field, readable in light and dark (the system placeholder is too faint).
-private func hint(_ text: String) -> Text { Text(text).foregroundStyle(Color.muted) }
+func inputHint(_ text: String) -> Text { Text(text).foregroundStyle(Color.muted) }
 
 /// A text field with its label next to it, which stays when the field is filled.
 struct LabeledTextField: View {
@@ -26,7 +26,7 @@ struct LabeledTextField: View {
     var body: some View {
         LabeledContent(label) {
             // LabeledContent names the field; a second label would be read twice. The identifier is for UI tests.
-            TextField("", text: $text, prompt: hint(prompt), axis: axis).seamField(missing: missing)
+            TextField("", text: $text, prompt: inputHint(prompt), axis: axis).seamField(missing: missing)
                 .multilineTextAlignment(.trailing)
                 .accessibilityIdentifier(label)
         }
@@ -55,7 +55,7 @@ struct NumberField<Value: Equatable>: View {
     private var canonical: String { value.map(format) ?? "" }
 
     var body: some View {
-        TextField("", text: $text, prompt: hint(prompt))
+        TextField("", text: $text, prompt: inputHint(prompt))
             .seamField()
             .accessibilityIdentifier(label)
             .onAppear { text = canonical }

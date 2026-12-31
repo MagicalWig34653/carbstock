@@ -40,7 +40,8 @@ struct RatingSection: View {
             }
             .frame(maxWidth: 320)
             .frame(maxWidth: .infinity)
-            TextField("Notiz (freiwillig)", text: Binding(get: { product.ratingNote ?? "" }, set: onNote), axis: .vertical)
+            TextField("", text: Binding(get: { product.ratingNote ?? "" }, set: onNote),
+                      prompt: inputHint("Notiz (freiwillig)"), axis: .vertical)
                 .lineLimit(1...4)
                 .accessibilityLabel("Notiz zur Bewertung")
                 .accessibilityIdentifier("ratingNote")
