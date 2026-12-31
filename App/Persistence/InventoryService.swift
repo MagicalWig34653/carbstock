@@ -81,6 +81,7 @@ final class InventoryService {
                               barcode: try Self.normalisedBarcode(draft.barcode))
         product.sodiumPerPortionMg = draft.sodiumPerPortionMg
         product.hasBicarbonate = draft.hasBicarbonate
+        product.caffeinePerPortionMg = draft.effectiveCaffeineMg
         product.packColor = draft.packColor.storage(flavor: product.flavor, current: nil)
         product.flavorColor = draft.flavorColor.storage(flavor: product.flavor, current: nil)
         context.insert(product)
@@ -138,6 +139,7 @@ final class InventoryService {
         product.hasBicarbonate = draft.hasBicarbonate
         product.glucoseFructoseRatio = draft.glucoseFructoseRatio
         product.hasCaffeine = draft.category == .gel && draft.hasCaffeine
+        product.caffeinePerPortionMg = draft.effectiveCaffeineMg
         product.hasLactate = draft.category == .gel && draft.hasLactate
         product.barcode = barcode
         product.packColor = draft.packColor.storage(flavor: product.flavor, current: product.packColor)

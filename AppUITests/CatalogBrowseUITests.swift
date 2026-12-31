@@ -241,6 +241,12 @@ final class CatalogBrowseUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Power Gel"].firstMatch.waitForExistence(timeout: 10), "Product was not saved")
         XCTAssertTrue(app.buttons["browseCatalog"].waitForExistence(timeout: 5), "No catalog entry beside products")
         shot(app, "93-bestand-3-mit-produkt", dark: dark)
+        // The amount of the entry is visible on the product that was taken over.
+        app.staticTexts["Power Gel"].firstMatch.tap()
+        let amount = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "75 mg je Stück")).firstMatch
+        app.scroll(to: amount)
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), "The product does not show the caffeine amount")
+        shot(app, "93-bestand-4-koffein", dark: dark)
     }
 
     /// An empty catalog opened from the inventory leads on to the form.
@@ -249,6 +255,10 @@ final class CatalogBrowseUITests: XCTestCase {
         openFromInventory(app)
         app.buttons["Von Hand eintragen"].tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 10))
+    }
+
+    private func heading(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", title)).firstMatch
     }
 
     private func checkManyEntries(dark: Bool, largest: Bool) {
@@ -263,10 +273,12 @@ final class CatalogBrowseUITests: XCTestCase {
         shot(app, "\(name)-1-marken", dark: dark)
         row(app, "Acme Sport").tap()
         XCTAssertTrue(app.navigationBars["Acme Sport Nutrition International"].waitForExistence(timeout: 5))
+        XCTAssertTrue(heading(app, "Acme Sport Nutrition International: Produkte").exists, "The brand name is only in the bar")
         shot(app, "\(name)-2-produkte", dark: dark)
         reveal(row(app, "Isotonic Power Gel"), app, swipes: 8)
         row(app, "Isotonic Power Gel").tap()
         XCTAssertTrue(app.navigationBars["Isotonic Power Gel with Electrolytes"].waitForExistence(timeout: 5))
+        XCTAssertTrue(heading(app, "Isotonic Power Gel with Electrolytes: Geschmack wählen").exists, "The product name is only in the bar")
         shot(app, "\(name)-3-geschmack", dark: dark)
         reveal(row(app, "Peach"), app, swipes: 12)
         row(app, "Peach").tap()
@@ -274,6 +286,45 @@ final class CatalogBrowseUITests: XCTestCase {
         shot(app, "\(name)-4-nach-auswahl", dark: dark)
     }
 
+    /// An entry of a later category is not offered as a gel, and a long name is readable in full on the product.
+    private func checkUnknownCategoryAndLongName(dark: Bool) {
+        let long = "Isotonic Power Gel with Electrolytes and Extra Salt"
+        let app = start(dark: dark, list: "Acme Sport|New Chews||chews-of-a-later-version|piece|1|||||;"
+            + "Nord Fuel|\(long)|Strawberry and Banana|gel|piece|1|40||75||")
+        openFromInventory(app)
+        row(app, "Acme Sport").tap()
+        row(app, "New Chews").tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Andere Kategorie'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(row(app, "New Chews").label.contains("Gel"), row(app, "New Chews").label)
+        shot(app, "96-unbekannt-1-liste", dark: dark)
+        row(app, "New Chews").tap()
+        _ = takeButtonInSight(app)
+        let hint = app.staticTexts["Unbekannt, bitte selbst wählen"]
+        app.scroll(to: hint)
+        XCTAssertTrue(hint.exists, "The suggestion does not say that the category is unknown")
+        shot(app, "96-unbekannt-2-vorschlag", dark: dark)
+        app.buttons["Abbrechen"].firstMatch.tap()
+        if app.buttons["Verwerfen"].waitForExistence(timeout: 2) { app.buttons["Verwerfen"].firstMatch.tap() }
+
+        openFromInventory(app)
+        row(app, "Nord Fuel").tap()
+        row(app, long).tap()
+        row(app, "Strawberry and Banana").tap()
+        takeButtonInSight(app).tap()
+        let save = app.buttons["Sichern"]
+        XCTAssertTrue(poll(5) { save.isEnabled })
+        save.tap()
+        let entry = app.staticTexts[long].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "Product was not saved")
+        entry.tap()
+        let name = app.staticTexts["detailName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "The product shows its name only in the bar")
+        XCTAssertTrue(name.label.contains(long) && name.label.contains("Strawberry and Banana"), name.label)
+        shot(app, "97-langer-name", dark: dark)
+    }
+
+    func testUnknownCategoryAndLongNameLight() { checkUnknownCategoryAndLongName(dark: false) }
+    func testUnknownCategoryAndLongNameDark() { checkUnknownCategoryAndLongName(dark: true) }
     func testEmptyLight() { checkEmpty(dark: false) }
     func testEmptyDark() { checkEmpty(dark: true) }
     func testFromInventoryLight() { checkFromInventory(dark: false) }

@@ -12,7 +12,6 @@ struct CatalogBrowseView: View {
     enum Phase: Equatable { case loading, failed, loaded([CatalogItem]) }
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var phase = Phase.loading
     @State private var search = ""
 
@@ -138,9 +137,9 @@ struct CatalogBrowseView: View {
         .navigationTitle(product.name)
     }
 
-    /// At the largest text sizes the navigation title is cut off: the section then says the whole name.
+    /// The navigation bar cuts long names off: the section says the whole name.
     private func heading(_ title: String, of name: String) -> String {
-        typeSize.isAccessibilitySize ? "\(name): \(title)" : title
+        "\(name): \(title)"
     }
 
     private func groupRow(_ name: String, _ count: Int) -> some View {
@@ -168,7 +167,7 @@ struct CatalogBrowseView: View {
                 : item.portionAmount.map { "je \(ProductBarcodeSection.grams($0))" } ?? "je Portion"
             parts.append("\(ProductBarcodeSection.grams(carbs)) Kohlenhydrate \(per)")
         } else {
-            parts.append(item.category.title)
+            parts.append(item.category?.title ?? "Andere Kategorie")
         }
         if let caffeine = item.caffeinePerPortionMg, caffeine > 0 { parts.append("\(ProductBarcodeSection.milligrams(caffeine)) Koffein") }
         return parts.joined(separator: " · ")

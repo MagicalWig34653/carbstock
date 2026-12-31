@@ -161,6 +161,8 @@ struct ProductDraft: Equatable, Sendable {
     var flavor = ""
     var hasCaffeine = false
     var hasLactate = false
+    /// `nil` = unknown.
+    var caffeinePerPortionMg: Double?
     var category: ProductCategory = .gel
     var baseUnit: BaseUnit = .piece
     var portionAmount: Double = 1
@@ -188,6 +190,7 @@ struct ProductDraft: Equatable, Sendable {
         category = product.category; baseUnit = product.baseUnit; portionAmount = product.portionAmount
         carbsPerPortionG = product.carbsPerPortionG; glucoseFructoseRatio = product.glucoseFructoseRatio
         sodiumPerPortionMg = product.sodiumPerPortionMg; hasBicarbonate = product.hasBicarbonate
+        caffeinePerPortionMg = product.caffeinePerPortionMg
         barcode = product.barcode ?? ""
         packColor = PackColorChoice(stored: product.packColor)
         flavorColor = PackColorChoice(stored: product.flavorColor)
@@ -195,6 +198,11 @@ struct ProductDraft: Equatable, Sendable {
 
     /// Pieces always have a portion of 1; only powder takes a portion size in g.
     var effectivePortion: Double { baseUnit == .piece ? 1 : portionAmount }
+
+    /// The amount leaves with the "Mit Koffein" switch; only gels have the switch.
+    var effectiveCaffeineMg: Double? {
+        category == .gel && !hasCaffeine ? nil : caffeinePerPortionMg.flatMap { $0 > 0 ? $0 : nil }
+    }
 
     var problems: [Problem] {
         var list: [Problem] = []

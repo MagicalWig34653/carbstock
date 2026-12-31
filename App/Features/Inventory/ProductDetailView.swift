@@ -48,7 +48,8 @@ struct ProductDetailView: View {
                               systemImage: "square.on.square")
                 }
                 if product.category == .gel {
-                    LabeledContent("Koffein", value: product.hasCaffeine ? "Ja" : "Nein")
+                    LabeledContent("Koffein", value: Self.caffeineText(product))
+                        .accessibilityElement(children: .combine)
                     LabeledContent("Laktat", value: product.hasLactate ? "Ja" : "Nein")
                 }
                 if let r = product.glucoseFructoseRatio {
@@ -132,6 +133,10 @@ struct ProductDetailView: View {
                 .tearOff(torn, look: shelf.look(product.id), width: 138)
                 .dropIn(dropped, look: shelf.look(product.id), width: 138)
             VStack(alignment: .leading, spacing: 4) {
+                // The bar cuts long names off; here the whole name stands.
+                Text(product.displayName)
+                    .font(.foil(.headline))
+                    .accessibilityIdentifier("detailName")
                 Text(summary.stock.formatted())
                     .font(.foilDisplay(62, relativeTo: .largeTitle))
                     .lineLimit(1).minimumScaleFactor(0.4)
@@ -162,6 +167,13 @@ struct ProductDetailView: View {
         if carbsPerPortionG != 0 { return (whole(carbsPerPortionG), baseUnit == .gram ? "g je Portion" : "g Carbs") }
         guard let sodiumPerPortionMg else { return ("?", "Natrium unbekannt") }
         return (whole(sodiumPerPortionMg), "mg Natrium" + perPortion)
+    }
+
+    /// The amount where one is stored, otherwise what the switch says.
+    static func caffeineText(_ product: Product) -> String {
+        guard product.hasCaffeine else { return "Nein" }
+        guard let mg = product.caffeinePerPortionMg, mg > 0 else { return "Ja" }
+        return "\(ProductBarcodeSection.milligrams(mg)) je \(product.baseUnit == .piece ? "Stück" : "Portion")"
     }
 
     static func sodiumText(_ mg: Double?) -> String {
