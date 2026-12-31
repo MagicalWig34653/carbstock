@@ -2,7 +2,7 @@
 
 **Stand:** 31.12.2026
 
-**Eigene Bewertung (31.12., Branch `brain/rating-37b71fcd`, enthält PR 38 und PR 27):** Sterne und kurze Notiz je Produkt, privat. **Offen (nur Maintainer):** In CloudKit Production fehlen `CD_Product.CD_rating`, `CD_ratingNote`, `CD_ratingNote_ckAsset` (in Development seit 31.12.); erst nach dem Deploy kommt ein TestFlight-Build.
+**Eigene Bewertung (31.12., Branch `brain/rating-37b71fcd`, enthält PR 38 und PR 27):** Sterne und kurze Notiz je Produkt, privat. Die Koffein-Felder aus PR 27 sind in Production (am 31.12. lesend geprüft). **Offen (nur Maintainer):** In CloudKit Production fehlen `CD_Product.CD_rating`, `CD_ratingNote`, `CD_ratingNote_ckAsset` (in Development seit 31.12.); erst nach dem Deploy kommt ein TestFlight-Build.
 
 **Kacheln, Gruppen, Viertelportionen (30.12., Branch `brain/tiles-c7b0e2f3`):** Bestand als Kacheln oder Liste, gruppiert nach Art, Marke, Produkt oder gar nicht; Pulver in Viertelportionen und über das Fenster „Menge“ (Portionen oder Gramm). Kommt mit dem nächsten TestFlight-Build.
 

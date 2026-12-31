@@ -208,5 +208,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - Zwei optionale Felder am Produkt: `rating` (1 bis 5, leer = nicht bewertet) und `ratingNote`. Privat: Sicherung, Import und Zusammenführen ja, gemeinsamer Katalog nie (`ProductRatingTests`).
 - Sterne und Notiz werden direkt im Produkt geändert, nicht über „Bearbeiten“. Grund: Linos freigegebenes Bild; gilt nur für die Bewertung, sie steht nirgends ein zweites Mal (Ausnahme zum Eintrag vom 25.12.).
 - Beim Zusammenführen bleibt die Bewertung des bleibenden Produkts; nur was dort fehlt, kommt vom anderen.
+- 31.12.: Der kleine Stern neben Marke und Kachel ist das Textzeichen „★“ in Schriftfarbe wie im freigegebenen Bild. Grund: Das Systemsymbol blieb im Text gelb, auch als Vorlage.
+- 31.12.: Der Katalog-Abschnitt prüft iCloud einmal je Produktstand, nicht bei jedem Zurückscrollen. Grund: Unter dem neuen Bewertungsblock liegt er außerhalb des Bildschirms, die Liste startete die Prüfung mehrfach (rot: `testNoAccountLight`, `testAccountStatesLight`, Lauf 52881788267). Erneut prüfen geht weiter per Knopf.
 - In Liste und Kacheln steht „★4“ klein bei der Marke bzw. unter dem Namen; VoiceOver sagt „4 Sterne“.
 

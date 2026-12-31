@@ -5,8 +5,9 @@ enum RatingText {
     static func stars(_ n: Int) -> String { n == 1 ? "1 Stern" : "\(n) Sterne" }
     /// The small "★4" beside a name. VoiceOver reads the words instead, so set an accessibility label as well.
     static func badge(_ n: Int) -> Text {
-        // Template: in the ink colour, not the yellow of the symbol. Word joiner: star and number never wrap apart.
-        Text("\(Image(systemName: "star.fill").renderingMode(.template))\u{2060}\(n.formatted())").foregroundStyle(Color.ink)
+        // A text star, not the symbol: inside a text the symbol stays yellow whatever the style says.
+        // Word joiner: star and number never wrap apart.
+        Text("★\u{2060}\(n.formatted())").foregroundStyle(Color.ink)
     }
 }
 
