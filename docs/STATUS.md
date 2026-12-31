@@ -2,9 +2,9 @@
 
 **Stand:** 31.12.2026
 
-**Eigene Bewertung (31.12., Branch `brain/rating-37b71fcd`, enthält PR 38 und PR 27):** Sterne und kurze Notiz je Produkt, privat. `CD_Product.CD_rating`, `CD_ratingNote`, `CD_ratingNote_ckAsset` und die Koffein-Felder sind in CloudKit Production (Freigabe Maintainer 31.12., lesend geprüft).
+**Eigene Bewertung (31.12., PR 39, auf `main`):** Sterne und kurze Notiz je Produkt, privat. `CD_Product.CD_rating`, `CD_ratingNote`, `CD_ratingNote_ckAsset` und die Koffein-Felder sind in CloudKit Production (Freigabe Maintainer 31.12., lesend geprüft). Voller Lauf 52931527801 grün. TestFlight-Build 0.1.0 (15) mit Kacheln, Koffein und Bewertung ist aus `c893393` archiviert; der Upload folgt nach der Bildsichtung.
 
-**Kacheln, Gruppen, Viertelportionen (30.12., Branch `brain/tiles-c7b0e2f3`):** Bestand als Kacheln oder Liste, gruppiert nach Art, Marke, Produkt oder gar nicht; Pulver in Viertelportionen und über das Fenster „Menge“ (Portionen oder Gramm). Die Überschriften im Filter-Menü sind sichtbar (31.12.). Kommt mit dem nächsten TestFlight-Build, zusammen mit Koffein und Bewertung.
+**Kacheln, Gruppen, Viertelportionen (30.12., PR 38):** Bestand als Kacheln oder Liste, gruppiert nach Art, Marke, Produkt oder gar nicht; Pulver in Viertelportionen und über das Fenster „Menge“ (Portionen oder Gramm). Die Überschriften im Filter-Menü sind sichtbar (31.12.). Kommt mit TestFlight-Build 15, zusammen mit Koffein und Bewertung.
 
 **Koffein und Kategorie im Katalog (30.12., PR 27):** Beitrag, Prüfung, Vorschlag und Stöbern tragen beides; freiwilliges Feld „Koffein je Portion (mg)“ unter „Mit Koffein“, die Menge steht im Produktdetail. Unbekannte Kategorien gelten nicht als Gel, lange Produktnamen stehen ganz im Inhalt. Offen: Beim Anlegen im Einkauf gibt es nur den Schalter, noch kein mg-Feld.
 
