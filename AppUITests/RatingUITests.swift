@@ -66,6 +66,7 @@ final class RatingUITests: XCTestCase {
         // Tiles.
         XCTAssertTrue(poll(10) { self.element(app, "product.Kurbel Gel 25").label.contains("4 Sterne") },
                       element(app, "product.Kurbel Gel 25").label)
+        app.swipeDown()
         try picture(app, "41-rating-tiles", dark: dark)
 
         // List.
