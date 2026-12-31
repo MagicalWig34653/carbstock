@@ -19,6 +19,13 @@ final class InventoryViewUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    /// The three headings of the open filter menu, as the binding draft shows them.
+    private func assertMenuHeadings(_ app: XCUIApplication) {
+        for title in ["Darstellung", "Gruppieren nach", "Anzeigen"] {
+            appears(element(app, title))
+        }
+    }
+
     private func choose(_ app: XCUIApplication, _ entry: String) {
         app.buttons["Filter"].tap()
         let item = app.buttons[entry].firstMatch
@@ -112,6 +119,7 @@ final class InventoryViewUITests: XCTestCase {
         try Pictures.take(app, "30-tiles-by-kind")
         app.buttons["Filter"].tap()
         appears(app.buttons["Nicht gruppieren"])
+        assertMenuHeadings(app)
         try Pictures.take(app, "31-filter-menu")
         app.buttons["Liste"].firstMatch.tap()
         choose(app, "Produkt")
