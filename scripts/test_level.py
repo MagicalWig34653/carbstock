@@ -34,7 +34,8 @@ BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/test
            "CatalogBrowseUITests/testBrowseAndTakeOverLight", "CatalogBrowseUITests/testScannerOpensOverTheForm"]
 SHOPPING = ["PurchaseVerdictUITests", "HigFixesUITests/testShoppingSheetsAsk", "HigFixesUITests/testShoppingAndHistoryActions",
             "HigFixesUITests/testHistoryDetailDelete", "HigFixesUITests/testOfferSurvivesSwitching",
-            "HigFixesUITests/testFieldsKeepTheirLabels", "SodiumUITests/testSaltCapsuleLight"]
+            "HigFixesUITests/testFieldsKeepTheirLabels", "SodiumUITests/testSaltCapsuleLight",
+            "SodiumUITests/testCaffeineSupplementLight"]
 TRAINING = ["HigFixesUITests/testTrainingSheetsAsk", "HigFixesUITests/testSessionActionsAndDelete",
             "EmptyStateGoesAwayUITests/testTrainingEmptyStateGoesAway", "HigFixesUITests/testFieldsKeepTheirLabels"]
 # Changed file -> UI tests of its area. The unit tests always run too.
@@ -67,6 +68,8 @@ SMALL = {
                                                      "CatalogUITests/testFallbackAndContributeLight", "ReviewPicturesUITests/testPackColours",
                                                      "CatalogBrowseUITests/testBrowseAndTakeOverLight",
                                                      "CatalogBrowseUITests/testScannerOpensOverTheForm",
+                                                     "CatalogBrowseUITests/testCaffeineDrinkLight",
+                                                     "CatalogBrowseUITests/testCaffeineFieldLargestTextLight",
                                                      "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway"],
     "App/Features/Packing/PackListViews.swift": ["PackListUITests", "HigFixesUITests/testPackListPutBackAndDelete",
                                                  "DisabledMinusUITests/testPutBackMinusAtOneIsVisibleButDisabledLight"],

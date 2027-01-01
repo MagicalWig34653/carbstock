@@ -202,7 +202,7 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 
 ## 2026-12-30: Koffein-Feld, unbekannte Kategorie, lange Namen
 - Das Feld heißt „Koffein je Portion (mg)“ und steht unter „Mit Koffein“ (Linos Antwort auf 8B0E3849). Das Produktdetail zeigt die Menge. Grund: Sonst sieht man den eingetragenen oder übernommenen Wert nirgends.
-- Eine Kategorie, die diese Version nicht kennt, bleibt beim Stöbern leer. Die Liste sagt „Andere Kategorie“, der Vorschlag „Unbekannt, bitte selbst wählen“. Grund: nie als Gel ausgeben, was keines ist. Die Auswahl im Formular behält ihre Vorgabe.
+- Eine Kategorie, die diese Version nicht kennt, bleibt beim Stöbern leer. Die Liste sagt „Andere Kategorie“, der Vorschlag „Unbekannt, bitte selbst wählen“. Grund: nie als Gel ausgeben, was keines ist. Die Auswahl im Formular behält ihre Vorgabe (überholt am 01.01.2027, siehe unten).
 - Lange Produktnamen stehen ganz im Inhalt (Abschnittstitel im Katalog, erste Zeile im Produktdetail). Grund: Die Titelleiste schneidet sie ab.
 - Koffein-Stimmen beim Prüfen zählen wie Natrium über `CatalogMerge.electorate`.
 - Ersetzt aus „Sortiment im gemeinsamen Katalog“ (29.12.) die Regel, dass nur Kategorien ohne Bedarf im Merker „schon beigetragen“ stehen. Grund: Die Karte verlangt das Ergänzen-Angebot auch, wenn nur die Kategorie fehlt.
@@ -216,3 +216,8 @@ Der Zoom zur großen Packung bringt das Systemverhalten mit: Am Listenanfang her
 - 31.12.: Der Katalog-Abschnitt prüft iCloud einmal je Produktstand, nicht bei jedem Zurückscrollen. Grund: Unter dem neuen Bewertungsblock liegt er außerhalb des Bildschirms, die Liste startete die Prüfung mehrfach (rot: `testNoAccountLight`, `testAccountStatesLight`, Lauf 52881788267). Erneut prüfen geht weiter per Knopf.
 - In Liste und Kacheln steht „★4“ klein bei der Marke bzw. unter dem Namen; VoiceOver sagt „4 Sterne“.
 
+## 2027-01-01: Nachbesserung Koffein und Kategorie (Abnahme f-a6fd4e31)
+- Wird ein Katalogeintrag ohne bekannte Kategorie übernommen, steht die Auswahl auf „Bitte wählen“; Sichern geht erst nach der Wahl. Grund: Sonst wird still ein Gel gespeichert und so beigetragen.
+- Getränke, Riegel und alles außer Gels bekommen keinen Koffein-Schalter. Feld und Zeile erscheinen, sobald eine Menge da ist. Grund: Ein gespeicherter Wert muss sichtbar und änderbar sein, ohne jeder Salzkapsel ein neues Feld zu geben.
+- Das mg-Feld steht auch beim neuen Produkt im Einkauf; der Angebots-Schnappschuss behält die Menge.
+- Beim Gel wird 0 mg mit eingeschaltetem Schalter gemeldet statt still zu „unbekannt“.

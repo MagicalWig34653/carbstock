@@ -303,6 +303,16 @@ final class CatalogBrowseUITests: XCTestCase {
         app.scroll(to: hint)
         XCTAssertTrue(hint.exists, "The suggestion does not say that the category is unknown")
         shot(app, "96-unbekannt-2-vorschlag", dark: dark)
+        // Taken over, nothing is chosen for the person: saving waits for the category.
+        app.buttons["Vorschlag übernehmen"].tap()
+        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kategorie'")).firstMatch
+        app.scroll(to: picker)
+        XCTAssertTrue((picker.label + (picker.value as? String ?? "")).contains("Bitte wählen"), picker.label)
+        XCTAssertFalse(app.buttons["Sichern"].isEnabled, "Saved as a gel without anybody choosing it")
+        shot(app, "96-unbekannt-3-uebernommen", dark: dark)
+        picker.tap()
+        app.buttons["Riegel"].firstMatch.tap()
+        XCTAssertFalse((picker.label + (picker.value as? String ?? "")).contains("Bitte wählen"), picker.label)
         app.buttons["Abbrechen"].firstMatch.tap()
         if app.buttons["Verwerfen"].waitForExistence(timeout: 2) { app.buttons["Verwerfen"].firstMatch.tap() }
 
@@ -323,6 +333,52 @@ final class CatalogBrowseUITests: XCTestCase {
         shot(app, "97-langer-name", dark: dark)
     }
 
+    /// A drink has no caffeine switch, but its amount stands in the form and on the product.
+    private func checkCaffeineDrink(dark: Bool) {
+        let app = start(dark: dark, list: "Acme Sport|Wake Drink|Cola|drink|piece|1|40||80||")
+        openFromInventory(app)
+        row(app, "Acme Sport").tap()
+        row(app, "Wake Drink").tap()
+        row(app, "Cola").tap()
+        takeButtonInSight(app).tap()
+        let field = app.textFields["Koffein je Portion (mg)"]
+        app.scroll(to: field)
+        XCTAssertEqual(field.value as? String, "80", "The amount of the drink is not in the form")
+        XCTAssertFalse(app.switches["Mit Koffein"].exists)
+        shot(app, "98-getraenk-1-formular", dark: dark)
+        let save = app.buttons["Sichern"]
+        XCTAssertTrue(poll(5) { save.isEnabled })
+        save.tap()
+        app.staticTexts["Wake Drink"].firstMatch.tap()
+        let amount = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "80 mg je Stück")).firstMatch
+        app.scroll(to: amount)
+        XCTAssertTrue(amount.waitForExistence(timeout: 5), "The product of a drink does not show its caffeine")
+        shot(app, "98-getraenk-2-produkt", dark: dark)
+    }
+
+    /// At the largest type the label and the amount of the caffeine field are both readable.
+    private func checkCaffeineFieldLargestText(dark: Bool) {
+        let app = start(dark: dark, list: "Acme Sport|Power Gel|Cola|gel|piece|1|40||75||", arguments: largeText)
+        let browse = app.buttons["browseCatalog"]
+        reveal(browse, app, swipes: 4)
+        openFromInventory(app)
+        row(app, "Acme Sport").tap()
+        reveal(row(app, "Power Gel"), app, swipes: 6)
+        row(app, "Power Gel").tap()
+        reveal(row(app, "Cola"), app, swipes: 6)
+        row(app, "Cola").tap()
+        takeButtonInSight(app).tap()
+        let field = app.textFields["Koffein je Portion (mg)"]
+        app.scroll(to: field, swipes: 20)
+        XCTAssertTrue(field.exists && field.isHittable)
+        XCTAssertGreaterThan(field.frame.width, app.frame.width * 0.6, "The amount has no line of its own")
+        shot(app, "99-koffein-groesste-schrift", dark: dark)
+    }
+
+    func testCaffeineDrinkLight() { checkCaffeineDrink(dark: false) }
+    func testCaffeineDrinkDark() { checkCaffeineDrink(dark: true) }
+    func testCaffeineFieldLargestTextLight() { checkCaffeineFieldLargestText(dark: false) }
+    func testCaffeineFieldLargestTextDark() { checkCaffeineFieldLargestText(dark: true) }
     func testUnknownCategoryAndLongNameLight() { checkUnknownCategoryAndLongName(dark: false) }
     func testUnknownCategoryAndLongNameDark() { checkUnknownCategoryAndLongName(dark: true) }
     func testEmptyLight() { checkEmpty(dark: false) }

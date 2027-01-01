@@ -107,5 +107,9 @@
  "SodiumUITests/testSaltCapsuleDark": 76,
  "SodiumUITests/testSaltCapsuleLight": 93,
  "core": 45,
- "unit": 20
+ "unit": 20,
+ "CatalogBrowseUITests/testCaffeineDrinkLight": 40,
+ "CatalogBrowseUITests/testCaffeineDrinkDark": 40,
+ "CatalogBrowseUITests/testCaffeineFieldLargestTextLight": 40,
+ "CatalogBrowseUITests/testCaffeineFieldLargestTextDark": 40
 }
