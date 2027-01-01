@@ -1,5 +1,9 @@
 # Entscheidungen (kurze ADRs)
 
+## 2027-01-01: Abgeschnittene Knopftexte prüft ein Test durch Ablesen vom Bild
+- Entscheidung: `CatalogButtonTextUITests` liest den Text des Katalog-Knopfs per Texterkennung (Vision) aus dem Bildschirmfoto, bei allen 12 Schriftgrößen. Umlautpunkte zählen nicht. Der Listentest läuft auch im kleinen Lauf, der Test für den leeren Bestand nur im vollen.
+- Grund: Die Beschriftung für Bedienungshilfen bleibt vollständig, auch wenn der gezeichnete Text abgeschnitten ist. Der Knopf selbst ist seit dem 31.12. (Commit 7fbdc6b, ohne Symbol bei Bedienungshilfen-Größen) in Ordnung; mit dem alten Knopf ist der Test rot.
+
 ## 2026-12-31: Filter-Menü mit Umschaltern statt Auswahllisten
 - Entscheidung: Die drei Blöcke im Filter-Menü sind `Section` mit `Toggle`-Einträgen; das Häkchen kommt weiter vom System.
 - Grund: Über einem `Picker` in einem Menü zeigt iOS die Überschrift nicht an (Bild 31 aus Lauf 52873038217); Linos Entwurf verlangt „Darstellung“, „Gruppieren nach“, „Anzeigen“. Das Menü setzt `.toggleStyle(.automatic)`, weil der app-weite Schalter-Stil die Einträge ausgraut (Lauf 52889154525).
