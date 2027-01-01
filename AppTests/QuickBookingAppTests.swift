@@ -74,12 +74,12 @@ import Testing
     }
 
     @Test func groupsIgnoreUpperAndLowerCase() {
-        let rows = [row("NRGY Gel", brand: "Nduranz"), row("nrgy gel", brand: "NDURANZ "), row("Solo")]
+        let rows = [row("VOLT Gel", brand: "Nabenwerk"), row("volt gel", brand: "NABENWERK "), row("Solo")]
         let brands = InventoryGrouping.brand.groups(rows)
-        #expect(brands.map(\.title) == ["Nduranz", "Ohne Marke"])
+        #expect(brands.map(\.title) == ["Nabenwerk", "Ohne Marke"])
         #expect(brands[0].rows.count == 2)
         let products = InventoryGrouping.product.groups(rows)
-        #expect(products.map(\.title) == ["NRGY Gel", "Solo"])
+        #expect(products.map(\.title) == ["VOLT Gel", "Solo"])
         #expect(products[0].subtitle == "2 Sorten · 50 g Carbs")
     }
 

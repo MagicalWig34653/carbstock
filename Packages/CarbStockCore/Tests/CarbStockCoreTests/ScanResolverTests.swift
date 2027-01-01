@@ -21,7 +21,7 @@ final class FakeOFF: SuggestionSource, @unchecked Sendable {
 }
 
 @Suite struct ScanResolverTests {
-    let code = try! Barcode("3830081921591")
+    let code = try! Barcode("2000000000015")
     func entry() -> MergedCatalogEntry {
         CatalogMerge.merge([CatalogSubmission(barcode: code, contributor: "a", name: "Katalog-Gel", portionAmount: 1,
                                               carbsPerPortionG: 22, submittedAt: .distantPast)])!
@@ -82,7 +82,7 @@ final class FakeOFF: SuggestionSource, @unchecked Sendable {
 }
 
 @Suite struct SuggestionResolverTests {
-    let code = try! Barcode("3830081921591")
+    let code = try! Barcode("2000000000015")
     func merged() -> MergedCatalogEntry {
         CatalogModeration.proposal(for: [CatalogSubmission(barcode: code, contributor: "a", name: "Katalog", portionAmount: 1,
                                                            carbsPerPortionG: 22, submittedAt: .distantPast)])!.entry

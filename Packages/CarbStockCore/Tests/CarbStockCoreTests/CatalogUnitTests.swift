@@ -5,7 +5,7 @@ import Testing
 /// Abnahme B1: Ein Beitrag trägt seine Basiseinheit. Stück-Produkte melden Kohlenhydrate je Stück, Gramm-Produkte
 /// eine Portion in Gramm. Die Zusammenführung vermischt beides nicht, der Vorschlag zeigt die Einheit.
 @Suite struct CatalogUnitTests {
-    static let code = try! Barcode("3830081921591")
+    static let code = try! Barcode("2000000000015")
     static func sub(_ who: String, _ unit: BaseUnit, portion: Double, carbs: Double, at t: Double = 0) -> CatalogSubmission {
         CatalogSubmission(barcode: code, contributor: who, name: "Gel", baseUnit: unit, portionAmount: portion,
                           carbsPerPortionG: carbs, submittedAt: Date(timeIntervalSince1970: t))
@@ -14,11 +14,11 @@ import Testing
     // MARK: Beitrag aus einem eigenen Produkt
 
     @Test func pieceProductContributesCarbsPerPiece() throws {
-        let gel = ProductInfo(name: " NRGY Unit Gel ", brand: "NRGY", category: .gel, baseUnit: .piece, carbsPerPortionG: 45,
+        let gel = ProductInfo(name: " VOLT Unit Gel ", brand: "VOLT", category: .gel, baseUnit: .piece, carbsPerPortionG: 45,
                               barcode: Self.code.digits)
         let s = try #require(CatalogSubmission(product: gel, contributor: "p", submittedAt: .distantPast))
         #expect(s.baseUnit == .piece && s.portionAmount == 1 && s.carbsPerPortionG == 45)
-        #expect(s.name == "NRGY Unit Gel" && s.brand == "NRGY")
+        #expect(s.name == "VOLT Unit Gel" && s.brand == "VOLT")
     }
 
     @Test func gramProductContributesPortionInGram() throws {
@@ -106,7 +106,7 @@ import Testing
 
 /// Abnahme N4: Hat der Katalog geantwortet (ohne Treffer) und nur Open Food Facts ist weg, sagt das Ergebnis genau das.
 @Suite struct SuggestionOutageTests {
-    let code = try! Barcode("3830081921591")
+    let code = try! Barcode("2000000000015")
 
     @Test func onlyOpenFoodFactsDownIsReportedAsSuch() async {
         let cat = FakeCatalog(), off = FakeOFF()

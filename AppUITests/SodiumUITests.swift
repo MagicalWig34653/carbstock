@@ -129,7 +129,7 @@ final class SodiumUITests: XCTestCase {
         case .bicarbonateAndGel:
             // Bicarbonate.
             openForm()
-            type("productBarcode", "3830081921591")
+            type("productBarcode", "2000000000015")
             type("Name", "Natronkapsel")
             pickSupplement()
             type("Carbs je Stück (g)", "0")

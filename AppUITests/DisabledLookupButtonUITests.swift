@@ -4,7 +4,7 @@ import XCTest
 /// disabled (no valid barcode, while loading) text and symbol are visibly greyed out, light and dark.
 /// Checked on the real pixels of the button, not only on `isEnabled`.
 final class DisabledLookupButtonUITests: XCTestCase {
-    private let code = "3830081921591"
+    private let code = "2000000000015"
     /// Never released: the loading state stays for as long as the pixels are measured.
     private let hold = Hold()
     private let title = "Im Katalog und bei Open Food Facts nachschlagen"
@@ -15,7 +15,7 @@ final class DisabledLookupButtonUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = XCUIApplication.testArguments(dark: dark)
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
+            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-2000000000015.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "200"
         app.launchEnvironment["CarbStockLookupBody"] = try String(contentsOf: fixture, encoding: .utf8)
         app.launchEnvironment["CarbStockLookupHeld"] = "1"

@@ -23,7 +23,7 @@ import Testing
     @discardableResult
     func product(_ inv: InventoryService, _ name: String, qty: Int = 10, carbs: Double = 25) throws -> Product {
         var d = ProductDraft()
-        d.name = name; d.brand = "Maurten"; d.category = .gel; d.baseUnit = .piece; d.carbsPerPortionG = carbs; d.quantity = qty
+        d.name = name; d.brand = "Mondsattel"; d.category = .gel; d.baseUnit = .piece; d.carbsPerPortionG = carbs; d.quantity = qty
         return try inv.createProduct(d)
     }
 
@@ -148,7 +148,7 @@ import Testing
     @Test func flavorSurvivesExportImportAndOldBackupsStillImport() throws {
         let (_, inv, _, backup) = make()
         var d = ProductDraft()
-        d.name = "Gel"; d.brand = "Maurten"; d.flavor = "  Zitrone "; d.carbsPerPortionG = 25; d.quantity = 4
+        d.name = "Gel"; d.brand = "Mondsattel"; d.flavor = "  Zitrone "; d.carbsPerPortionG = 25; d.quantity = 4
         let p = try inv.createProduct(d)
         #expect(p.flavor == "Zitrone")
         let data = try backup.exportData()
@@ -225,11 +225,11 @@ import Testing
     @Test func twoFlavorsOfOneProductAreNoDuplicates() throws {
         let (_, inv, _, backup) = make()
         for f in ["Zitrone", "Cola"] {
-            var d = ProductDraft(); d.name = "Gel"; d.brand = "Maurten"; d.flavor = f; d.carbsPerPortionG = 25; d.quantity = 2
+            var d = ProductDraft(); d.name = "Gel"; d.brand = "Mondsattel"; d.flavor = f; d.carbsPerPortionG = 25; d.quantity = 2
             try inv.createProduct(d)
         }
         #expect(backup.duplicateGroups().isEmpty)
-        var third = ProductDraft(); third.name = "Gel"; third.brand = "Maurten"; third.flavor = "zitrone"; third.carbsPerPortionG = 25; third.quantity = 1
+        var third = ProductDraft(); third.name = "Gel"; third.brand = "Mondsattel"; third.flavor = "zitrone"; third.carbsPerPortionG = 25; third.quantity = 1
         try inv.createProduct(third)
         #expect(backup.duplicateGroups().count == 1)
     }

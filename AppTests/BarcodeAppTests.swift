@@ -41,7 +41,7 @@ import Testing
 
     @Test func anInvalidBarcodeIsAProblemAndNothingIsCreated() throws {
         var d = ProductDraft()
-        d.name = "Gel"; d.carbsPerPortionG = 25; d.barcode = "3830081921592"
+        d.name = "Gel"; d.carbsPerPortionG = 25; d.barcode = "2000000000016"
         #expect(d.problems == [.barcodeInvalid(.checkDigit)])
         #expect(throws: InventoryService.Failure.invalid([.barcodeInvalid(.checkDigit)])) { try service.createProduct(d) }
         #expect(try context.fetch(FetchDescriptor<Product>()).isEmpty)
@@ -50,12 +50,12 @@ import Testing
     @Test func theBarcodeOfAnExistingProductCanBeSetAndRemoved() throws {
         let p = try gel()
         var d = ProductDraft(p)
-        d.barcode = "3 830081 921591"
+        d.barcode = "2 000000 000015"
         try service.update(p, with: d)
-        #expect(p.barcode == "3830081921591")
+        #expect(p.barcode == "2000000000015")
         d.barcode = "123"
         #expect(throws: InventoryService.Failure.invalid([.barcodeInvalid(.length)])) { try service.update(p, with: d) }
-        #expect(p.barcode == "3830081921591")
+        #expect(p.barcode == "2000000000015")
         d.barcode = ""
         try service.update(p, with: d)
         #expect(p.barcode == nil)
@@ -64,51 +64,51 @@ import Testing
     // MARK: Scan → Ziel
 
     @Test func aKnownCodeLeadsToTheProduct() throws {
-        let p = try gel(barcode: "3830081921591")
+        let p = try gel(barcode: "2000000000015")
         try gel("Anderes", barcode: "4006381333931")
-        #expect(BarcodeRoute.resolve(try code("3830081921591"), service: service) == .product(p))
+        #expect(BarcodeRoute.resolve(try code("2000000000015"), service: service) == .product(p))
     }
 
     @Test func anUnknownCodeLeadsToTheForm() throws {
         try gel(barcode: "4006381333931")
-        #expect(BarcodeRoute.resolve(try code("3830081921591"), service: service) == .newProduct("3830081921591"))
+        #expect(BarcodeRoute.resolve(try code("2000000000015"), service: service) == .newProduct("2000000000015"))
     }
 
     /// Doppelt vergebener Code: kein Fehler, beide stehen zur Wahl.
     @Test func aCodeOnTwoProductsOffersBoth() throws {
-        let b = try gel("B Zitrone", barcode: "3830081921591")
-        let a = try gel("A Erdbeere", barcode: "3830081921591")
-        #expect(BarcodeRoute.resolve(try code("3830081921591"), service: service) == .choose([a, b]))
+        let b = try gel("B Zitrone", barcode: "2000000000015")
+        let a = try gel("A Erdbeere", barcode: "2000000000015")
+        #expect(BarcodeRoute.resolve(try code("2000000000015"), service: service) == .choose([a, b]))
     }
 
     @Test func theHintNamesTheOtherProductsWithTheSameCode() throws {
-        let a = try gel("Erdbeere", barcode: "3830081921591")
-        #expect(service.barcodeOwners("3830081921591", except: a).isEmpty)
-        let b = try gel("Zitrone", barcode: "3830081921591")
-        #expect(service.barcodeOwners("3830081921591", except: a) == [b])
-        #expect(service.barcodeOwners("3830081921591", except: nil) == [a, b])
+        let a = try gel("Erdbeere", barcode: "2000000000015")
+        #expect(service.barcodeOwners("2000000000015", except: a).isEmpty)
+        let b = try gel("Zitrone", barcode: "2000000000015")
+        #expect(service.barcodeOwners("2000000000015", except: a) == [b])
+        #expect(service.barcodeOwners("2000000000015", except: nil) == [a, b])
         #expect(service.barcodeOwners("unfug", except: nil).isEmpty)
         try service.remove(b) // ohne Buchungen: gelöscht
-        #expect(service.barcodeOwners("3830081921591", except: a).isEmpty)
+        #expect(service.barcodeOwners("2000000000015", except: a).isEmpty)
     }
 
     // MARK: Sicherung
 
     @Test func theBarcodeSurvivesExportAndImport() throws {
-        try gel(barcode: "3830081921591")
+        try gel(barcode: "2000000000015")
         let data = try BackupService(context: context).exportData()
         let other = Stores.make(inMemory: true).container
         try BackupService(context: other.mainContext).importBackup(data)
-        #expect(try other.mainContext.fetch(FetchDescriptor<Product>()).map(\.barcode) == ["3830081921591"])
+        #expect(try other.mainContext.fetch(FetchDescriptor<Product>()).map(\.barcode) == ["2000000000015"])
     }
 
     @Test func mergingKeepsTheBarcode() throws {
-        let source = try gel(barcode: "3830081921591"), target = try gel()
+        let source = try gel(barcode: "2000000000015"), target = try gel()
         try BackupService(context: context).merge(source, into: target)
-        #expect(target.barcode == "3830081921591")
+        #expect(target.barcode == "2000000000015")
         let third = try gel(barcode: "4006381333931")
         try BackupService(context: context).merge(third, into: target)
-        #expect(target.barcode == "3830081921591", "ein vorhandener Code wird nicht überschrieben")
+        #expect(target.barcode == "2000000000015", "ein vorhandener Code wird nicht überschrieben")
     }
 
     // MARK: Kamera
@@ -130,10 +130,10 @@ import Testing
 @Suite struct ProductLookupTests {
     static func fixture() throws -> Data {
         try Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json"))
+            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-2000000000015.json"))
     }
 
-    let code = try! Barcode("3830081921591")
+    let code = try! Barcode("2000000000015")
 
     /// Nur die Nummer geht hinaus: keine Cookies, kein Inhalt, keine Gerätesprache, kein persönlicher User-Agent.
     @Test func theRequestSendsOnlyTheNumber() {
@@ -155,7 +155,7 @@ import Testing
         #expect(model.state == .idle)
         await model.lookUp(code)
         guard case .found(let s) = model.state else { Issue.record("\(model.state)"); return }
-        #expect(s.name == "NRGY Unit Gel" && s.carbsPerPortionG == 45)
+        #expect(s.name == "VOLT Unit Gel" && s.carbsPerPortionG == 45)
     }
 
     // Ohne Katalog (kein Eintrag) und Open Food Facts weg: nur Open Food Facts ist nicht erreichbar (Abnahme N4).
@@ -200,8 +200,8 @@ import Testing
     // MARK: Übernehmen (erst nach Bestätigung)
 
     @Test func aPieceProductTakesNameBrandAndCarbsPerPortion() {
-        let s = ProductSuggestion(name: "NRGY Unit Gel", brand: "Nduranz", portionAmount: 75, carbsPerPortionG: 45, carbsPer100: 60)
-        #expect(SuggestionFill(s, baseUnit: .piece) == SuggestionFill(name: "NRGY Unit Gel", brand: "Nduranz", portion: nil, carbs: 45))
+        let s = ProductSuggestion(name: "VOLT Unit Gel", brand: "Nabenwerk", portionAmount: 75, carbsPerPortionG: 45, carbsPer100: 60)
+        #expect(SuggestionFill(s, baseUnit: .piece) == SuggestionFill(name: "VOLT Unit Gel", brand: "Nabenwerk", portion: nil, carbs: 45))
     }
 
     @Test func aPowderProductTakesPortionSizeAndCarbsTogether() {
@@ -223,8 +223,8 @@ import Testing
     }
 
     @Test func aHitWithoutCarbsLeavesCarbsToTheUser() {
-        let fill = SuggestionFill(ProductSuggestion(name: "Gel", brand: "4Endurance"), baseUnit: .gram)
-        #expect(fill == SuggestionFill(name: "Gel", brand: "4Endurance", portion: nil, carbs: nil))
+        let fill = SuggestionFill(ProductSuggestion(name: "Gel", brand: "7Gipfel"), baseUnit: .gram)
+        #expect(fill == SuggestionFill(name: "Gel", brand: "7Gipfel", portion: nil, carbs: nil))
     }
 }
 
@@ -264,7 +264,7 @@ private struct StubCatalog: ProductCatalog {
 /// Katalog vor Open Food Facts, beides ohne Netz.
 @MainActor
 @Suite struct CatalogLookupTests {
-    let code = try! Barcode("3830081921591")
+    let code = try! Barcode("2000000000015")
     var entry: MergedCatalogEntry {
         CatalogModeration.proposal(for: [CatalogSubmission(barcode: code, contributor: "a", name: "Katalog-Gel", portionAmount: 1,
                                                            carbsPerPortionG: 22, submittedAt: .distantPast)])!.entry
@@ -343,8 +343,8 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
 /// Beitragen: nur auf Knopfdruck, nur Stammdaten mit Einheit, nur mit nutzbarem iCloud-Konto (vorher geprüft), pseudonym.
 @MainActor
 @Suite struct CatalogContributionTests {
-    let info = ProductInfo(name: "NRGY Gel", brand: "Nduranz", category: .gel, baseUnit: .piece, carbsPerPortionG: 22,
-                           barcode: "3830081921591")
+    let info = ProductInfo(name: "VOLT Gel", brand: "Nabenwerk", category: .gel, baseUnit: .piece, carbsPerPortionG: 22,
+                           barcode: "2000000000015")
 
     @Test func sendsOnlyCatalogDataWithUnitAndAPseudonym() async throws {
         let submitter = StubSubmitter()
@@ -354,7 +354,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         await model.contribute(info, using: submitter, now: Date(timeIntervalSince1970: 7))
         #expect(model.state == .sent)
         let s = try #require(submitter.saved.first)
-        #expect(s.barcode.digits == "3830081921591" && s.name == "NRGY Gel" && s.brand == "Nduranz" && s.carbsPerPortionG == 22)
+        #expect(s.barcode.digits == "2000000000015" && s.name == "VOLT Gel" && s.brand == "Nabenwerk" && s.carbsPerPortionG == 22)
         #expect(s.baseUnit == .piece && s.portionAmount == 1)
         #expect(s.contributor == CatalogRecord.pseudonym(forUserID: "_user1") && !s.contributor.contains("user1"))
         #expect(s.submittedAt == Date(timeIntervalSince1970: 7))
@@ -544,18 +544,18 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         await model.check(info, using: database)
         let first = try #require(await model.contribute(info, using: database, now: Date(timeIntervalSince1970: 1_796_385_600)))
         let me = CatalogRecord.pseudonym(forUserID: "_user1")
-        #expect(Set(database.records.keys) == ["3830081921591-\(me)"])
+        #expect(Set(database.records.keys) == ["2000000000015-\(me)"])
 
         // Später, neu geöffnet: Barcode war vertippt und ist jetzt korrigiert.
         var corrected = info
         corrected.barcode = "4006381333931"
         let later = CatalogContributionModel()
         await later.check(corrected, previous: first, using: database)
-        #expect(later.state == .ready && later.changedBarcode == "3830081921591")
+        #expect(later.state == .ready && later.changedBarcode == "2000000000015")
         await later.contribute(corrected, using: database)
         #expect(later.state == .sent)
         #expect(Set(database.records.keys) == ["4006381333931-\(me)"], "alter Beitrag unter dem alten Barcode steht noch")
-        #expect(later.withdrawnBarcode == "3830081921591")
+        #expect(later.withdrawnBarcode == "2000000000015")
     }
 
     @Test func changingTheBarcodeTwiceInTheSameDetailWithdrawsTheLastSent() async throws {
@@ -566,7 +566,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         var corrected = info
         corrected.barcode = "4006381333931"
         await model.check(corrected, using: database) // im selben Detail bearbeitet
-        #expect(model.changedBarcode == "3830081921591")
+        #expect(model.changedBarcode == "2000000000015")
         await model.contribute(corrected, using: database)
         #expect(Set(database.records.keys) == ["4006381333931-\(CatalogRecord.pseudonym(forUserID: "_user1"))"])
     }
@@ -587,16 +587,16 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
 
     @Test func theTextsNameTheOldBarcodeAndTheReplacement() {
         let day = Date(timeIntervalSince1970: 1_796_385_600)
-        let changed = CatalogContributionModel.changedText(day, previousBarcode: "3830081921591")
-        #expect(changed.contains("04.12.2026") && changed.contains("Barcode 3830081921591") && changed.contains("Barcode geändert"))
+        let changed = CatalogContributionModel.changedText(day, previousBarcode: "2000000000015")
+        #expect(changed.contains("04.12.2026") && changed.contains("Barcode 2000000000015") && changed.contains("Barcode geändert"))
         #expect(changed.contains("ersetzt den alten"))
         #expect(CatalogContributionModel.changedText(day).contains("ersetzt den alten"))
-        let sent = CatalogContributionModel.sentText(withdrawn: "3830081921591")
-        #expect(sent.hasPrefix("Danke.") && sent.contains("Barcode 3830081921591") && sent.contains("zurückgezogen"))
+        let sent = CatalogContributionModel.sentText(withdrawn: "2000000000015")
+        #expect(sent.hasPrefix("Danke.") && sent.contains("Barcode 2000000000015") && sent.contains("zurückgezogen"))
         #expect(!CatalogContributionModel.sentText(withdrawn: nil).contains("zurückgezogen"))
-        let product = ProductInfo(name: "NRGY Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 22, barcode: "4006381333931")
-        let ask = CatalogContributionSection.confirmation(for: product, replacing: "3830081921591")
-        #expect(ask.contains("Barcode 3830081921591") && ask.contains("zurückgezogen"))
+        let product = ProductInfo(name: "VOLT Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 22, barcode: "4006381333931")
+        let ask = CatalogContributionSection.confirmation(for: product, replacing: "2000000000015")
+        #expect(ask.contains("Barcode 2000000000015") && ask.contains("zurückgezogen"))
         #expect(!CatalogContributionSection.confirmation(for: product, replacing: nil).contains("zurückgezogen"))
     }
 
@@ -639,10 +639,10 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
     /// Abnahme B5: Die Bestätigung nennt die Werte, die hinausgehen, mit Einheit.
     @Test func previewListsTheValuesThatAreSent() throws {
         let piece = try #require(CatalogContributionModel.preview(of: info))
-        #expect(piece.contains("3830081921591") && piece.contains("NRGY Gel") && piece.contains("Nduranz"))
+        #expect(piece.contains("2000000000015") && piece.contains("VOLT Gel") && piece.contains("Nabenwerk"))
         #expect(piece.contains("22 g Kohlenhydrate je Stück"))
         let powder = ProductInfo(name: "Mix", category: .drink, baseUnit: .gram, portionAmount: 60, carbsPerPortionG: 40.5,
-                                 barcode: "3830081921591")
+                                 barcode: "2000000000015")
         let gram = try #require(CatalogContributionModel.preview(of: powder))
         #expect(gram.contains("40,5 g Kohlenhydrate je Portion von 60 g"))
         #expect(!gram.contains("Marke"))
@@ -655,15 +655,15 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
     @Test func theWriteSavesTheNewAndDeletesTheOldRecord() throws {
         let s = CatalogSubmission(barcode: try Barcode("4006381333931"), contributor: "abc", name: "Gel", portionAmount: 1,
                                   carbsPerPortionG: 22, submittedAt: .now)
-        let ids = CloudKitCatalog.recordIDs(for: s, replacing: try Barcode("3830081921591"))
+        let ids = CloudKitCatalog.recordIDs(for: s, replacing: try Barcode("2000000000015"))
         #expect(ids.save.recordName == "4006381333931-abc")
-        #expect(ids.delete.map(\.recordName) == ["3830081921591-abc"])
+        #expect(ids.delete.map(\.recordName) == ["2000000000015-abc"])
         #expect(CloudKitCatalog.recordIDs(for: s, replacing: nil).delete.isEmpty)
         #expect(CloudKitCatalog.recordIDs(for: s, replacing: s.barcode).delete.isEmpty)
     }
 
     @Test func anAlreadyMissingOldRecordCountsAsWithdrawn() {
-        let id = CKRecord.ID(recordName: "3830081921591-abc")
+        let id = CKRecord.ID(recordName: "2000000000015-abc")
         #expect(CloudKitCatalog.withdrawn([:]))
         #expect(CloudKitCatalog.withdrawn([id: .success(())]))
         #expect(CloudKitCatalog.withdrawn([id: .failure(CKError(.unknownItem))]))
@@ -680,7 +680,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
     @Test func theContributionIsStoredOnTheProduct() throws {
         let service = InventoryService(context: container.mainContext)
         var d = ProductDraft()
-        d.name = "NRGY Gel"; d.category = .gel; d.carbsPerPortionG = 22; d.barcode = "3830081921591"
+        d.name = "VOLT Gel"; d.category = .gel; d.carbsPerPortionG = 22; d.barcode = "2000000000015"
         let product = try service.createProduct(d)
         #expect(product.catalogContribution == nil)
         let record = CatalogContribution(date: Date(timeIntervalSince1970: 1_796_385_600), values: "x")
@@ -693,7 +693,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
 /// Nachgestellte Katalog-Datenbank der UI-Tests: liest die Vorgaben aus der Umgebung, nie CloudKit.
 @MainActor
 @Suite struct TestCatalogTests {
-    private let code = try! Barcode("3830081921591")
+    private let code = try! Barcode("2000000000015")
 
     @Test func withoutSettingsThereIsNoStub() {
         #expect(TestCatalog([:]) == nil)
@@ -737,7 +737,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         #expect(await stub.account() == .available)
         #expect(await stub.account() == .available)
         let model = CatalogContributionModel()
-        let info = ProductInfo(name: "Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, barcode: "3830081921591")
+        let info = ProductInfo(name: "Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, barcode: "2000000000015")
         var states: [CatalogContributionModel.State] = []
         for _ in 0..<3 {
             await model.contribute(info, using: stub)
@@ -795,7 +795,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
 @MainActor
 @Suite struct LookupOutageTests {
     @Test func onlyOpenFoodFactsDown() async throws {
-        let code = try Barcode("3830081921591")
+        let code = try Barcode("2000000000015")
         let model = ProductLookupModel(lookup: ProductLookup(catalog: StubCatalog()) { _ in (Data(), 503) })
         await model.lookUp(code)
         #expect(model.state == .openFoodFactsUnavailable)

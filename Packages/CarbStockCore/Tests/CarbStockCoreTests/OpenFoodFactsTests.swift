@@ -2,12 +2,12 @@ import Foundation
 import Testing
 @testable import CarbStockCore
 
-/// Antworten von Open Food Facts (API v2) lesen. Kein Netzwerk: die Fixture ist die echte Antwort vom 29.11.2026
-/// für 3830081921591 (Daten: Open Food Facts, openfoodfacts.org, ODbL).
+/// Reading Open Food Facts answers (API v2). No network: the fixture has the shape and nutrient values of a real
+/// answer (data: Open Food Facts, openfoodfacts.org, ODbL); barcode, brand and product name are invented.
 @Suite struct OpenFoodFactsTests {
     static func fixture() throws -> Data {
         try Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/off-3830081921591.json"))
+            .appendingPathComponent("Fixtures/off-2000000000015.json"))
     }
 
     private func found(_ json: String) throws -> ProductSuggestion {
@@ -21,9 +21,9 @@ import Testing
 
     /// Der Abruf enthält nur die Nummer und die Liste der gewünschten Felder.
     @Test func theRequestCarriesOnlyTheNumber() throws {
-        let url = OpenFoodFacts.productURL(for: try Barcode("3830081921591"))
+        let url = OpenFoodFacts.productURL(for: try Barcode("2000000000015"))
         #expect(url.scheme == "https" && url.host() == "world.openfoodfacts.org")
-        #expect(url.path() == "/api/v2/product/3830081921591.json")
+        #expect(url.path() == "/api/v2/product/2000000000015.json")
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         #expect(items.map(\.name) == ["fields"])
         #expect(items.first?.value == "product_name,product_name_de,brands,quantity,product_quantity,serving_size,serving_quantity,nutriments")
@@ -33,8 +33,8 @@ import Testing
         guard case .found(let s) = OpenFoodFacts.result(status: 200, data: try Self.fixture()) else {
             Issue.record("kein Treffer"); return
         }
-        #expect(s.name == "NRGY Unit Gel")
-        #expect(s.brand == "Nduranz")
+        #expect(s.name == "VOLT Unit Gel")
+        #expect(s.brand == "Nabenwerk")
         #expect(s.sizeText == "75g")
         #expect(s.portionAmount == 75)
         #expect(s.carbsPerPortionG == 45)
@@ -44,9 +44,9 @@ import Testing
 
     /// Treffer ohne Kohlenhydrate reichen: Name, Marke, Größe, den Rest trägt man von Hand ein.
     @Test func aHitWithoutCarbsIsStillAHit() throws {
-        let s = try found(#"{"status":1,"product":{"product_name":"Gel","brands":"4Endurance, Nduranz","quantity":"60 ml","nutriments":{}}}"#)
+        let s = try found(#"{"status":1,"product":{"product_name":"Gel","brands":"7Gipfel, Nabenwerk","quantity":"60 ml","nutriments":{}}}"#)
         #expect(s.name == "Gel")
-        #expect(s.brand == "4Endurance")
+        #expect(s.brand == "7Gipfel")
         #expect(s.sizeText == "60 ml")
         #expect(s.carbsPerPortionG == nil)
         #expect(s.carbsPer100 == nil)

@@ -4,7 +4,7 @@ import Testing
 
 /// Gemeinsamer Katalog: Zusammenführung der Beiträge je Barcode (häufigster Wert, von N bestätigt) und Rechte.
 @Suite struct CatalogMergeTests {
-    static let code = try! Barcode("3830081921591")
+    static let code = try! Barcode("2000000000015")
     static func sub(_ who: String, _ name: String, brand: String? = nil, portion: Double = 1, carbs: Double,
                     at t: Double = 0) -> CatalogSubmission {
         CatalogSubmission(barcode: code, contributor: who, name: name, brand: brand,
@@ -13,10 +13,10 @@ import Testing
 
     @Test func mostCommonValueWinsAndCountsConfirmations() throws {
         let merged = try #require(CatalogMerge.merge([
-            Self.sub("a", "NRGY Gel", carbs: 22, at: 1), Self.sub("b", "NRGY Gel", carbs: 22, at: 2),
-            Self.sub("c", "NRGY Gel", carbs: 25, at: 3),
+            Self.sub("a", "VOLT Gel", carbs: 22, at: 1), Self.sub("b", "VOLT Gel", carbs: 22, at: 2),
+            Self.sub("c", "VOLT Gel", carbs: 25, at: 3),
         ]))
-        #expect(merged.name == .init(value: "NRGY Gel", confirmations: 3))
+        #expect(merged.name == .init(value: "VOLT Gel", confirmations: 3))
         #expect(merged.carbsPerPortionG == .init(value: 22, confirmations: 2))
         #expect(merged.contributors == 3)
     }
@@ -39,9 +39,9 @@ import Testing
 
     @Test func textIsComparedWithoutCaseAndWhitespaceAndKeepsMostRecentSpelling() throws {
         let merged = try #require(CatalogMerge.merge([
-            Self.sub("a", "nrgy gel ", carbs: 22, at: 1), Self.sub("b", "NRGY Gel", carbs: 22, at: 2),
+            Self.sub("a", "volt gel ", carbs: 22, at: 1), Self.sub("b", "VOLT Gel", carbs: 22, at: 2),
         ]))
-        #expect(merged.name == .init(value: "NRGY Gel", confirmations: 2))
+        #expect(merged.name == .init(value: "VOLT Gel", confirmations: 2))
     }
 
     @Test func carbsAreComparedRoundedToTenthOfAGram() throws {
@@ -51,10 +51,10 @@ import Testing
 
     @Test func missingBrandDoesNotVoteButOthersDo() throws {
         let merged = try #require(CatalogMerge.merge([
-            Self.sub("a", "G", carbs: 22, at: 1), Self.sub("b", "G", brand: "Nduranz", carbs: 22, at: 2),
-            Self.sub("c", "G", brand: "nduranz", carbs: 22, at: 3),
+            Self.sub("a", "G", carbs: 22, at: 1), Self.sub("b", "G", brand: "Nabenwerk", carbs: 22, at: 2),
+            Self.sub("c", "G", brand: "nabenwerk", carbs: 22, at: 3),
         ]))
-        #expect(merged.brand == .init(value: "nduranz", confirmations: 2))
+        #expect(merged.brand == .init(value: "nabenwerk", confirmations: 2))
     }
 
     @Test func noBrandAtAllGivesNil() throws {
