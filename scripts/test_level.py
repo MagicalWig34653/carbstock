@@ -26,7 +26,7 @@ MAY_SKIP = {"CloudKitSchemaRunUITests/testCreatesTheDevelopmentSchema"}    # a t
 UNIT = "CarbStockTests"
 UI = "CarbStockUITests"
 
-INVENTORY = ["CareRoundUITests", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
+INVENTORY = ["CareRoundUITests", "CatalogButtonTextUITests/testWholeTextAboveTheProducts", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
              "EmptyStateGoesAwayUITests/testHiddenInventoryNamesTheReason", "HigFixesUITests/testProductAndBatchSheetsAsk", "SodiumUITests",
              "ReviewPicturesUITests/testPackShapes", "ReviewPicturesUITests/testPackSoldOutAndLargeText", "InventoryViewUITests",
              "RatingUITests"]

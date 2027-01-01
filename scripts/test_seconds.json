@@ -13,6 +13,8 @@
  "CareRoundUITests/testFormAndDeleteLight": 59,
  "CareRoundUITests/testOverbookingDark": 39,
  "CareRoundUITests/testOverbookingLight": 35,
+ "CatalogButtonTextUITests/testWholeTextAboveTheProducts": 100,
+ "CatalogButtonTextUITests/testWholeTextOnTheEmptyInventory": 100,
  "CatalogBrowseUITests/testBrowseAndTakeOverDark": 40,
  "CatalogBrowseUITests/testBrowseAndTakeOverLight": 62,
  "CatalogBrowseUITests/testByHandFromInventory": 17,
