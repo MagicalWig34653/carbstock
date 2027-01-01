@@ -242,7 +242,7 @@ AppPreferences (Einstellungen)
 | `flavor` | Text? | nein | Geschmack, additiv ergänzt (23.11.); fehlt in alten Daten und Sicherungen = kein Geschmack |
 | `packColor`, `flavorColor` | Text? | nein | Name einer der 24 Farben oder `#rrggbb`; leer = automatisch. Additiv (27.12.); ein unbekannter Wert einer neueren Version bleibt erhalten |
 | `proteinPerPortionG` | Zahl? | nein | im Schema-Schritt vom 27.12. angelegt für das Sortiment (eigene Karte), noch ohne Oberfläche |
-| `caffeinePerPortionMg` | Zahl? | nein | seit 29.12. freiwillig im Formular (Gel mit Koffein), aus dem Katalog übernommen |
+| `caffeinePerPortionMg` | Zahl? | nein | seit 29.12. freiwillig im Formular (Gel mit Koffein, auch beim Kauf), aus dem Katalog übernommen; bei anderen Kategorien Feld und Anzeige, sobald eine Menge da ist |
 | `hasCaffeine`, `hasLactate` | Bool (Vorgabe false) | nein | Koffein-/Laktatzusatz, additiv ergänzt (23.11.) mit Vorgabewert; fehlt in alten Daten, Sicherungen und Verlauf = nein |
 | `category` | Enum `gel · drink · bar · jelly · homemade` | ja | [Original] |
 | `baseUnit` | Enum `piece · gram` | ja | Stück (Gel/Riegel/Jelly) oder Gramm (Pulver) |

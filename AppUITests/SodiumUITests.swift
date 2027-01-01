@@ -192,6 +192,14 @@ final class SodiumUITests: XCTestCase {
             for part in ["Kategorie „Gel“", "80 mg Koffein je Stück"] { XCTAssertTrue(text(part).exists, "Confirmation without \(part)") }
             shot("80-supplement-confirm")
             app.alerts.buttons["Abbrechen"].tap()
+
+            // A gel entered at the purchase takes its amount there too.
+            app.tabBars.buttons["Einkauf"].tap()
+            XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
+            toggle("Mit Koffein")
+            type("Koffein je Portion (mg)", "60")
+            XCTAssertEqual(app.textFields["Koffein je Portion (mg)"].value as? String, "60")
+            shot("81-purchase-caffeine")
         }
     }
 

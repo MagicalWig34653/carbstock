@@ -103,6 +103,7 @@ struct OfferDraft: Equatable, Sendable {
                            portionAmount: p.effectivePortion, carbsPerPortionG: p.carbsPerPortionG ?? 0,
                            glucoseFructoseRatio: p.glucoseFructoseRatio,
                            hasCaffeine: p.category == .gel && p.hasCaffeine, hasLactate: p.category == .gel && p.hasLactate,
+                           caffeinePerPortionMg: p.effectiveCaffeineMg,
                            sodiumPerPortionMg: p.sodiumPerPortionMg, hasBicarbonate: p.hasBicarbonate)
     }
 
@@ -142,6 +143,8 @@ struct OfferSnapshot: Codable, Equatable, Sendable {
     /// Optional aus demselben Grund: Verlauf aus der Zeit vor den Zusätzen hat die Felder nicht.
     var hasCaffeine: Bool?
     var hasLactate: Bool?
+    /// Optional: older history has no amount.
+    var caffeinePerPortionMg: Double?
     var categoryRaw: String
     var baseUnitRaw: String
     var portionAmount: Double
@@ -168,6 +171,7 @@ struct OfferSnapshot: Codable, Equatable, Sendable {
         var d = ProductDraft()
         d.name = productName; d.brand = brand ?? ""; d.flavor = flavor ?? ""; d.hasCaffeine = hasCaffeine ?? false; d.hasLactate = hasLactate ?? false; d.category = category; d.baseUnit = baseUnit
         d.portionAmount = portionAmount; d.carbsPerPortionG = carbsPerPortionG
+        d.caffeinePerPortionMg = caffeinePerPortionMg
         d.sodiumPerPortionMg = sodiumPerPortionMg; d.hasBicarbonate = hasBicarbonate ?? false
         d.glucoseFructoseRatio = glucoseFructoseRatio
         return d
@@ -381,6 +385,7 @@ struct BoughtDraft: Equatable, Sendable {
             if !Nutrition.isUsable(carbs: p.carbsPerPortionG, sodium: p.sodiumPerPortionMg.map { max(0, $0) }, category: p.category) { list.append(.newProduct(.carbsUnusable)) }
             if let sodium = p.sodiumPerPortionMg, sodium < 0 { list.append(.newProduct(.sodiumNegative)) }
             if !(p.effectivePortion > 0) { list.append(.newProduct(.portionNotPositive)) }
+            if p.caffeineNotPositive { list.append(.newProduct(.caffeineNotPositive)) }
         }
         if quantity <= 0 { list.append(.quantityNotPositive) }
         if let c = totalPriceCents, c < 0 { list.append(.priceNegative) }

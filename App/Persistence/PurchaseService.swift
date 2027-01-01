@@ -108,6 +108,7 @@ final class PurchaseService {
         let snapshot = OfferSnapshot(
             productID: info.id, isNewProduct: existing == nil, productName: info.name, brand: info.brand, flavor: info.flavor,
             hasCaffeine: info.hasCaffeine, hasLactate: info.hasLactate,
+            caffeinePerPortionMg: info.caffeinePerPortionMg,
             categoryRaw: info.category.rawValue, baseUnitRaw: info.baseUnit.rawValue,
             portionAmount: info.portionAmount, carbsPerPortionG: info.carbsPerPortionG,
             sodiumPerPortionMg: info.sodiumPerPortionMg, hasBicarbonate: info.hasBicarbonate,

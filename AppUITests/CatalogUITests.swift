@@ -121,7 +121,8 @@ final class CatalogUITests: XCTestCase {
     }
 
     /// Vorschlag übernehmen; die Rückmeldung nennt die Werte. Bild oben im Formular, dann Felder prüfen und sichern.
-    private func apply(_ app: XCUIApplication, name: String, carbs: String, dark: Bool, shotName: String?) {
+    private func apply(_ app: XCUIApplication, name: String, carbs: String, dark: Bool, shotName: String?,
+                       chooseCategory: Bool = false) {
         let apply = app.buttons["Vorschlag übernehmen"]
         reveal(apply, app)
         app.settled() // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
@@ -146,6 +147,14 @@ final class CatalogUITests: XCTestCase {
         let carbsField = field("z. B. 25", app)
         reveal(carbsField, app)
         XCTAssertEqual(carbsField.value as? String, carbs)
+        // The stubbed entry names no category: saving waits until the person has chosen one.
+        if chooseCategory {
+            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kategorie'")).firstMatch
+            sheetUp(app, until: picker)
+            XCTAssertTrue((picker.label + (picker.value as? String ?? "")).contains("Bitte wählen"), picker.label)
+            picker.tap()
+            app.buttons["Gel"].firstMatch.tap()
+        }
     }
 
     private func offer(_ app: XCUIApplication) -> XCUIElement { text(app, containing: "Magst du die Produktdaten") }
@@ -168,13 +177,14 @@ final class CatalogUITests: XCTestCase {
         // With the flavour row the button can start below the fold of the lazy list.
         reveal(app.buttons["Vorschlag übernehmen"], app)
         XCTAssertTrue(app.buttons["Vorschlag übernehmen"].isHittable, "„Vorschlag übernehmen“ fehlt")
-        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: "50-katalog-2-uebernommen")
+        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: "50-katalog-2-uebernommen",
+              chooseCategory: true)
 
         // Nach dem Sichern: Angebot zum Beitragen, freiwillig.
         app.buttons["Sichern"].tap()
         XCTAssertTrue(offer(app).waitForExistence(timeout: 10), "Angebot nach dem Anlegen fehlt")
         XCTAssertTrue(text(app, containing: "„Energiegel Zitrone“ ist gesichert").exists)
-        XCTAssertTrue(app.buttons["contributeToCatalog"].exists)
+        XCTAssertTrue(app.buttons["contributeToCatalog"].waitForExistence(timeout: 10))
         shot(app, "53-angebot-nach-anlegen", dark: dark)
         // The flavour is part of what a contribution sends; cancelling sends nothing.
         app.buttons["contributeToCatalog"].tap()
@@ -322,7 +332,7 @@ final class CatalogUITests: XCTestCase {
     private func checkNotRemembered(dark: Bool) throws {
         let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nduranz|piece|1|40|3", remember: "fail")
         try lookUp(app, expect: "Energiegel Zitrone")
-        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: nil)
+        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: nil, chooseCategory: true)
         app.buttons["Sichern"].tap()
         XCTAssertTrue(offer(app).waitForExistence(timeout: 10), "Angebot nach dem Anlegen fehlt")
         app.buttons["contributeToCatalog"].tap()
