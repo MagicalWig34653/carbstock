@@ -33,7 +33,7 @@ import Testing
         guard case .found(let s) = OpenFoodFacts.result(status: 200, data: try Self.fixture()) else {
             Issue.record("kein Treffer"); return
         }
-        #expect(s.name == "VOLT Unit Gel")
+        #expect(s.name == "NVLT Unit Gel")
         #expect(s.brand == "Nabenwerk")
         #expect(s.sizeText == "75g")
         #expect(s.portionAmount == 75)

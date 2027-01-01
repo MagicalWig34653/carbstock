@@ -155,7 +155,7 @@ import Testing
         #expect(model.state == .idle)
         await model.lookUp(code)
         guard case .found(let s) = model.state else { Issue.record("\(model.state)"); return }
-        #expect(s.name == "VOLT Unit Gel" && s.carbsPerPortionG == 45)
+        #expect(s.name == "NVLT Unit Gel" && s.carbsPerPortionG == 45)
     }
 
     // Ohne Katalog (kein Eintrag) und Open Food Facts weg: nur Open Food Facts ist nicht erreichbar (Abnahme N4).
@@ -200,8 +200,8 @@ import Testing
     // MARK: Übernehmen (erst nach Bestätigung)
 
     @Test func aPieceProductTakesNameBrandAndCarbsPerPortion() {
-        let s = ProductSuggestion(name: "VOLT Unit Gel", brand: "Nabenwerk", portionAmount: 75, carbsPerPortionG: 45, carbsPer100: 60)
-        #expect(SuggestionFill(s, baseUnit: .piece) == SuggestionFill(name: "VOLT Unit Gel", brand: "Nabenwerk", portion: nil, carbs: 45))
+        let s = ProductSuggestion(name: "NVLT Unit Gel", brand: "Nabenwerk", portionAmount: 75, carbsPerPortionG: 45, carbsPer100: 60)
+        #expect(SuggestionFill(s, baseUnit: .piece) == SuggestionFill(name: "NVLT Unit Gel", brand: "Nabenwerk", portion: nil, carbs: 45))
     }
 
     @Test func aPowderProductTakesPortionSizeAndCarbsTogether() {
@@ -343,7 +343,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
 /// Beitragen: nur auf Knopfdruck, nur Stammdaten mit Einheit, nur mit nutzbarem iCloud-Konto (vorher geprüft), pseudonym.
 @MainActor
 @Suite struct CatalogContributionTests {
-    let info = ProductInfo(name: "VOLT Gel", brand: "Nabenwerk", category: .gel, baseUnit: .piece, carbsPerPortionG: 22,
+    let info = ProductInfo(name: "NVLT Gel", brand: "Nabenwerk", category: .gel, baseUnit: .piece, carbsPerPortionG: 22,
                            barcode: "2000000000015")
 
     @Test func sendsOnlyCatalogDataWithUnitAndAPseudonym() async throws {
@@ -354,7 +354,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         await model.contribute(info, using: submitter, now: Date(timeIntervalSince1970: 7))
         #expect(model.state == .sent)
         let s = try #require(submitter.saved.first)
-        #expect(s.barcode.digits == "2000000000015" && s.name == "VOLT Gel" && s.brand == "Nabenwerk" && s.carbsPerPortionG == 22)
+        #expect(s.barcode.digits == "2000000000015" && s.name == "NVLT Gel" && s.brand == "Nabenwerk" && s.carbsPerPortionG == 22)
         #expect(s.baseUnit == .piece && s.portionAmount == 1)
         #expect(s.contributor == CatalogRecord.pseudonym(forUserID: "_user1") && !s.contributor.contains("user1"))
         #expect(s.submittedAt == Date(timeIntervalSince1970: 7))
@@ -594,7 +594,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
         let sent = CatalogContributionModel.sentText(withdrawn: "2000000000015")
         #expect(sent.hasPrefix("Danke.") && sent.contains("Barcode 2000000000015") && sent.contains("zurückgezogen"))
         #expect(!CatalogContributionModel.sentText(withdrawn: nil).contains("zurückgezogen"))
-        let product = ProductInfo(name: "VOLT Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 22, barcode: "4006381333931")
+        let product = ProductInfo(name: "NVLT Gel", category: .gel, baseUnit: .piece, carbsPerPortionG: 22, barcode: "4006381333931")
         let ask = CatalogContributionSection.confirmation(for: product, replacing: "2000000000015")
         #expect(ask.contains("Barcode 2000000000015") && ask.contains("zurückgezogen"))
         #expect(!CatalogContributionSection.confirmation(for: product, replacing: nil).contains("zurückgezogen"))
@@ -639,7 +639,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
     /// Abnahme B5: Die Bestätigung nennt die Werte, die hinausgehen, mit Einheit.
     @Test func previewListsTheValuesThatAreSent() throws {
         let piece = try #require(CatalogContributionModel.preview(of: info))
-        #expect(piece.contains("2000000000015") && piece.contains("VOLT Gel") && piece.contains("Nabenwerk"))
+        #expect(piece.contains("2000000000015") && piece.contains("NVLT Gel") && piece.contains("Nabenwerk"))
         #expect(piece.contains("22 g Kohlenhydrate je Stück"))
         let powder = ProductInfo(name: "Mix", category: .drink, baseUnit: .gram, portionAmount: 60, carbsPerPortionG: 40.5,
                                  barcode: "2000000000015")
@@ -680,7 +680,7 @@ private final class ObservingSubmitter: CatalogSubmitting, @unchecked Sendable {
     @Test func theContributionIsStoredOnTheProduct() throws {
         let service = InventoryService(context: container.mainContext)
         var d = ProductDraft()
-        d.name = "VOLT Gel"; d.category = .gel; d.carbsPerPortionG = 22; d.barcode = "2000000000015"
+        d.name = "NVLT Gel"; d.category = .gel; d.carbsPerPortionG = 22; d.barcode = "2000000000015"
         let product = try service.createProduct(d)
         #expect(product.catalogContribution == nil)
         let record = CatalogContribution(date: Date(timeIntervalSince1970: 1_796_385_600), values: "x")

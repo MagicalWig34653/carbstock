@@ -14,11 +14,11 @@ import Testing
     // MARK: Beitrag aus einem eigenen Produkt
 
     @Test func pieceProductContributesCarbsPerPiece() throws {
-        let gel = ProductInfo(name: " VOLT Unit Gel ", brand: "VOLT", category: .gel, baseUnit: .piece, carbsPerPortionG: 45,
+        let gel = ProductInfo(name: " NVLT Unit Gel ", brand: "NVLT", category: .gel, baseUnit: .piece, carbsPerPortionG: 45,
                               barcode: Self.code.digits)
         let s = try #require(CatalogSubmission(product: gel, contributor: "p", submittedAt: .distantPast))
         #expect(s.baseUnit == .piece && s.portionAmount == 1 && s.carbsPerPortionG == 45)
-        #expect(s.name == "VOLT Unit Gel" && s.brand == "VOLT")
+        #expect(s.name == "NVLT Unit Gel" && s.brand == "NVLT")
     }
 
     @Test func gramProductContributesPortionInGram() throws {

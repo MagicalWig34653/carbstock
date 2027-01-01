@@ -13,10 +13,10 @@ import Testing
 
     @Test func mostCommonValueWinsAndCountsConfirmations() throws {
         let merged = try #require(CatalogMerge.merge([
-            Self.sub("a", "VOLT Gel", carbs: 22, at: 1), Self.sub("b", "VOLT Gel", carbs: 22, at: 2),
-            Self.sub("c", "VOLT Gel", carbs: 25, at: 3),
+            Self.sub("a", "NVLT Gel", carbs: 22, at: 1), Self.sub("b", "NVLT Gel", carbs: 22, at: 2),
+            Self.sub("c", "NVLT Gel", carbs: 25, at: 3),
         ]))
-        #expect(merged.name == .init(value: "VOLT Gel", confirmations: 3))
+        #expect(merged.name == .init(value: "NVLT Gel", confirmations: 3))
         #expect(merged.carbsPerPortionG == .init(value: 22, confirmations: 2))
         #expect(merged.contributors == 3)
     }
@@ -39,9 +39,9 @@ import Testing
 
     @Test func textIsComparedWithoutCaseAndWhitespaceAndKeepsMostRecentSpelling() throws {
         let merged = try #require(CatalogMerge.merge([
-            Self.sub("a", "volt gel ", carbs: 22, at: 1), Self.sub("b", "VOLT Gel", carbs: 22, at: 2),
+            Self.sub("a", "nvlt gel ", carbs: 22, at: 1), Self.sub("b", "NVLT Gel", carbs: 22, at: 2),
         ]))
-        #expect(merged.name == .init(value: "VOLT Gel", confirmations: 2))
+        #expect(merged.name == .init(value: "NVLT Gel", confirmations: 2))
     }
 
     @Test func carbsAreComparedRoundedToTenthOfAGram() throws {

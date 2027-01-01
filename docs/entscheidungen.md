@@ -1,7 +1,7 @@
 # Entscheidungen (kurze ADRs)
 
 ## 2027-01-01: Auch die Tests nutzen nur erfundene Marken
-- Entscheidung: Tests und Fixtures nennen erfundene Marken (Nabenwerk, Mondsattel, 7Gipfel, Produktlinie VOLT) und den erfundenen Barcode 2000000000015 aus dem Nummernkreis für den Hausgebrauch. Die Open-Food-Facts-Fixture behält Aufbau und Nährwerte der echten Antwort.
+- Entscheidung: Tests und Fixtures nennen erfundene Marken (Nabenwerk, Mondsattel, 7Gipfel, Produktlinie NVLT) und den erfundenen Barcode 2000000000015 aus dem Nummernkreis für den Hausgebrauch. Die Open-Food-Facts-Fixture behält Aufbau und Nährwerte der echten Antwort.
 - Grund: öffentliches Repo, erfundene Testdaten (Karte D4F7D473, entschieden vom Brain am 30.12.). Die Historie bleibt unverändert.
 
 ## 2027-01-01: Abgeschnittene Knopftexte prüft ein Test durch Ablesen vom Bild
