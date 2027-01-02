@@ -8,7 +8,7 @@ import Testing
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
     func sample() -> BackupDocument {
-        let p = ProductInfo(name: "Gel", brand: "Maurten", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, glucoseFructoseRatio: 0.8)
+        let p = ProductInfo(name: "Gel", brand: "Mondsattel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, glucoseFructoseRatio: 0.8)
         let b = BatchInfo(productID: p.id, purchaseDate: day, quantityPurchased: 12, totalPriceCents: 4200,
                           expiryDate: day.adding(days: 200), useDespiteExpiry: true)
         let m = Movement(batchID: b.id, type: .purchase, delta: 12, occurredAt: t0, createdAt: t0, idempotencyKey: "purchase:x", referenceID: nil)
@@ -62,8 +62,8 @@ import Testing
         func p(_ name: String, _ brand: String?, archived: Bool = false) -> ProductInfo {
             ProductInfo(name: name, brand: brand, category: .gel, baseUnit: .piece, carbsPerPortionG: 25, isArchived: archived)
         }
-        let a = p("Energy Gel", "Maurten"), b = p("  energy  gel ", "MAURTEN"), c = p("Énergie", nil), d = p("energie", "")
-        let other = p("Riegel", "Maurten"), gone = p("Energy Gel", "Maurten", archived: true)
+        let a = p("Energy Gel", "Mondsattel"), b = p("  energy  gel ", "MONDSATTEL"), c = p("Énergie", nil), d = p("energie", "")
+        let other = p("Riegel", "Mondsattel"), gone = p("Energy Gel", "Mondsattel", archived: true)
         let groups = DuplicateProducts.groups(in: [a, b, c, d, other, gone])
         #expect(groups.count == 2)
         #expect(Set(groups.map { Set($0.map(\.id)) }) == [[a.id, b.id], [c.id, d.id]])
@@ -127,7 +127,7 @@ import Testing
 
     @Test func differentFlavorsAreNotDuplicates() {
         func p(_ flavor: String?, archived: Bool = false) -> ProductInfo {
-            ProductInfo(name: "Gel", brand: "Maurten", flavor: flavor, category: .gel, baseUnit: .piece, carbsPerPortionG: 25, isArchived: archived)
+            ProductInfo(name: "Gel", brand: "Mondsattel", flavor: flavor, category: .gel, baseUnit: .piece, carbsPerPortionG: 25, isArchived: archived)
         }
         let lemon = p("Zitrone"), lemon2 = p("  zitrone "), cola = p("Cola"), plain = p(nil), plain2 = p("")
         let groups = DuplicateProducts.groups(in: [lemon, lemon2, cola, plain, plain2])
@@ -222,7 +222,7 @@ import Testing
 
     @Test func differentAdditivesAreNotDuplicates() {
         func p(_ c: Bool, _ l: Bool) -> ProductInfo {
-            ProductInfo(name: "Gel", brand: "Maurten", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, hasCaffeine: c, hasLactate: l)
+            ProductInfo(name: "Gel", brand: "Mondsattel", category: .gel, baseUnit: .piece, carbsPerPortionG: 25, hasCaffeine: c, hasLactate: l)
         }
         let plain = p(false, false), plain2 = p(false, false), caf = p(true, false), both = p(true, true), both2 = p(true, true)
         let groups = DuplicateProducts.groups(in: [plain, plain2, caf, both, both2])

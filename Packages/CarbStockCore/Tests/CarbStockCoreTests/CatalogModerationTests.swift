@@ -4,7 +4,7 @@ import Testing
 
 /// Moderation: Beiträge sind nicht öffentlich; erst ein Admin veröffentlicht den zusammengeführten Eintrag.
 @Suite struct CatalogModerationTests {
-    static let code = try! Barcode("3830081921591")
+    static let code = try! Barcode("2000000000015")
     static func sub(_ who: String, _ name: String = "Gel", carbs: Double = 22, at t: Double = 0) -> CatalogSubmission {
         CatalogSubmission(barcode: code, contributor: who, name: name, portionAmount: 1, carbsPerPortionG: carbs,
                           submittedAt: Date(timeIntervalSince1970: t))
@@ -84,9 +84,9 @@ import Testing
 }
 
 @Suite struct CatalogRecordTests {
-    static let code = try! Barcode("3830081921591")
+    static let code = try! Barcode("2000000000015")
     let entry = CatalogModeration.proposal(for: [CatalogSubmission(
-        barcode: code, contributor: "a", name: "Gel", brand: "Nduranz", portionAmount: 1, carbsPerPortionG: 22,
+        barcode: code, contributor: "a", name: "Gel", brand: "Nabenwerk", portionAmount: 1, carbsPerPortionG: 22,
         submittedAt: .distantPast)])!.entry
 
     @Test func entryRoundTripsThroughRecordFields() throws {
@@ -96,13 +96,13 @@ import Testing
         let back = try #require(CatalogRecord.entry(from: fields))
         #expect(back.barcode == entry.barcode)
         #expect(back.name.value == "Gel")
-        #expect(back.brand?.value == "Nduranz")
+        #expect(back.brand?.value == "Nabenwerk")
         #expect(back.carbsPerPortionG.value == 22)
     }
 
     @Test func recordIDsAreStable() {
-        #expect(CatalogRecord.entryRecordName(Self.code) == "entry-3830081921591")
-        #expect(CatalogRecord.submissionRecordName(Self.code, contributor: "abc") == "3830081921591-abc")
+        #expect(CatalogRecord.entryRecordName(Self.code) == "entry-2000000000015")
+        #expect(CatalogRecord.submissionRecordName(Self.code, contributor: "abc") == "2000000000015-abc")
     }
 
     /// Abnahme R4 B1: Beiträge liegen je Barcode und Person. Ändert jemand den Barcode und trägt neu bei, schreibt der Beitrag
@@ -110,7 +110,7 @@ import Testing
     @Test func aChangedBarcodeWithdrawsTheOwnOldSubmission() throws {
         let old = try Barcode("4006381333931")
         let write = CatalogRecord.submissionWrite(CatalogModerationTests.sub("abc"), replacing: old)
-        #expect(write.save == "3830081921591-abc")
+        #expect(write.save == "2000000000015-abc")
         #expect(write.withdraw == "4006381333931-abc")
         // Gleicher Barcode: derselbe Datensatz wird überschrieben, nichts zurückzuziehen. Ohne früheren Beitrag ebenso.
         #expect(CatalogRecord.submissionWrite(CatalogModerationTests.sub("abc"), replacing: Self.code).withdraw == nil)
@@ -121,9 +121,9 @@ import Testing
 
     @Test(arguments: [
         ["barcode": "123"],                                                    // keine gültige Nummer
-        ["barcode": "3830081921591", "name": "", "portionAmount": 1.0, "carbsPerPortionG": 22.0, "confirmations": 1, "baseUnit": "piece"],
-        ["barcode": "3830081921591", "name": "G", "portionAmount": 0.0, "carbsPerPortionG": 22.0, "confirmations": 1, "baseUnit": "piece"],
-        ["barcode": "3830081921591", "name": "G", "portionAmount": 1.0, "carbsPerPortionG": -1.0, "confirmations": 1, "baseUnit": "piece"],
+        ["barcode": "2000000000015", "name": "", "portionAmount": 1.0, "carbsPerPortionG": 22.0, "confirmations": 1, "baseUnit": "piece"],
+        ["barcode": "2000000000015", "name": "G", "portionAmount": 0.0, "carbsPerPortionG": 22.0, "confirmations": 1, "baseUnit": "piece"],
+        ["barcode": "2000000000015", "name": "G", "portionAmount": 1.0, "carbsPerPortionG": -1.0, "confirmations": 1, "baseUnit": "piece"],
     ] as [[String: any Sendable]])
     func malformedRecordsAreRejected(fields: [String: any Sendable]) {
         #expect(CatalogRecord.entry(from: fields) == nil)
@@ -138,7 +138,7 @@ import Testing
 
     @Test func entryBecomesSuggestion() {
         let s = entry.suggestion
-        #expect(s.name == "Gel" && s.brand == "Nduranz" && s.carbsPerPortionG == 22 && s.portionUnit == .piece)
+        #expect(s.name == "Gel" && s.brand == "Nabenwerk" && s.carbsPerPortionG == 22 && s.portionUnit == .piece)
     }
 
     @Test func pseudonymIsStableAndNotTheInput() {
@@ -151,7 +151,7 @@ import Testing
     /// CloudKit hands back numbers as `NSNumber`; a whole `DOUBLE` must not drop the entry.
     @Test func wholeNumbersAreReadAsNumbers() throws {
         let fields: [String: any Sendable] = [
-            "barcode": "3830081921591", "name": "Gel", "baseUnit": "gram", "portionAmount": 60,
+            "barcode": "2000000000015", "name": "Gel", "baseUnit": "gram", "portionAmount": 60,
             "carbsPerPortionG": 40, "sodiumPerPortionMg": 200, "confirmations": 2,
         ]
         let entry = try #require(CatalogRecord.entry(from: fields))

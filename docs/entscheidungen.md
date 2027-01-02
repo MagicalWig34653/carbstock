@@ -1,5 +1,9 @@
 # Entscheidungen (kurze ADRs)
 
+## 2027-01-01: Auch die Tests nutzen nur erfundene Marken
+- Entscheidung: Tests und Fixtures nennen erfundene Marken (Nabenwerk, Mondsattel, 7Gipfel, Produktlinie NVLT) und den erfundenen Barcode 2000000000015 aus dem Nummernkreis für den Hausgebrauch. Die Open-Food-Facts-Fixture behält Aufbau und Nährwerte der echten Antwort.
+- Grund: öffentliches Repo, erfundene Testdaten (Karte D4F7D473, entschieden vom Brain am 30.12.). Die Historie bleibt unverändert.
+
 ## 2027-01-01: Abgeschnittene Knopftexte prüft ein Test durch Ablesen vom Bild
 - Entscheidung: `CatalogButtonTextUITests` liest den Text des Katalog-Knopfs per Texterkennung (Vision) aus dem Bildschirmfoto, bei allen 12 Schriftgrößen. Umlautpunkte zählen nicht. Der Listentest läuft auch im kleinen Lauf, der Test für den leeren Bestand nur im vollen.
 - Grund: Die Beschriftung für Bedienungshilfen bleibt vollständig, auch wenn der gezeichnete Text abgeschnitten ist. Der Knopf selbst ist seit dem 31.12. (Commit 7fbdc6b, ohne Symbol bei Bedienungshilfen-Größen) in Ordnung; mit dem alten Knopf ist der Test rot.

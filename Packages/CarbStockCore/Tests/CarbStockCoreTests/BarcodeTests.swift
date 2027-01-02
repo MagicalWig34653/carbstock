@@ -5,7 +5,7 @@ import Testing
 /// Barcode am Produkt: Normalisierung, Prüfziffer (GS1) und Zuordnung bekannt/unbekannt.
 @Suite struct BarcodeTests {
     @Test(arguments: [
-        ("3830081921591", "3830081921591"),     // EAN-13 (Testfall Nduranz NRGY Unit Gel)
+        ("2000000000015", "2000000000015"),     // EAN-13 (invented in-store number)
         ("4006381333931", "4006381333931"),     // EAN-13
         ("96385074", "96385074"),               // EAN-8
         ("012345678905", "0012345678905"),      // UPC-A → 13 Stellen
@@ -13,7 +13,7 @@ import Testing
         ("00012345678905", "0012345678905"),    // dieselbe Nummer als GTIN-14
         ("10012345678902", "10012345678902"),   // GTIN-14 mit Verpackungsstufe bleibt 14-stellig
         ("0000096385074", "96385074"),          // EAN-8, auf 13 Stellen aufgefüllt
-        (" 3 830081-921591\n", "3830081921591") // Leerzeichen, Bindestrich, Umbruch
+        (" 2 000000-000015\n", "2000000000015") // spaces, hyphen, line break
     ])
     func validNumbersAreNormalised(raw: String, canonical: String) throws {
         #expect(try Barcode(raw).digits == canonical)
@@ -22,13 +22,13 @@ import Testing
     @Test(arguments: [
         ("", Barcode.Failure.empty),
         ("   ", .empty),
-        ("38300819215AB", .notDigits),
+        ("20000000000AB", .notDigits),
         ("٣٨٣٠٠٨١٩٢١٥٩١", .notDigits),   // nur ASCII-Ziffern
-        ("383008192159\u{0031}\u{0302}", .notDigits), // Ziffer mit Kombinationszeichen
+        ("200000000001\u{0035}\u{0302}", .notDigits), // digit with a combining character
         ("1234567", .length),
         ("12345678901", .length),
         ("123456789012345", .length),
-        ("3830081921592", .checkDigit),
+        ("2000000000016", .checkDigit),
         ("96385075", .checkDigit),
         ("012345678900", .checkDigit),
         ("00000000", .checkDigit),       // lauter Nullen ist keine Artikelnummer
@@ -67,18 +67,18 @@ import Testing
 
     @Test func anUnknownCodeFindsNothing() throws {
         let products = [product("Gel", barcode: "4006381333931"), product("Ohne", barcode: nil), product("Kaputt", barcode: "abc")]
-        #expect(try Barcode("3830081921591").matches(in: products).isEmpty)
+        #expect(try Barcode("2000000000015").matches(in: products).isEmpty)
     }
 
     @Test func theSameCodeOnTwoProductsFindsBoth() throws {
-        let a = product("Gel Erdbeere", barcode: "3830081921591"), b = product("Gel Zitrone", barcode: "3830081921591")
-        #expect(try Barcode("3830081921591").matches(in: [a, b]) == [a, b])
+        let a = product("Gel Erdbeere", barcode: "2000000000015"), b = product("Gel Zitrone", barcode: "2000000000015")
+        #expect(try Barcode("2000000000015").matches(in: [a, b]) == [a, b])
     }
 
     /// Archivierte Produkte zählen nur, wenn kein aktives den Code trägt (dann lässt sich das alte wiederherstellen).
     @Test func activeProductsWinOverArchivedOnes() throws {
-        let old = product("Alt", barcode: "3830081921591", archived: true), new = product("Neu", barcode: "3830081921591")
-        let code = try Barcode("3830081921591")
+        let old = product("Alt", barcode: "2000000000015", archived: true), new = product("Neu", barcode: "2000000000015")
+        let code = try Barcode("2000000000015")
         #expect(code.matches(in: [old, new]) == [new])
         #expect(code.matches(in: [old]) == [old])
     }
@@ -86,10 +86,10 @@ import Testing
     // MARK: Sicherung
 
     @Test func theBackupCarriesTheBarcode() throws {
-        let doc = BackupDocument(exportedAt: Date(timeIntervalSince1970: 0), products: [product("Gel", barcode: "3830081921591")])
+        let doc = BackupDocument(exportedAt: Date(timeIntervalSince1970: 0), products: [product("Gel", barcode: "2000000000015")])
         let data = try doc.encoded()
-        #expect(String(decoding: data, as: UTF8.self).contains("3830081921591"))
-        #expect(try BackupDocument.decode(data).products.first?.barcode == "3830081921591")
+        #expect(String(decoding: data, as: UTF8.self).contains("2000000000015"))
+        #expect(try BackupDocument.decode(data).products.first?.barcode == "2000000000015")
     }
 
     /// Sicherungen aus der Zeit vor dem Barcode bleiben lesbar.

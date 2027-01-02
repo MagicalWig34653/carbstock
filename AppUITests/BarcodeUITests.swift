@@ -5,7 +5,7 @@ import XCTest
 /// Die Antwort von Open Food Facts kommt aus der Fixture, es gibt keinen Netzwerkzugriff. Hell und dunkel.
 /// Geprüft wird auch das Verschwinden: Meldungen, Ladezustand, Vorschlag und Hinweis gehen wieder weg.
 final class BarcodeUITests: XCTestCase {
-    private let code = "3830081921591"
+    private let code = "2000000000015"
     /// Open Food Facts antwortet erst, wenn der Test es freigibt: Der Ladezustand steht so lange wie nötig, auch unter Last.
     private let hold = Hold()
 
@@ -15,7 +15,7 @@ final class BarcodeUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = XCUIApplication.testArguments(dark: dark)
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
+            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-2000000000015.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "\(status)"
         app.launchEnvironment["CarbStockLookupBody"] = status == 200 ? try String(contentsOf: fixture, encoding: .utf8) : #"{"status":0}"#
         app.launchEnvironment["CarbStockLookupHeld"] = "1"
@@ -113,13 +113,13 @@ final class BarcodeUITests: XCTestCase {
         // Handeingabe mit falscher Prüfziffer: Meldung, nichts passiert.
         openScanner(app)
         XCTAssertTrue(text(app, containing: "von Hand").waitForExistence(timeout: 5), "Hinweis ohne Kamera fehlt")
-        try type("3830081921592", into: app.textFields["barcodeInput"], app: app)
+        try type("2000000000016", into: app.textFields["barcodeInput"], app: app)
         app.buttons["Suchen"].tap()
         XCTAssertTrue(text(app, containing: "Prüfziffer").waitForExistence(timeout: 5), "Prüfziffer-Meldung fehlt")
         shot(app, "40-barcode-1-pruefziffer", dark: dark)
 
         // Nummer korrigieren: Die Meldung ist sofort weg.
-        retype(app.textFields["barcodeInput"], delete: 1, add: "1", app: app)
+        retype(app.textFields["barcodeInput"], delete: 1, add: "5", app: app)
         XCTAssertTrue(gone(text(app, containing: "Prüfziffer")), "Prüfziffer-Meldung bleibt nach der Korrektur")
         XCTAssertEqual(app.textFields["barcodeInput"].value as? String, code)
         shot(app, "40-barcode-1b-korrigiert", dark: dark)
@@ -128,7 +128,7 @@ final class BarcodeUITests: XCTestCase {
         app.buttons["Suchen"].tap()
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForExistence(timeout: 5), "Unbekannter Code führt nicht ins Formular")
         XCTAssertEqual(app.textFields["productBarcode"].value as? String, code)
-        XCTAssertFalse(app.staticTexts["NRGY Unit Gel"].exists, "Ohne Knopfdruck wird nicht nachgeschlagen")
+        XCTAssertFalse(app.staticTexts["NVLT Unit Gel"].exists, "Ohne Knopfdruck wird nicht nachgeschlagen")
         shot(app, "40-barcode-2-formular-vorbelegt", dark: dark)
 
         // Nachschlagen: Ladezustand, dann Vorschlag. Noch ist nichts übernommen.
@@ -137,7 +137,7 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertTrue(loading(app).waitForExistence(timeout: 8), "Ladezustand fehlt")
         shot(app, "40-barcode-3-laedt", dark: dark)
         hold.release()
-        XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 25), "Vorschlag fehlt")
+        XCTAssertTrue(app.staticTexts["NVLT Unit Gel"].waitForExistence(timeout: 25), "Vorschlag fehlt")
         XCTAssertTrue(gone(loading(app)), "Ladezustand bleibt neben dem Vorschlag")
         XCTAssertFalse(app.buttons["Sichern"].isEnabled, "Werte vor der Bestätigung übernommen")
         let apply = app.buttons["Vorschlag übernehmen"]
@@ -192,21 +192,21 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertFalse(discard.exists)
         XCTAssertTrue(app.buttons["Sichern"].isEnabled)
         reveal(name, app)
-        XCTAssertEqual(name.value as? String, "NRGY Unit Gel")
-        XCTAssertEqual(brand.value as? String, "Nduranz")
+        XCTAssertEqual(name.value as? String, "NVLT Unit Gel")
+        XCTAssertEqual(brand.value as? String, "Nabenwerk")
         shot(app, "40-barcode-5-uebernommen", dark: dark)
         reveal(carbs, app)
         XCTAssertEqual(carbs.value as? String, "45")
         shot(app, "40-barcode-6-werte", dark: dark)
         app.buttons["Sichern"].tap()
-        XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 5), "Produkt fehlt im Bestand")
+        XCTAssertTrue(app.staticTexts["NVLT Unit Gel"].waitForExistence(timeout: 5), "Produkt fehlt im Bestand")
 
         // Bekannter Code: direkt zum Produkt.
         openScanner(app)
         try type(code, into: app.textFields["barcodeInput"], app: app)
         shot(app, "40-barcode-7-bekannt-eingeben", dark: dark)
         app.buttons["Suchen"].tap()
-        XCTAssertTrue(app.navigationBars["NRGY Unit Gel"].waitForExistence(timeout: 5), "Bekannter Code führt nicht zum Produkt")
+        XCTAssertTrue(app.navigationBars["NVLT Unit Gel"].waitForExistence(timeout: 5), "Bekannter Code führt nicht zum Produkt")
         XCTAssertTrue(barcodeRow(app, code).exists, "Barcode fehlt im Detail")
         shot(app, "40-barcode-8-bekannt-produkt", dark: dark)
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -220,7 +220,7 @@ final class BarcodeUITests: XCTestCase {
         retype(app.textFields["productBarcode"], delete: 1, add: "", app: app)
         XCTAssertTrue(gone(text(app, containing: "steht schon an")), "Hinweis bleibt nach der Codeänderung")
         shot(app, "40-barcode-9b-hinweis-weg", dark: dark)
-        retype(app.textFields["productBarcode"], delete: 0, add: "1", app: app)
+        retype(app.textFields["productBarcode"], delete: 0, add: "5", app: app)
         XCTAssertTrue(text(app, containing: "steht schon an").waitForExistence(timeout: 5), "Hinweis kommt nicht zurück")
         try type("Zweites Gel", into: app.textFields["Name"], app: app)
         try type("20", into: app.textFields["z. B. 25"], app: app)
@@ -301,7 +301,7 @@ final class BarcodeUITests: XCTestCase {
         shot(app, "\(shotName)-5-code-geaendert", dark: dark)
 
         // Von Hand weiter.
-        retype(app.textFields["productBarcode"], delete: 0, add: "1", app: app)
+        retype(app.textFields["productBarcode"], delete: 0, add: "5", app: app)
         try type("Handgel", into: app.textFields["Name"], app: app)
         try type("30", into: app.textFields["z. B. 25"], app: app)
         app.buttons["Sichern"].tap()
@@ -336,7 +336,7 @@ final class BarcodeUITests: XCTestCase {
         XCTAssertFalse(loading(app).exists)
         XCTAssertFalse(suggestionHeader(app).exists, "Verspätete Antwort erscheint als Vorschlag")
         XCTAssertFalse(app.buttons["Vorschlag übernehmen"].exists)
-        XCTAssertFalse(app.staticTexts["NRGY Unit Gel"].exists)
+        XCTAssertFalse(app.staticTexts["NVLT Unit Gel"].exists)
         XCTAssertFalse(text(app, containing: "Nicht gefunden").exists)
         XCTAssertFalse(text(app, containing: "nicht erreichbar").exists)
         XCTAssertEqual(app.textFields["productBarcode"].value as? String, "4006381333931")

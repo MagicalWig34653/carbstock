@@ -16,9 +16,9 @@ import Testing
 
     // AC-B5
     @Test func searchIsCaseInsensitiveOverNameAndBrand() {
-        let rows = [row("Maurten Gel 100"), row("Riegel", brand: "GELato"), row("Drink Mix", .drink)]
+        let rows = [row("Mondsattel Gel 100"), row("Riegel", brand: "GELato"), row("Drink Mix", .drink)]
         let found = InventoryList.apply(InventoryFilter(search: "gel"), to: rows, today: today)
-        #expect(found.map(\.name) == ["Maurten Gel 100", "Riegel"])
+        #expect(found.map(\.name) == ["Mondsattel Gel 100", "Riegel"])
         #expect(InventoryList.apply(InventoryFilter(search: "GEL"), to: rows, today: today).count == 2)
     }
 
