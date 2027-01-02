@@ -26,14 +26,16 @@ MAY_SKIP = {"CloudKitSchemaRunUITests/testCreatesTheDevelopmentSchema"}    # a t
 UNIT = "CarbStockTests"
 UI = "CarbStockUITests"
 
-INVENTORY = ["CareRoundUITests", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
+INVENTORY = ["CareRoundUITests", "CatalogButtonTextUITests/testWholeTextAboveTheProducts", "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway",
              "EmptyStateGoesAwayUITests/testHiddenInventoryNamesTheReason", "HigFixesUITests/testProductAndBatchSheetsAsk", "SodiumUITests",
-             "ReviewPicturesUITests/testPackShapes", "ReviewPicturesUITests/testPackSoldOutAndLargeText", "InventoryViewUITests"]
+             "ReviewPicturesUITests/testPackShapes", "ReviewPicturesUITests/testPackSoldOutAndLargeText", "InventoryViewUITests",
+             "RatingUITests"]
 BARCODE = ["BarcodeUITests", "DisabledLookupButtonUITests", "CatalogUITests/testCatalogHitLight", "CatalogUITests/testLookupStatesLight",
            "CatalogBrowseUITests/testBrowseAndTakeOverLight", "CatalogBrowseUITests/testScannerOpensOverTheForm"]
 SHOPPING = ["PurchaseVerdictUITests", "HigFixesUITests/testShoppingSheetsAsk", "HigFixesUITests/testShoppingAndHistoryActions",
             "HigFixesUITests/testHistoryDetailDelete", "HigFixesUITests/testOfferSurvivesSwitching",
-            "HigFixesUITests/testFieldsKeepTheirLabels", "SodiumUITests/testSaltCapsuleLight"]
+            "HigFixesUITests/testFieldsKeepTheirLabels", "SodiumUITests/testSaltCapsuleLight",
+            "SodiumUITests/testCaffeineSupplementLight"]
 TRAINING = ["HigFixesUITests/testTrainingSheetsAsk", "HigFixesUITests/testSessionActionsAndDelete",
             "EmptyStateGoesAwayUITests/testTrainingEmptyStateGoesAway", "HigFixesUITests/testFieldsKeepTheirLabels"]
 # Changed file -> UI tests of its area. The unit tests always run too.
@@ -57,6 +59,7 @@ SMALL = {
                                                                    "CatalogBrowseUITests/testByHandFromInventory"],
     "App/Features/Inventory/InventoryTile.swift": INVENTORY,
     "App/Features/Inventory/QuantitySheet.swift": INVENTORY,
+    "App/Features/Inventory/RatingViews.swift": ["RatingUITests", "InventoryViewUITests"],
     "App/Features/Inventory/InventoryHelperView.swift": ["HigFixesUITests/testInventoryKeepsCounts", "KeyboardDoneUITests"],
     "App/Features/Inventory/PackColorSection.swift": ["ReviewPicturesUITests/testPackColours"],
     "App/Features/Inventory/ProductFormView.swift": ["CareRoundUITests/testFormAndDeleteLight", "SodiumUITests",
@@ -65,6 +68,8 @@ SMALL = {
                                                      "CatalogUITests/testFallbackAndContributeLight", "ReviewPicturesUITests/testPackColours",
                                                      "CatalogBrowseUITests/testBrowseAndTakeOverLight",
                                                      "CatalogBrowseUITests/testScannerOpensOverTheForm",
+                                                     "CatalogBrowseUITests/testCaffeineDrinkLight",
+                                                     "CatalogBrowseUITests/testCaffeineFieldLargestTextLight",
                                                      "EmptyStateGoesAwayUITests/testInventoryEmptyStateGoesAway"],
     "App/Features/Packing/PackListViews.swift": ["PackListUITests", "HigFixesUITests/testPackListPutBackAndDelete",
                                                  "DisabledMinusUITests/testPutBackMinusAtOneIsVisibleButDisabledLight"],

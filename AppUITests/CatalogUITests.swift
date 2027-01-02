@@ -11,7 +11,7 @@ import XCTest
 ///    vorübergehend nicht bereit, nicht prüfbar.
 /// 4. Abruf-Zustände: lädt, nicht gefunden, beide nicht erreichbar, nur Open Food Facts nicht erreichbar.
 final class CatalogUITests: XCTestCase {
-    private let code = "3830081921591"
+    private let code = "2000000000015"
     /// Zurückgehaltene Antworten: Lade-, Sende- und Prüfzustand stehen, bis der Test sie freigibt, auch unter Last.
     private let hold = Hold()
     private enum Held: String { case lookup = "CarbStockCatalogHeld", submit = "CarbStockCatalogSubmitHeld", account = "CarbStockCatalogAccountHeld" }
@@ -23,7 +23,7 @@ final class CatalogUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = XCUIApplication.testArguments(dark: dark)
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-3830081921591.json")
+            .appendingPathComponent("Packages/CarbStockCore/Tests/CarbStockCoreTests/Fixtures/off-2000000000015.json")
         app.launchEnvironment["CarbStockLookupStatus"] = "\(status)"
         app.launchEnvironment["CarbStockLookupBody"] = status == 200 ? try String(contentsOf: fixture, encoding: .utf8) : ""
         app.launchEnvironment["CarbStockHold"] = hold.path
@@ -121,7 +121,8 @@ final class CatalogUITests: XCTestCase {
     }
 
     /// Vorschlag übernehmen; die Rückmeldung nennt die Werte. Bild oben im Formular, dann Felder prüfen und sichern.
-    private func apply(_ app: XCUIApplication, name: String, carbs: String, dark: Bool, shotName: String?) {
+    private func apply(_ app: XCUIApplication, name: String, carbs: String, dark: Bool, shotName: String?,
+                       chooseCategory: Bool = false) {
         let apply = app.buttons["Vorschlag übernehmen"]
         reveal(apply, app)
         app.settled() // Liste ausrollen lassen, sonst hält der Tipp nur das Scrollen an.
@@ -146,6 +147,14 @@ final class CatalogUITests: XCTestCase {
         let carbsField = field("z. B. 25", app)
         reveal(carbsField, app)
         XCTAssertEqual(carbsField.value as? String, carbs)
+        // The stubbed entry names no category: saving waits until the person has chosen one.
+        if chooseCategory {
+            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Kategorie'")).firstMatch
+            sheetUp(app, until: picker)
+            XCTAssertTrue((picker.label + (picker.value as? String ?? "")).contains("Bitte wählen"), picker.label)
+            picker.tap()
+            app.buttons["Gel"].firstMatch.tap()
+        }
     }
 
     private func offer(_ app: XCUIApplication) -> XCUIElement { text(app, containing: "Magst du die Produktdaten") }
@@ -155,9 +164,9 @@ final class CatalogUITests: XCTestCase {
     // MARK: 1. Treffer im Katalog (Stück-Produkt)
 
     private func checkCatalogHit(dark: Bool) throws {
-        let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nduranz|piece|1|40|3|Zitrone")
+        let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nabenwerk|piece|1|40|3|Zitrone")
         try lookUp(app, expect: "Energiegel Zitrone")
-        XCTAssertFalse(app.staticTexts["NRGY Unit Gel"].exists, "Trotz Katalogtreffer Open Food Facts gefragt")
+        XCTAssertFalse(app.staticTexts["NVLT Unit Gel"].exists, "Trotz Katalogtreffer Open Food Facts gefragt")
         XCTAssertTrue(text(app, containing: "Vorschlag aus dem gemeinsamen Katalog").exists, "Herkunft fehlt in der Überschrift")
         XCTAssertTrue(app.staticTexts["40 g je Stück"].exists, "Kohlenhydrate nicht je Stück")
         XCTAssertFalse(text(app, containing: "(1 g)").exists, "Stück als Gramm-Portion angezeigt")
@@ -168,13 +177,14 @@ final class CatalogUITests: XCTestCase {
         // With the flavour row the button can start below the fold of the lazy list.
         reveal(app.buttons["Vorschlag übernehmen"], app)
         XCTAssertTrue(app.buttons["Vorschlag übernehmen"].isHittable, "„Vorschlag übernehmen“ fehlt")
-        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: "50-katalog-2-uebernommen")
+        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: "50-katalog-2-uebernommen",
+              chooseCategory: true)
 
         // Nach dem Sichern: Angebot zum Beitragen, freiwillig.
         app.buttons["Sichern"].tap()
         XCTAssertTrue(offer(app).waitForExistence(timeout: 10), "Angebot nach dem Anlegen fehlt")
         XCTAssertTrue(text(app, containing: "„Energiegel Zitrone“ ist gesichert").exists)
-        XCTAssertTrue(app.buttons["contributeToCatalog"].exists)
+        XCTAssertTrue(app.buttons["contributeToCatalog"].waitForExistence(timeout: 10))
         shot(app, "53-angebot-nach-anlegen", dark: dark)
         // The flavour is part of what a contribution sends; cancelling sends nothing.
         app.buttons["contributeToCatalog"].tap()
@@ -194,13 +204,13 @@ final class CatalogUITests: XCTestCase {
 
     private func checkFallbackAndContribute(dark: Bool) throws {
         let app = try launch(dark: dark, catalog: "down", submit: "fail,ok", held: [.lookup, .submit])
-        try lookUp(app, expect: "NRGY Unit Gel")
+        try lookUp(app, expect: "NVLT Unit Gel")
         XCTAssertFalse(text(app, containing: "nicht erreichbar").exists, "Ausfall gemeldet, obwohl Open Food Facts antwortet")
         XCTAssertTrue(text(app, containing: "Vorschlag von Open Food Facts").exists, "Herkunft fehlt in der Überschrift")
         XCTAssertFalse(text(app, containing: "Vorschlag aus dem gemeinsamen Katalog").exists)
         reveal(app.buttons["Vorschlag übernehmen"], app)
         shot(app, "51-ausfall-1-open-food-facts", dark: dark)
-        apply(app, name: "NRGY Unit Gel", carbs: "45", dark: dark, shotName: "51-ausfall-2-uebernommen")
+        apply(app, name: "NVLT Unit Gel", carbs: "45", dark: dark, shotName: "51-ausfall-2-uebernommen")
         app.buttons["Sichern"].tap()
         XCTAssertTrue(offer(app).waitForExistence(timeout: 10), "Angebot nach dem Anlegen fehlt")
 
@@ -213,7 +223,7 @@ final class CatalogUITests: XCTestCase {
         // Bestätigung nennt die Werte; Abbrechen sendet nichts.
         contribute.tap()
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Bestätigung fehlt")
-        for part in ["Barcode \(code)", "„NRGY Unit Gel“", "45 g Kohlenhydrate je Stück", "Kategorie „Gel“", "Ohne Koffein", "Nummer statt deines Namens",
+        for part in ["Barcode \(code)", "„NVLT Unit Gel“", "45 g Kohlenhydrate je Stück", "Kategorie „Gel“", "Ohne Koffein", "Nummer statt deines Namens",
                      "Nie Bestände, Preise oder Training", "erst nach Prüfung"] {
             XCTAssertTrue(text(app, containing: part).exists, "Bestätigung ohne „\(part)“")
         }
@@ -249,9 +259,9 @@ final class CatalogUITests: XCTestCase {
         app.buttons["Fertig"].tap()
 
         // Später im Produktdetail (neu geöffnet): Der eigene Beitrag steht da, kein erneutes Angebot.
-        XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 5), "Produkt fehlt im Bestand")
-        app.staticTexts["NRGY Unit Gel"].tap()
-        XCTAssertTrue(app.navigationBars["NRGY Unit Gel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["NVLT Unit Gel"].waitForExistence(timeout: 5), "Produkt fehlt im Bestand")
+        app.staticTexts["NVLT Unit Gel"].tap()
+        XCTAssertTrue(app.navigationBars["NVLT Unit Gel"].waitForExistence(timeout: 5))
         let contributed = text(app, containing: "Du hast dieses Produkt am")
         reveal(contributed, app)
         XCTAssertTrue(contributed.waitForExistence(timeout: 5), "Detail zeigt den eigenen Beitrag nicht")
@@ -320,9 +330,9 @@ final class CatalogUITests: XCTestCase {
     // MARK: 2b. Gesendet, aber am Produkt nicht vermerkt (Abnahme R4 B2)
 
     private func checkNotRemembered(dark: Bool) throws {
-        let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nduranz|piece|1|40|3", remember: "fail")
+        let app = try launch(dark: dark, catalog: "Energiegel Zitrone|Nabenwerk|piece|1|40|3", remember: "fail")
         try lookUp(app, expect: "Energiegel Zitrone")
-        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: nil)
+        apply(app, name: "Energiegel Zitrone", carbs: "40", dark: dark, shotName: nil, chooseCategory: true)
         app.buttons["Sichern"].tap()
         XCTAssertTrue(offer(app).waitForExistence(timeout: 10), "Angebot nach dem Anlegen fehlt")
         app.buttons["contributeToCatalog"].tap()
@@ -360,15 +370,15 @@ final class CatalogUITests: XCTestCase {
     /// Sichern: Ist Beitragen nicht möglich, kommt kein Angebot, sondern der Bestand.
     private func productDetail(_ app: XCUIApplication, dark: Bool) throws {
         try startLookupWithoutLoadingCheck(app)
-        XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 30), "Vorschlag fehlt")
-        apply(app, name: "NRGY Unit Gel", carbs: "45", dark: dark, shotName: nil)
+        XCTAssertTrue(app.staticTexts["NVLT Unit Gel"].waitForExistence(timeout: 30), "Vorschlag fehlt")
+        apply(app, name: "NVLT Unit Gel", carbs: "45", dark: dark, shotName: nil)
         app.buttons["Sichern"].tap()
         // Die Kontoprüfung beim Sichern kann dauern (Test mit Wartezeit): erst weiter, wenn das Formular zu ist.
         XCTAssertTrue(app.navigationBars["Produkt anlegen"].waitForNonExistence(timeout: 30), "Formular bleibt offen")
-        XCTAssertTrue(app.staticTexts["NRGY Unit Gel"].waitForExistence(timeout: 10), "Produkt fehlt im Bestand")
+        XCTAssertTrue(app.staticTexts["NVLT Unit Gel"].waitForExistence(timeout: 10), "Produkt fehlt im Bestand")
         XCTAssertFalse(offer(app).exists, "Angebot trotz fehlendem iCloud")
-        app.staticTexts["NRGY Unit Gel"].tap()
-        XCTAssertTrue(app.navigationBars["NRGY Unit Gel"].waitForExistence(timeout: 5))
+        app.staticTexts["NVLT Unit Gel"].tap()
+        XCTAssertTrue(app.navigationBars["NVLT Unit Gel"].waitForExistence(timeout: 5))
     }
 
     private func checkNoAccount(dark: Bool) throws {

@@ -146,8 +146,10 @@ struct ProductBarcodeSection: View {
     }
 
     private func suggestionSection(_ suggestion: ProductSuggestion) -> some View {
-        let fill = SuggestionFill(suggestion, baseUnit: baseUnit, canChangeUnit: canChangeUnit)
         let fromCatalog = lookup.origin == .catalog
+        var taken = SuggestionFill(suggestion, baseUnit: baseUnit, canChangeUnit: canChangeUnit)
+        taken.categoryOpen = fromCatalog && taken.category == nil
+        let fill = taken
         return FoilSection {
             if let name = suggestion.name { row("Name", name) }
             if let brand = suggestion.brand { row("Marke", brand) }
@@ -230,9 +232,8 @@ struct ProductBarcodeSection: View {
         if fill.bicarbonate == true { values.append("Bicarb") }
         if let caffeine = fill.caffeine { values.append(caffeine > 0 ? "\(milligrams(caffeine)) Koffein" : "ohne Koffein") }
         let list = values.isEmpty ? "" : " " + values.joined(separator: ", ") + "."
-        return fill.carbs == nil
-            ? "Vorschlag übernommen:\(list) Kohlenhydrate bitte von Hand eintragen."
-            : "Vorschlag übernommen:\(list) Bitte mit der Packung vergleichen."
+        let next = fill.carbs == nil ? "Kohlenhydrate bitte von Hand eintragen." : "Bitte mit der Packung vergleichen."
+        return "Vorschlag übernommen:\(list) \(next)" + (fill.categoryOpen ? " Bitte noch die Kategorie wählen." : "")
     }
 
     static func list(_ names: [String]) -> String {

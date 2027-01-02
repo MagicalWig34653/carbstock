@@ -46,8 +46,8 @@ struct NewProductFields: View {
         Picker("Kategorie", selection: $draft.category) {
             ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag($0) }
         }
+        CaffeineFields(category: draft.category, hasCaffeine: $draft.hasCaffeine, amount: $draft.caffeinePerPortionMg)
         if draft.category == .gel {
-            Toggle("Mit Koffein", isOn: $draft.hasCaffeine)
             Toggle("Mit Laktat", isOn: $draft.hasLactate)
         }
         Picker("Basiseinheit", selection: $draft.baseUnit) {

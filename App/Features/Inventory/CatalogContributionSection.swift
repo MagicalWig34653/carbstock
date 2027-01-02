@@ -65,7 +65,8 @@ struct CatalogContributionSection: View {
                 Text("Freiwillig und nur auf Knopfdruck. Dein Beitrag hilft anderen beim Scannen.")
             }
         }
-        .task(id: product) { await model.check(product, previous: previous, using: submitter) }
+        .onAppear { model.checkOnAppear(product, previous: previous, using: submitter) }
+        .onChange(of: product) { model.checkOnAppear(product, previous: previous, using: submitter) }
         .alert("Zum gemeinsamen Katalog beitragen?", isPresented: $confirming) {
             Button("Abbrechen", role: .cancel) {}
             Button("Beitragen") {

@@ -126,4 +126,42 @@ import Testing
         #expect(model.lacking.isEmpty)
         #expect(model.changedSince == .distantPast)
     }
+
+    @Test func anOpenCategoryBlocksSaving() {
+        var d = gelDraft(caffeine: 75)
+        d.categoryMissing = true
+        #expect(d.problems == [.categoryMissing])
+        #expect(throws: (any Error).self) { try make().createProduct(d) }
+    }
+
+    @Test func theFeedbackAsksForAnOpenCategory() {
+        var fill = SuggestionFill(ProductSuggestion(name: "Chews", carbsPerPortionG: 25, portionUnit: .piece), baseUnit: .piece)
+        fill.categoryOpen = true
+        #expect(ProductBarcodeSection.appliedText(fill).contains("Bitte noch die Kategorie wählen."))
+    }
+
+    @Test func aDrinkShowsItsAmount() throws {
+        var draft = gelDraft(caffeine: 80)
+        draft.category = .drink; draft.hasCaffeine = false
+        let product = try make().createProduct(draft)
+        #expect(ProductDetailView.caffeineText(product) == "80 mg je Stück")
+    }
+
+    @Test func zeroWithTheSwitchOnIsReported() {
+        #expect(gelDraft(caffeine: 0).problems == [.caffeineNotPositive])
+        #expect(gelDraft(caffeine: nil).problems.isEmpty)
+    }
+
+    /// The purchase decider keeps the amount up to the product that is created from the saved offer.
+    @Test func thePurchaseFlowKeepsTheAmount() throws {
+        var offer = OfferDraft()
+        offer.newProduct = gelDraft(caffeine: 75)
+        let info = try #require(offer.productInfo(existing: nil))
+        #expect(info.caffeinePerPortionMg == 75)
+        offer.quantity = 10
+        let container = Stores.make(inMemory: true).container
+        retainedContainers.append(container)
+        let saved = try PurchaseService(context: container.mainContext).assess(offer).saved
+        #expect(saved.offer.productDraft.caffeinePerPortionMg == 75)
+    }
 }

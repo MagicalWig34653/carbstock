@@ -342,6 +342,17 @@ final class CatalogContributionModel {
     /// Die Frage ist beantwortet (wird gesendet oder ist gesendet): Ein Angebot darüber entfällt.
     var isAnswered: Bool { state == .sending || state == .sent }
 
+    /// The product the section has already checked on its own.
+    private var checkedOnAppear: ProductInfo?
+
+    /// Called each time a row of the section appears: the list creates rows only while they are on screen and would
+    /// otherwise check again after every scroll. The task is not bound to the row, so scrolling away never cancels it.
+    func checkOnAppear(_ product: ProductInfo, previous: CatalogContribution? = nil, using submitter: any CatalogSubmitting) {
+        guard checkedOnAppear != product else { return }
+        checkedOnAppear = product
+        Task { await check(product, previous: previous, using: submitter) }
+    }
+
     /// `previous`: am Produkt gespeicherter eigener Beitrag. Gleiche Werte → `.contributed`, ohne iCloud zu fragen.
     func check(_ product: ProductInfo, previous: CatalogContribution? = nil, using submitter: any CatalogSubmitting) async {
         if state == .sending { return }

@@ -59,7 +59,7 @@ final class InventoryService {
             baseUnit: product.baseUnit, portionAmount: product.portionAmount, sodiumPerPortionMg: product.sodiumPerPortionMg,
             hasBicarbonate: product.hasBicarbonate, isCarbFree: product.carbsPerPortionG == 0,
             sodiumTotalMg: product.sodiumPerPortionMg.map { Double(total) * $0 / product.info.portionAmount },
-            isArchived: product.isArchived, stock: total,
+            isArchived: product.isArchived, rating: product.ownRating.stars, stock: total,
             carbsTotalG: Double(total) * product.info.carbsPerBaseUnit,
             earliestExpiry: expiries.compactMap { $0 }.min(), batchesWithStock: expiries)
     }
@@ -144,6 +144,24 @@ final class InventoryService {
         product.barcode = barcode
         product.packColor = draft.packColor.storage(flavor: product.flavor, current: product.packColor)
         product.flavorColor = draft.flavorColor.storage(flavor: product.flavor, current: product.flavorColor)
+        product.updatedAt = now()
+        try context.save()
+    }
+
+    // MARK: Own rating
+
+    /// Tapping a star rates the product; tapping the chosen star again clears the rating.
+    func rate(_ product: Product, tapping star: Int) throws {
+        product.rating = ProductRating.tapping(star, current: product.rating)
+        product.updatedAt = now()
+        try context.save()
+    }
+
+    /// Kept as typed (a trailing space belongs to the next word); only a blank note is no note.
+    func setRatingNote(_ note: String, on product: Product) throws {
+        let value = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : note
+        guard value != product.ratingNote else { return }
+        product.ratingNote = value
         product.updatedAt = now()
         try context.save()
     }

@@ -54,6 +54,8 @@ struct ProductSummary: Identifiable, Hashable, Sendable {
     /// `nil` if the sodium per portion is unknown.
     var sodiumTotalMg: Double? = 0
     var isArchived: Bool
+    /// Own rating, `nil` = not rated.
+    var rating: Int?
     var stock: Int
     var carbsTotalG: Double
     /// Earliest best-before among batches with stock > 0; nil if none has one.
@@ -141,6 +143,7 @@ struct ProductDraft: Equatable, Sendable {
     enum Problem: Error, Hashable, Sendable {
         case nameMissing, carbsUnusable, sodiumNegative, portionNotPositive, quantityNegative, priceNegative, quantityMissing
         case barcodeInvalid(Barcode.Failure)
+        case categoryMissing, caffeineNotPositive
         static let carbsMessage = "Bitte die Carbs eingeben. 0 g geht nur mit Natrium über 0 mg."
 
         var message: String {
@@ -153,6 +156,8 @@ struct ProductDraft: Equatable, Sendable {
             case .priceNegative: "Der Preis darf nicht negativ sein."
             case .quantityMissing: "Bitte die Menge der ersten Charge eingeben, sonst gehen Preis, MHD und Quelle verloren."
             case .barcodeInvalid(let reason): reason.message
+            case .categoryMissing: "Bitte eine Kategorie wählen."
+            case .caffeineNotPositive: "Die Koffeinmenge muss größer als 0 sein oder leer bleiben."
             }
         }
     }
@@ -165,6 +170,8 @@ struct ProductDraft: Equatable, Sendable {
     /// `nil` = unknown.
     var caffeinePerPortionMg: Double?
     var category: ProductCategory = .gel
+    /// A catalog entry without a known category was taken over; somebody has to choose one.
+    var categoryMissing = false
     var baseUnit: BaseUnit = .piece
     var portionAmount: Double = 1
     /// `nil` = not entered yet; 0 g is a value.
@@ -205,8 +212,13 @@ struct ProductDraft: Equatable, Sendable {
         category == .gel && !hasCaffeine ? nil : caffeinePerPortionMg.flatMap { $0 > 0 ? $0 : nil }
     }
 
+    /// Only where the switch is on: a zero from the catalog for a drink just means none.
+    var caffeineNotPositive: Bool { category == .gel && hasCaffeine && (caffeinePerPortionMg ?? 1) <= 0 }
+
     var problems: [Problem] {
         var list: [Problem] = []
+        if categoryMissing { list.append(.categoryMissing) }
+        if caffeineNotPositive { list.append(.caffeineNotPositive) }
         if name.trimmingCharacters(in: .whitespaces).isEmpty { list.append(.nameMissing) }
         if !Nutrition.isUsable(carbs: carbsPerPortionG, sodium: sodiumPerPortionMg.map { max(0, $0) }, category: category) { list.append(.carbsUnusable) }
         if let sodiumPerPortionMg, sodiumPerPortionMg < 0 { list.append(.sodiumNegative) }

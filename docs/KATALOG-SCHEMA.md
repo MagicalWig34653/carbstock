@@ -101,6 +101,11 @@ Der Maintainer hat alle Felder vom 27.12. und 28.12. am 28.12. in einem Schritt 
   erzeugten Record-Namen, weil `cktool` keinen setzen kann. Builds bis 11 finden sie beim Scannen nicht.
 - Import: `scripts/import-catalog.py`, Anleitung in `KATALOG-IMPORT.md`.
 
+## Nachtrag 31.12.2026: eigene Bewertung (nur privat)
+Additiv in Development: `CD_Product` `CD_rating` (INT64), `CD_ratingNote` (STRING, mit `_ckAsset`). Export:
+`cloudkit/development-stand-2026-12-31.ckdb`. In Production seit dem 31.12.
+(vom Maintainer freigegeben). Die Katalog-Satztypen bleiben unverändert.
+
 ## Stufe 2 (App, nur gegen Development) und Stufe 3
 - **Gebaut (Commit siehe Karte):** `App/Persistence/CloudKitCatalog.swift` (Abfrage `CatalogEntry` per Record-Name, Beitrag
   `CatalogSubmission`, Beitragsmodell), `ProductLookup` fragt erst den Katalog, dann Open Food Facts, nur auf Knopfdruck;

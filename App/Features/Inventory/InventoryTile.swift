@@ -26,6 +26,10 @@ struct ProductTile: View {
                         .matchedTransitionSource(id: summary.id, in: zoom)
                     Text(title).font(.foil(.subheadline))
                     if let caption { Text(caption).font(.foil(.caption)).foregroundStyle(Color.muted) }
+                    if let rating = summary.rating {
+                        RatingText.badge(rating).font(.foil(.caption))
+                            .accessibilityIdentifier("tileRating.\(summary.name)")
+                    }
                 }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -58,7 +62,7 @@ struct ProductTile: View {
     }
 
     private var spoken: String {
-        var parts = [title, caption, summary.category.title]
+        var parts = [title, caption, summary.category.title, summary.rating.map(RatingText.stars)]
         if summary.isConflict { parts.append("Bestand im Konflikt") }
         if summary.hasStock { parts.append(ExpiryBadge.of(summary.earliestExpiry, today: today).text) }
         return parts.compactMap { $0 }.joined(separator: ", ")

@@ -128,6 +128,8 @@ struct SuggestionFill: Equatable, Sendable {
     var sodium: Double?
     var bicarbonate: Bool?
     var category: ProductCategory?
+    /// The catalog entry names no category this version knows.
+    var categoryOpen = false
     /// Catalog only, and only if the unit may still change.
     var baseUnit: BaseUnit?
     var hasCaffeine: Bool?

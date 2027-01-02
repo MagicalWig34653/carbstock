@@ -21,6 +21,10 @@ struct ProductFormView: View {
     @State private var caffeine: Double?
     @State private var hasLactate = false
     @State private var category: ProductCategory = .gel
+    /// A catalog entry without a known category was taken over: nothing is chosen yet.
+    @State private var categoryMissing = false
+    /// Something other than a gel that came with an amount keeps its field while it is edited.
+    @State private var caffeineListed = false
     @State private var baseUnit: BaseUnit = .piece
     @State private var portion: Double?
     @State private var carbs: Double?
@@ -60,6 +64,7 @@ struct ProductFormView: View {
         _caffeine = State(initialValue: d.caffeinePerPortionMg)
         _hasLactate = State(initialValue: d.hasLactate)
         _category = State(initialValue: d.category)
+        _caffeineListed = State(initialValue: d.caffeinePerPortionMg != nil)
         _baseUnit = State(initialValue: d.baseUnit)
         _portion = State(initialValue: d.baseUnit == .gram ? d.portionAmount : nil)
         _carbs = State(initialValue: d.carbsPerPortionG)
@@ -77,6 +82,7 @@ struct ProductFormView: View {
     private var draft: ProductDraft {
         var d = ProductDraft()
         d.name = name; d.brand = brand; d.flavor = flavor; d.hasCaffeine = hasCaffeine; d.caffeinePerPortionMg = caffeine; d.hasLactate = hasLactate; d.category = category; d.baseUnit = baseUnit
+        d.categoryMissing = categoryMissing
         d.portionAmount = portion ?? 0
         d.carbsPerPortionG = carbs
         d.sodiumPerPortionMg = sodium
@@ -149,22 +155,19 @@ struct ProductFormView: View {
                 LabeledTextField("Name", prompt: "Pflicht", text: $name, missing: name.isEmpty)
                 LabeledTextField("Marke", prompt: "optional", text: $brand)
                 LabeledTextField("Geschmack", prompt: "optional", text: $flavor)
-                Picker("Kategorie", selection: $category) {
-                    ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag($0) }
+                Picker("Kategorie", selection: Binding<ProductCategory?>(
+                    get: { categoryMissing ? nil : category },
+                    set: {
+                        guard let chosen = $0 else { return }
+                        (category, categoryMissing) = (chosen, false)
+                        if caffeine != nil { caffeineListed = true }
+                    })) {
+                    if categoryMissing { Text("Bitte wählen").tag(ProductCategory?.none) }
+                    ForEach(ProductCategory.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
                 }
-                if category == .gel {
-                    Toggle("Mit Koffein", isOn: $hasCaffeine)
-                    if hasCaffeine {
-                        // The field takes only the width of its value, so the label is not cut off.
-                        let label = "Koffein je Portion (mg)"
-                        LabeledContent {
-                            NumberField(label, prompt: "optional", value: $caffeine)
-                                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                                .frame(maxWidth: 100)
-                        } label: {
-                            Text(label)
-                        }
-                    }
+                CaffeineFields(category: categoryMissing ? nil : category, hasCaffeine: $hasCaffeine, amount: $caffeine,
+                               listed: caffeineListed)
+                if category == .gel && !categoryMissing {
                     Toggle("Mit Laktat", isOn: $hasLactate)
                 }
                 Picker("Basiseinheit", selection: $baseUnit) {
@@ -233,10 +236,11 @@ struct ProductFormView: View {
         if let value = fill.carbs { carbs = value }
         if let value = fill.sodium { sodium = value }
         if let value = fill.bicarbonate { hasBicarbonate = value }
-        if let value = fill.category { category = value }
+        if let value = fill.category { (category, categoryMissing) = (value, false) }
+        if fill.categoryOpen { categoryMissing = true }
         if let value = fill.baseUnit { baseUnit = value }
-        if let value = fill.hasCaffeine, category == .gel { hasCaffeine = value }
-        if let value = fill.caffeine { caffeine = value }
+        if let value = fill.hasCaffeine { hasCaffeine = value }
+        if let value = fill.caffeine { (caffeine, caffeineListed) = (value, value > 0) }
         if let value = fill.barcode, barcode.isEmpty { barcode = value }
         packColor = packColor.takingOver(fill.packColor, previous: suggestedColors.pack,
                                          unset: initial?.packColor ?? .suggested)
@@ -260,6 +264,39 @@ struct ProductFormView: View {
             }
         } catch {
             saveError = "Das Produkt konnte nicht gesichert werden."
+        }
+    }
+}
+
+/// The caffeine switch of a gel and the amount, in the product form and for a new product at the purchase. Other
+/// categories have no switch; their field shows when there is an amount to see or correct.
+struct CaffeineFields: View {
+    /// `nil` = not chosen yet.
+    let category: ProductCategory?
+    @Binding var hasCaffeine: Bool
+    @Binding var amount: Double?
+    var listed = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if category == .gel { Toggle("Mit Koffein", isOn: $hasCaffeine) }
+        if category == .gel ? hasCaffeine : listed || (amount ?? 0) > 0 {
+            let label = "Koffein je Portion (mg)"
+            let field = NumberField(label, prompt: "optional", value: $amount).keyboardType(.decimalPad)
+            if typeSize.isAccessibilitySize {
+                // Large type: the field gets its own line, beside the label it has no room.
+                VStack(alignment: .leading) {
+                    Text(label)
+                    field
+                }
+            } else {
+                // The field takes only the width of its value, so the label is not cut off.
+                LabeledContent {
+                    field.multilineTextAlignment(.trailing).frame(maxWidth: 100)
+                } label: {
+                    Text(label)
+                }
+            }
         }
     }
 }
