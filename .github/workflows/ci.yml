@@ -85,16 +85,21 @@ jobs:
           key: compile-xcode-27.3-${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
+        continue-on-error: true
         with:
           name: review-pictures-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
+          retention-days: 3
+      # The times of every step stand in the job log; the files are only needed when something failed.
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+        if: failure()
+        continue-on-error: true
         with:
           name: test-log-${{ strategy.job-index }}
           path: ${{ runner.temp }}/dd/*.log
           if-no-files-found: ignore
+          retention-days: 3
 
   linux:
     name: Linux check
